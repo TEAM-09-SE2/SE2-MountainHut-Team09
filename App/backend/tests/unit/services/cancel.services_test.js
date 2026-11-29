@@ -75,9 +75,9 @@ function assertNothingCancelled(mocks) {
   assert.ok(!mocks.calls.includes("COMMIT"));
 }
 
-describe("cancelBooking_unit (MH-08)", () => {
+void describe("cancelBooking_unit (MH-08)", () => {
   // Verifies a hiker's cancellation returns the documented booking fields with the hiker as canceller and confirmationSent true.
-  it("returns the cancelled booking in the documented format", async () => {
+  void it("returns the cancelled booking in the documented format", async () => {
     mockCancelBooking();
 
     const result = await reservationService.cancelBooking(31, 12);
@@ -95,7 +95,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies the hiker's own id is used both to find only their booking and to record who cancelled it.
-  it("looks the booking up for the hiker and records the hiker as canceller", async () => {
+  void it("looks the booking up for the hiker and records the hiker as canceller", async () => {
     const mocks = mockCancelBooking();
 
     await reservationService.cancelBooking(31, 12);
@@ -105,7 +105,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies the lock, the checks and the update run in one transaction that is committed before the connection is released.
-  it("locks, cancels and commits in one transaction on a single connection", async () => {
+  void it("locks, cancels and commits in one transaction on a single connection", async () => {
     const mocks = mockCancelBooking();
 
     await reservationService.cancelBooking(31, 12);
@@ -116,7 +116,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies the cancellation email is sent for the booking only after the commit and the release of the connection.
-  it("sends the cancellation email after the commit and after releasing the connection", async () => {
+  void it("sends the cancellation email after the commit and after releasing the connection", async () => {
     const mocks = mockCancelBooking();
 
     await reservationService.cancelBooking(31, 12);
@@ -126,7 +126,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a failed email does not undo the cancellation: the booking stays cancelled with confirmationSent false.
-  it("keeps the cancellation and answers confirmationSent false when the email is not sent", async () => {
+  void it("keeps the cancellation and answers confirmationSent false when the email is not sent", async () => {
     const mocks = mockCancelBooking({ emailSent: false });
 
     const result = await reservationService.cancelBooking(31, 12);
@@ -138,7 +138,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a booking that does not exist, or belongs to another hiker, is answered 404 RESERVATION_NOT_FOUND and nothing changes.
-  it("answers 404 RESERVATION_NOT_FOUND when the booking is not found for the hiker", async () => {
+  void it("answers 404 RESERVATION_NOT_FOUND when the booking is not found for the hiker", async () => {
     const mocks = mockCancelBooking({ booking: null });
 
     await assertServiceError(reservationService.cancelBooking(31, 12), NotFoundError, 404, "RESERVATION_NOT_FOUND");
@@ -147,7 +147,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies an already cancelled booking cannot be cancelled again (409 RESERVATION_CANCELLED) and nothing changes.
-  it("answers 409 RESERVATION_CANCELLED when the booking is already cancelled", async () => {
+  void it("answers 409 RESERVATION_CANCELLED when the booking is already cancelled", async () => {
     const mocks = mockCancelBooking({ booking: lockedBooking({ status: "cancelled" }) });
 
     await assertServiceError(reservationService.cancelBooking(31, 12), ConflictError, 409, "RESERVATION_CANCELLED");
@@ -156,7 +156,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies an already cancelled booking of a past slot is still answered as already cancelled.
-  it("answers 409 RESERVATION_CANCELLED for a cancelled booking whose slot has ended", async () => {
+  void it("answers 409 RESERVATION_CANCELLED for a cancelled booking whose slot has ended", async () => {
     const mocks = mockCancelBooking({
       booking: lockedBooking({
         status: "cancelled",
@@ -171,7 +171,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a booking whose slot has already ended cannot be cancelled (422 SLOT_ENDED) and nothing changes.
-  it("answers 422 SLOT_ENDED when the slot has already ended", async () => {
+  void it("answers 422 SLOT_ENDED when the slot has already ended", async () => {
     const mocks = mockCancelBooking({
       booking: lockedBooking({
         start_at: new Date("2099-12-09T11:00:00.000Z"),
@@ -185,7 +185,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies the slot counts as ended at its exact end time.
-  it("answers 422 SLOT_ENDED at the exact end of the slot", async () => {
+  void it("answers 422 SLOT_ENDED at the exact end of the slot", async () => {
     const mocks = mockCancelBooking({
       booking: lockedBooking({ start_at: new Date(NOW.getTime() - 60 * 60 * 1000), end_at: NOW }),
     });
@@ -196,7 +196,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a booking can still be cancelled one millisecond before the slot ends.
-  it("cancels a booking one millisecond before the slot ends", async () => {
+  void it("cancels a booking one millisecond before the slot ends", async () => {
     const mocks = mockCancelBooking({
       booking: lockedBooking({
         start_at: new Date(NOW.getTime() - 60 * 60 * 1000),
@@ -211,7 +211,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a booking can be cancelled while its slot is in progress, e.g. 10 minutes after the start.
-  it("cancels a booking while its slot is in progress", async () => {
+  void it("cancels a booking while its slot is in progress", async () => {
     const mocks = mockCancelBooking({
       booking: lockedBooking({
         start_at: new Date(NOW.getTime() - 10 * 60 * 1000),
@@ -226,7 +226,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies there is no other time limit: a booking starting in a few minutes or in years can be cancelled.
-  it("has no other time limit before the slot ends", async () => {
+  void it("has no other time limit before the slot ends", async () => {
     for (const startsIn of [60 * 1000, 2 * 60 * 60 * 1000, 47 * 60 * 60 * 1000, 3 * 365 * 24 * 60 * 60 * 1000]) {
       mockCancelBooking({
         booking: lockedBooking({
@@ -243,7 +243,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a database error while cancelling rolls the transaction back, releases the connection and sends no email.
-  it("rolls back and sends no email when the update fails", async () => {
+  void it("rolls back and sends no email when the update fails", async () => {
     const mocks = mockCancelBooking();
     const error = new Error("connection lost");
     mocks.cancelMock.mock.mockImplementation(async () => { throw error; });
@@ -256,7 +256,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies a failed commit is rolled back, the connection released, and no email sent.
-  it("rolls back and sends no email when the commit fails", async () => {
+  void it("rolls back and sends no email when the commit fails", async () => {
     const mocks = mockCancelBooking();
     const error = new Error("could not serialize access");
     mocks.client.query.mock.mockImplementation(async (sql) => {
@@ -272,7 +272,7 @@ describe("cancelBooking_unit (MH-08)", () => {
   });
 
   // Verifies the connection is released even when the lookup fails.
-  it("releases the connection when the lookup fails", async () => {
+  void it("releases the connection when the lookup fails", async () => {
     const mocks = mockCancelBooking();
     mocks.getBookingMock.mock.mockImplementation(async () => { throw new Error("lock timeout"); });
 

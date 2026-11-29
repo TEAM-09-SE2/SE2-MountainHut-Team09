@@ -23,8 +23,8 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("hikers controller unit tests (MH-07)", () => {
-  it("rejects queries shorter than 2 characters or missing with 400 INVALID_INPUT", async () => {
+void describe("hikers controller unit tests (MH-07)", () => {
+  void it("rejects queries shorter than 2 characters or missing with 400 INVALID_INPUT", async () => {
     const serviceMock = mock.method(hikersService, "searchHikers", async () => []);
 
     for (const q of [undefined, "", " ", "a", "  b  ", 123]) {
@@ -44,7 +44,7 @@ describe("hikers controller unit tests (MH-07)", () => {
     assert.equal(serviceMock.mock.callCount(), 0);
   });
 
-  it("trims the query, calls hikersService.searchHikers, and returns 200", async () => {
+  void it("trims the query, calls hikersService.searchHikers, and returns 200", async () => {
     const expected = [{ id: 10, firstName: "Luca", lastName: "Neri", isTemporary: true }];
     const serviceMock = mock.method(hikersService, "searchHikers", async () => expected);
 

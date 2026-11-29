@@ -173,8 +173,8 @@ async function apiRequest(path, options) {
   };
 }
 
-describe("MH-07 end-to-end (staff reservations, temporary hikers & password reset)", () => {
-  it("books for a temporary hiker, persists in PostgreSQL, and finds them via GET /staff/hikers", async (t) => {
+void describe("MH-07 end-to-end (staff reservations, temporary hikers & password reset)", () => {
+  void it("books for a temporary hiker, persists in PostgreSQL, and finds them via GET /staff/hikers", async (t) => {
     const fixture = createFixture(t);
     const staff = await seedUser(fixture, { role: "employee", firstName: "Marco", lastName: "Rossi" });
     const slotId = await seedFutureSlot(fixture, staff.id, [4]);
@@ -228,7 +228,7 @@ describe("MH-07 end-to-end (staff reservations, temporary hikers & password rese
     assert.equal(searchRes.body[0].isTemporary, true);
   });
 
-  it("creates a new hiker account with temporaryPassword and completes the password-reset lifecycle", async (t) => {
+  void it("creates a new hiker account with temporaryPassword and completes the password-reset lifecycle", async (t) => {
     const fixture = createFixture(t);
     const staff = await seedUser(fixture, { role: "warden", firstName: "Elena", lastName: "Conti" });
     const slotId = await seedFutureSlot(fixture, staff.id, [4]);
@@ -328,7 +328,7 @@ describe("MH-07 end-to-end (staff reservations, temporary hikers & password rese
     assert.equal(meAfterReset.body.mustChangePassword, false);
   });
 
-  it("lets a staff-created hiker change their temporary password and view their booking with the same session", async (t) => {
+  void it("lets a staff-created hiker change their temporary password and view their booking with the same session", async (t) => {
     const fixture = createFixture(t);
     const staff = await seedUser(fixture, { role: "employee" });
     const slotId = await seedFutureSlot(fixture, staff.id, [4]);
@@ -370,7 +370,7 @@ describe("MH-07 end-to-end (staff reservations, temporary hikers & password rese
     assert.ok(bookings.body.some(({ id }) => id === booking.body.id));
   });
 
-  it("rolls back the entire transaction on duplicate email or insufficient seats", async (t) => {
+  void it("rolls back the entire transaction on duplicate email or insufficient seats", async (t) => {
     const fixture = createFixture(t);
     const staff = await seedUser(fixture, { role: "employee" });
     const existingHiker = await seedUser(fixture, { role: "hiker" });

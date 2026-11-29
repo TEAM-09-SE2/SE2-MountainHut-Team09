@@ -69,9 +69,9 @@ async function requestJson(path, { method = "GET", cookie, body } = {}) {
   };
 }
 
-describe("MH-07 HTTP controller & service integration tests", () => {
-  describe("GET /api/v1/staff/hikers", () => {
-    it("enforces authentication (401) and staff role (403)", async () => {
+void describe("MH-07 HTTP controller & service integration tests", () => {
+  void describe("GET /api/v1/staff/hikers", () => {
+    void it("enforces authentication (401) and staff role (403)", async () => {
       const repoMock = mock.method(hikersRepository, "searchHikers", async () => []);
 
       const unauth = await requestJson("/staff/hikers?q=Neri");
@@ -84,7 +84,7 @@ describe("MH-07 HTTP controller & service integration tests", () => {
       assert.equal(repoMock.mock.callCount(), 0);
     });
 
-    it("returns 400 INVALID_INPUT for queries shorter than 2 characters and 200 for valid staff search", async () => {
+    void it("returns 400 INVALID_INPUT for queries shorter than 2 characters and 200 for valid staff search", async () => {
       const matches = [{ id: 4, firstName: "Anna", lastName: "Neri", isTemporary: false }];
       const repoMock = mock.method(hikersRepository, "searchHikers", async () => matches);
 
@@ -99,8 +99,8 @@ describe("MH-07 HTTP controller & service integration tests", () => {
     });
   });
 
-  describe("POST /api/v1/staff/reservations", () => {
-    it("enforces authentication (401) and staff role (403)", async () => {
+  void describe("POST /api/v1/staff/reservations", () => {
+    void it("enforces authentication (401) and staff role (403)", async () => {
       const serviceMock = mock.method(staffReservationsService, "createStaffReservation", async () => ({}));
       const validPayload = {
         slotId: 7,
@@ -123,7 +123,7 @@ describe("MH-07 HTTP controller & service integration tests", () => {
       assert.equal(serviceMock.mock.callCount(), 0);
     });
 
-    it("returns 400 INVALID_INPUT on malformed body or requirements and 201 on valid booking", async () => {
+    void it("returns 400 INVALID_INPUT on malformed body or requirements and 201 on valid booking", async () => {
       const created = { id: 55, slotId: 7, partySize: 2, status: "confirmed" };
       const serviceMock = mock.method(staffReservationsService, "createStaffReservation", async () => created);
 
@@ -155,8 +155,8 @@ describe("MH-07 HTTP controller & service integration tests", () => {
     });
   });
 
-  describe("POST /api/v1/auth/password-reset/request & /confirm", () => {
-    it("returns 202 for valid password-reset request and 400 INVALID_INPUT for bad email", async () => {
+  void describe("POST /api/v1/auth/password-reset/request & /confirm", () => {
+    void it("returns 202 for valid password-reset request and 400 INVALID_INPUT for bad email", async () => {
       mock.method(authRepository, "findPasswordResetUserByEmail", async () => null);
       mock.method(passwordResetEmailService, "sendPasswordResetEmail", async () => true);
 
@@ -175,7 +175,7 @@ describe("MH-07 HTTP controller & service integration tests", () => {
       assert.equal(okRes.body, null);
     });
 
-    it("returns 204 when password reset succeeds and 400 INVALID_RESET_TOKEN when token is invalid", async () => {
+    void it("returns 204 when password reset succeeds and 400 INVALID_RESET_TOKEN when token is invalid", async () => {
       const validSecret = ["New", "Secret", "2026!"].join("");
       let validToken = false;
 

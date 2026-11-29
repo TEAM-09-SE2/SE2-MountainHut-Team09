@@ -147,8 +147,8 @@ async function assertServiceError(promise, ErrorType, statusCode, code) {
   });
 }
 
-describe("MH-06 reservation service", () => {
-  it("keeps timestamps, requirement ids and email unchanged for an equivalent patch", async () => {
+void describe("MH-06 reservation service", () => {
+  void it("keeps timestamps, requirement ids and email unchanged for an equivalent patch", async () => {
     const existingRequirements = [{ id: 10, peopleCount: 1, hasAllergies: true, description: "Nuts" }];
     const mocks = mockChangeBooking({ existingRequirements });
     const result = await reservationService.changeBooking(12, 31, {
@@ -163,14 +163,14 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.sendUpdateMock.mock.callCount(), 0);
   });
 
-  it("allows changes at exactly 48 hours before the current slot", async () => {
+  void it("allows changes at exactly 48 hours before the current slot", async () => {
     const mocks = mockChangeBooking();
     mock.method(Date, "now", () => SLOT_START.getTime() - 48 * 60 * 60 * 1000);
     await reservationService.changeBooking(12, 31, { partySize: 5 });
     assert.equal(mocks.updateMock.mock.callCount(), 1);
   });
 
-  it("returns the hiker's reservations from the repository", async () => {
+  void it("returns the hiker's reservations from the repository", async () => {
     const expected = [{ id: 31, changeable: true }];
     const getReservationsMock = mock.method(
       reservationRepository,
@@ -182,7 +182,7 @@ describe("MH-06 reservation service", () => {
     assert.deepEqual(getReservationsMock.mock.calls[0].arguments, [12]);
   });
 
-  it("replaces requirements transactionally and emails after releasing the connection", async () => {
+  void it("replaces requirements transactionally and emails after releasing the connection", async () => {
     const updatedRequirements = [
       { id: 101, peopleCount: 2, hasAllergies: false, description: "Vegetarian" },
     ];
@@ -215,7 +215,7 @@ describe("MH-06 reservation service", () => {
     assert.deepEqual(mocks.calls.slice(-3), ["COMMIT", "release", "sendBookingUpdate"]);
   });
 
-  it("preserves requirements when the patch omits the requirements field", async () => {
+  void it("preserves requirements when the patch omits the requirements field", async () => {
     const existingRequirements = [
       { id: 101, peopleCount: 2, hasAllergies: true, description: "Peanuts" },
     ];
@@ -230,7 +230,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.insertRequirementsMock.mock.callCount(), 0);
   });
 
-  it("clears existing requirements when an empty list is provided", async () => {
+  void it("clears existing requirements when an empty list is provided", async () => {
     const existingRequirements = [
       { id: 101, peopleCount: 2, hasAllergies: true, description: "Peanuts" },
     ];
@@ -250,7 +250,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.insertRequirementsMock.mock.callCount(), 0);
   });
 
-  it("moves a booking to another bookable slot and assigns seats there", async () => {
+  void it("moves a booking to another bookable slot and assigns seats there", async () => {
     const mocks = mockChangeBooking({
       lockedSlots: [
         { id: 7, start_at: SLOT_START, bookable: true },
@@ -270,7 +270,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.calls.includes("COMMIT"), true);
   });
 
-  it("adds seats to the current tables with the most free seats first when possible", async () => {
+  void it("adds seats to the current tables with the most free seats first when possible", async () => {
     const mocks = mockChangeBooking({
       currentTables: [
         { slotTableId: 72, bookedSeats: 2, freeSeats: 3 },
@@ -289,7 +289,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.updateMock.mock.calls[0].arguments[3], 7);
   });
 
-  it("reassigns seats when the current tables cannot fit a larger party", async () => {
+  void it("reassigns seats when the current tables cannot fit a larger party", async () => {
     const mocks = mockChangeBooking({
       currentTables: [
         { slotTableId: 71, bookedSeats: 4, freeSeats: 1 },
@@ -305,7 +305,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.updateMock.mock.calls[0].arguments[3], 8);
   });
 
-  it("rolls back a larger party when reassigned tables still lack enough seats", async () => {
+  void it("rolls back a larger party when reassigned tables still lack enough seats", async () => {
     const mocks = mockChangeBooking();
     mocks.freeTablesMock.mock.mockImplementation(async () => [
       { slotTableId: 81, tableNumber: 1, freeSeats: 2 },
@@ -325,7 +325,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.sendUpdateMock.mock.callCount(), 0);
   });
 
-  it("releases the smallest occupied table first when a party becomes smaller", async () => {
+  void it("releases the smallest occupied table first when a party becomes smaller", async () => {
     const mocks = mockChangeBooking({
       currentTables: [
         { slotTableId: 72, bookedSeats: 3, freeSeats: 1 },
@@ -347,7 +347,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.updateMock.mock.calls[0].arguments[3], 2);
   });
 
-  it("keeps a committed change when the update email cannot be sent", async () => {
+  void it("keeps a committed change when the update email cannot be sent", async () => {
     const mocks = mockChangeBooking();
     mocks.sendUpdateMock.mock.mockImplementation(async () => false);
 
@@ -360,7 +360,7 @@ describe("MH-06 reservation service", () => {
     assert.equal(mocks.calls.includes("ROLLBACK"), false);
   });
 
-  it("rolls back changes refused by booking ownership, status, timing, requirements, or slot availability rules", async () => {
+  void it("rolls back changes refused by booking ownership, status, timing, requirements, or slot availability rules", async () => {
     const cases = [
       {
         setup: (mocks) => mocks.bookingMock.mock.mockImplementation(async () => undefined),

@@ -26,9 +26,9 @@ function createResponse() {
   };
 }
 
-describe("reservationController.createReservation", () => {
+void describe("reservationController.createReservation", () => {
   // Verifies the booking is made for the logged-in hiker and sent with status 201 and confirmationSent true.
-  it("returns 201 with confirmationSent true for the logged-in hiker's booking", async () => {
+  void it("returns 201 with confirmationSent true for the logged-in hiker's booking", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation", async () => booking(true));
     const res = createResponse();
 
@@ -43,7 +43,7 @@ describe("reservationController.createReservation", () => {
   });
 
   // Verifies a booking whose email was not sent is still a success: status 201 with confirmationSent false.
-  it("returns 201 with confirmationSent false when the confirmation email was not sent", async () => {
+  void it("returns 201 with confirmationSent false when the confirmation email was not sent", async () => {
     mock.method(reservationService, "createReservation", async () => booking(false));
     const res = createResponse();
 

@@ -70,9 +70,9 @@ function getTokenCookie(response) {
   return { setCookie, token, cookie: `token=${token}` };
 }
 
-describe("auth end-to-end", () => {
+void describe("auth end-to-end", () => {
   // Verifies the complete registration, login, authenticated profile, and logout flow against the real database.
-  it("registers, authenticates, serves the profile, and logs out", async (t) => {
+  void it("registers, authenticates, serves the profile, and logs out", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 
@@ -117,7 +117,7 @@ describe("auth end-to-end", () => {
   });
 
   // Verifies the API returns its documented validation and duplicate-email error codes.
-  it("rejects invalid registration data and duplicate emails with documented codes", async (t) => {
+  void it("rejects invalid registration data and duplicate emails with documented codes", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 
@@ -138,7 +138,7 @@ describe("auth end-to-end", () => {
   });
 
   // Verifies invalid credentials and unauthenticated protected-route access return the documented errors.
-  it("rejects invalid login credentials and unauthenticated requests", async () => {
+  void it("rejects invalid login credentials and unauthenticated requests", async () => {
     const invalidCredentialsResponse = await sendRequest("/login", { method: "POST", body: { email: "unknown@example.com", password: "incorrect-password" } });
     const invalidCredentialsError = await invalidCredentialsResponse.json();
 

@@ -16,8 +16,8 @@ function authenticatedRequest() {
   return { cookies: { token: jwt.sign({ id: 7, role: "warden" }, process.env.JWT_SECRET) } };
 }
 
-describe("authentication state checks", () => {
-  it("passes database failures to the error handler unchanged", async () => {
+void describe("authentication state checks", () => {
+  void it("passes database failures to the error handler unchanged", async () => {
     const failure = new Error("database unavailable");
     const req = authenticatedRequest();
     mock.method(authRepository, "findUserById", async () => { throw failure; });
@@ -27,7 +27,7 @@ describe("authentication state checks", () => {
     assert.equal(next.mock.calls[0].arguments[0], failure);
   });
 
-  it("reports a missing JWT secret as a configuration error without querying the database", async () => {
+  void it("reports a missing JWT secret as a configuration error without querying the database", async () => {
     const req = authenticatedRequest();
     delete process.env.JWT_SECRET;
     const lookup = mock.method(authRepository, "findUserById");
@@ -38,7 +38,7 @@ describe("authentication state checks", () => {
     assert.equal(lookup.mock.callCount(), 0);
   });
 
-  it("allows authentication with a temporary password only through the explicit exception middleware", async () => {
+  void it("allows authentication with a temporary password only through the explicit exception middleware", async () => {
     const req = authenticatedRequest();
     mock.method(authRepository, "findUserById", async () => ({ id: 7, role: "employee", mustChangePassword: true }));
     const blocked = mock.fn();

@@ -49,9 +49,9 @@ async function assertInvalidId(promise) {
   });
 }
 
-describe("reservationController.cancelMyBooking (MH-08)", () => {
+void describe("reservationController.cancelMyBooking (MH-08)", () => {
   // Verifies the hiker's cancellation reaches the service with the booking id and the logged-in hiker.
-  it("passes the booking id and the logged-in hiker to the service", async () => {
+  void it("passes the booking id and the logged-in hiker to the service", async () => {
     const cancelMock = mock.method(
       reservationService,
       "cancelBooking",
@@ -67,7 +67,7 @@ describe("reservationController.cancelMyBooking (MH-08)", () => {
   });
 
   // Verifies the cancelled booking returned by the service is sent back as it is with status 200.
-  it("answers 200 with the cancelled booking", async () => {
+  void it("answers 200 with the cancelled booking", async () => {
     const booking = cancelledBooking({
       id: 12,
       firstName: "Ada",
@@ -88,7 +88,7 @@ describe("reservationController.cancelMyBooking (MH-08)", () => {
   });
 
   // Verifies the largest id PostgreSQL can store is still accepted.
-  it("accepts the largest PostgreSQL integer as booking id", async () => {
+  void it("accepts the largest PostgreSQL integer as booking id", async () => {
     const cancelMock = mock.method(
       reservationService,
       "cancelBooking",
@@ -104,7 +104,7 @@ describe("reservationController.cancelMyBooking (MH-08)", () => {
   });
 
   // Verifies an id that is not a positive integer is refused with 400 INVALID_INPUT before the service is called.
-  it("refuses an id that is not a positive integer with 400 INVALID_INPUT", async () => {
+  void it("refuses an id that is not a positive integer with 400 INVALID_INPUT", async () => {
     const cancelMock = mock.method(
       reservationService,
       "cancelBooking",
@@ -124,7 +124,7 @@ describe("reservationController.cancelMyBooking (MH-08)", () => {
   });
 
   // Verifies a service error reaches the error handler and no response is written.
-  it("lets a service error through without answering", async () => {
+  void it("lets a service error through without answering", async () => {
     const error = new NotFoundError(
       "The reservation does not exist.",
       "RESERVATION_NOT_FOUND",

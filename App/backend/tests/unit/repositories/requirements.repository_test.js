@@ -57,9 +57,9 @@ const reservationRow = (overrides = {}) => ({
   ...overrides,
 });
 
-describe("insertReservationRequirements_unit", () => {
+void describe("insertReservationRequirements_unit", () => {
   // Verifies one row is inserted per requirement, in the given client, and each is returned with its new id.
-  it("inserts every requirement and returns it with its id", async () => {
+  void it("inserts every requirement and returns it with its id", async () => {
     const client = fakeClient([{ rows: [{ id: 12 }] }, { rows: [{ id: 13 }] }]);
     const requirements = [
       { peopleCount: 1, hasAllergies: true, description: "Vegan, peanut allergy" },
@@ -76,7 +76,7 @@ describe("insertReservationRequirements_unit", () => {
   });
 
   // Verifies an empty list runs no query and returns an empty list.
-  it("runs no query for an empty list", async () => {
+  void it("runs no query for an empty list", async () => {
     const client = fakeClient([]);
 
     assert.deepEqual(await reservationRepository.insertReservationRequirements(client, 31, []), []);
@@ -84,9 +84,9 @@ describe("insertReservationRequirements_unit", () => {
   });
 });
 
-describe("getRequirementsByReservationId_unit", () => {
+void describe("getRequirementsByReservationId_unit", () => {
   // Verifies the requirements of a booking are read with their ids, in the order they were saved.
-  it("returns the requirements of the booking with their ids, in saved order", async () => {
+  void it("returns the requirements of the booking with their ids, in saved order", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [
       { id: 12, people_count: 2, has_allergies: false, description: "Vegetarians" },
       { id: 13, people_count: 1, has_allergies: true, description: "Shellfish allergy" },
@@ -103,9 +103,9 @@ describe("getRequirementsByReservationId_unit", () => {
   });
 });
 
-describe("getConfirmationData_unit", () => {
+void describe("getConfirmationData_unit", () => {
   // Verifies a missing booking returns null after a single query.
-  it("returns null when the booking does not exist", async () => {
+  void it("returns null when the booking does not exist", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [] }));
 
     assert.equal(await reservationRepository.getConfirmationData(404), null);
@@ -113,9 +113,9 @@ describe("getConfirmationData_unit", () => {
   });
 });
 
-describe("getStaffReservations_unit", () => {
+void describe("getStaffReservations_unit", () => {
   // Verifies no WHERE clause is used without filters, and the read runs in a read-only snapshot.
-  it("reads every booking in a read-only repeatable read transaction when no filter is given", async () => {
+  void it("reads every booking in a read-only repeatable read transaction when no filter is given", async () => {
     const client = fakeClient([{ rows: [] }]);
     mock.method(pool, "connect", async () => client);
 
@@ -133,7 +133,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies each filter becomes a numbered parameter, and the date is compared in hut time.
-  it("turns the filters into numbered parameters, with the date in Europe/Rome time", async () => {
+  void it("turns the filters into numbered parameters, with the date in Europe/Rome time", async () => {
     const client = fakeClient([{ rows: [] }]);
     mock.method(pool, "connect", async () => client);
 
@@ -147,7 +147,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies the parameter numbers follow the filters actually given, so a single filter is always $1.
-  it("numbers the parameters from $1 for any subset of filters", async () => {
+  void it("numbers the parameters from $1 for any subset of filters", async () => {
     const cases = [
       { filters: { status: "cancelled" }, values: ["cancelled"], patterns: [/r\.status = \$1/] },
       { filters: { slotId: 7 }, values: [7], patterns: [/r\.slot_id = \$1/] },
@@ -174,7 +174,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies a row becomes the documented booking shape, with tables and requirements grouped per booking.
-  it("builds each booking with its hiker, tables, requirements and allergy flag", async () => {
+  void it("builds each booking with its hiker, tables, requirements and allergy flag", async () => {
     const client = fakeClient([
       { rows: [reservationRow(), reservationRow({ id: 32, hiker_email: null, hiker_is_temporary: true, creator_id: 2, creator_first_name: "Giulia", creator_last_name: "Bianchi", creator_role: "employee" })] },
       { rows: [
@@ -233,7 +233,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies a cancelled booking returns who cancelled it.
-  it("returns cancelledAt and cancelledBy for a cancelled booking", async () => {
+  void it("returns cancelledAt and cancelledBy for a cancelled booking", async () => {
     const cancelledAt = new Date("2026-12-10T09:00:00.000Z");
     const client = fakeClient([
       { rows: [reservationRow({ status: "cancelled", cancelled_at: cancelledAt, canceller_id: 4, canceller_first_name: "Anna", canceller_last_name: "Neri", canceller_role: "hiker" })] },
@@ -249,7 +249,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies staff get no cancellable flag (MH-08): only the hiker can cancel their own booking.
-  it("does not return a cancellable flag to staff", async () => {
+  void it("does not return a cancellable flag to staff", async () => {
     const client = fakeClient([{ rows: [reservationRow()] }, { rows: [] }, { rows: [] }]);
     mock.method(pool, "connect", async () => client);
 
@@ -260,7 +260,7 @@ describe("getStaffReservations_unit", () => {
   });
 
   // Verifies a failed query rolls back, releases the connection and rethrows the error.
-  it("rolls back and releases the connection when a query fails", async () => {
+  void it("rolls back and releases the connection when a query fails", async () => {
     const databaseError = new Error("connection terminated");
     const client = fakeClient([databaseError]);
     mock.method(pool, "connect", async () => client);

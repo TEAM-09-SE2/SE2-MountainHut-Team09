@@ -36,9 +36,9 @@ function mockTransport(sendMail = async () => ({ messageId: "<1@example.com>" })
   return { createTransportMock, sendMailMock };
 }
 
-describe("emailSender.send_unit", () => {
+void describe("emailSender.send_unit", () => {
   // Verifies the email goes over SMTP with the SMTP_* settings, the documented timeouts, no login without SMTP_USER, and MAIL_FROM as sender.
-  it("sends the email over SMTP with the SMTP_* settings and MAIL_FROM as sender", async () => {
+  void it("sends the email over SMTP with the SMTP_* settings and MAIL_FROM as sender", async () => {
     Object.assign(process.env, { SMTP_HOST: "localhost", SMTP_PORT: "1025", SMTP_SECURE: "false", SMTP_USER: "", MAIL_FROM: "Mountain Hut <noreply@mountainhut.local>" });
     const { createTransportMock, sendMailMock } = mockTransport();
     const emailSender = await loadEmailSender();
@@ -60,7 +60,7 @@ describe("emailSender.send_unit", () => {
   });
 
   // Verifies a provider that needs a login, like the project Gmail account over TLS, gets SMTP_USER and SMTP_PASSWORD as credentials.
-  it("logs in with SMTP_USER and SMTP_PASSWORD over TLS when they are set", async () => {
+  void it("logs in with SMTP_USER and SMTP_PASSWORD over TLS when they are set", async () => {
     Object.assign(process.env, { SMTP_HOST: "smtp.example.com", SMTP_PORT: "465", SMTP_SECURE: "true", SMTP_USER: "hut@example.com", SMTP_PASSWORD: "app-password", MAIL_FROM: "Mountain Hut <hut@example.com>" });
     const { createTransportMock } = mockTransport();
     const emailSender = await loadEmailSender();
@@ -75,7 +75,7 @@ describe("emailSender.send_unit", () => {
   });
 
   // Verifies the Mailpit port 1025 is used when SMTP_PORT is not set.
-  it("uses port 1025 when SMTP_PORT is not set", async () => {
+  void it("uses port 1025 when SMTP_PORT is not set", async () => {
     process.env.SMTP_HOST = "localhost";
     const { createTransportMock } = mockTransport();
     const emailSender = await loadEmailSender();
@@ -87,7 +87,7 @@ describe("emailSender.send_unit", () => {
   });
 
   // Verifies the SMTP transport is created on the first email and reused for the next ones.
-  it("creates the SMTP transport once and reuses it for every email", async () => {
+  void it("creates the SMTP transport once and reuses it for every email", async () => {
     process.env.SMTP_HOST = "localhost";
     const { createTransportMock, sendMailMock } = mockTransport();
     const emailSender = await loadEmailSender();
@@ -101,7 +101,7 @@ describe("emailSender.send_unit", () => {
   });
 
   // Verifies an SMTP failure reaches the caller, so the booking can answer confirmationSent false.
-  it("rejects with the SMTP error when the email cannot be sent", async () => {
+  void it("rejects with the SMTP error when the email cannot be sent", async () => {
     process.env.SMTP_HOST = "localhost";
     const smtpError = new Error("connect ECONNREFUSED 127.0.0.1:1025");
     mockTransport(async () => { throw smtpError; });
