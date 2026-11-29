@@ -208,6 +208,16 @@ void describe("copyWeek service unit (MH-09)", () => {
       await assertRejectedBeforeRepository({ targetWeekStart: "2026-10-05", weeks: 5 });
     });
 
+    void it("accepts one target week just before the source week (dayOffset = -7 * weeks)", async () => {
+      //Limit of the rule dayOffset > -7 * weeks: -7 > -7 is false, so the copy is allowed
+      const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+      await copyWeek(copyWeekInput({ targetWeekStart: "2026-10-26", weeks: 1 }), 3);
+
+      assert.equal(copyMock.mock.callCount(), 1);
+      assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, -7);
+    });
+
     void it("accepts target weeks that end just before the source week", async () => {
       //Target from 5 Oct for 4 weeks: 5, 12, 19 and 26 Oct, the source week is the next one
       const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);

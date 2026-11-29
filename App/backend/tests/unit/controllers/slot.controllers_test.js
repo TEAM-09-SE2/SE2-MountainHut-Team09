@@ -244,6 +244,9 @@ const invalidCopyWeekBodies = [
   { name: "a targetWeekStart that does not exist (month 13)", body: { ...validCopyWeekBody, targetWeekStart: "2026-13-02" } },
   { name: "a sourceWeekStart that is a Tuesday", body: { ...validCopyWeekBody, sourceWeekStart: "2026-11-03" } },
   { name: "a targetWeekStart that is a Sunday", body: { ...validCopyWeekBody, targetWeekStart: "2026-11-08" } },
+  //Leap years: 29 Feb 2028 exists but is a Tuesday, 29 Feb 2027 does not exist
+  { name: "a leap day that is not a Monday (29 Feb 2028)", body: { ...validCopyWeekBody, targetWeekStart: "2028-02-29" } },
+  { name: "a 29 Feb in a non-leap year (2027)", body: { ...validCopyWeekBody, targetWeekStart: "2027-02-29" } },
   ...[0, -1, 13, 1.5, "2", null, true].map((weeks) => ({
     name: `weeks ${JSON.stringify(weeks)}`,
     body: { ...validCopyWeekBody, weeks },
@@ -295,6 +298,33 @@ void describe("copyWeekController unit (MH-09)", () => {
       assert.equal(copyMock.mock.calls[0].arguments[0].copyMenus, true);
     });
   }
+
+  void it("passes an explicit copyMenus = false to the repository", async () => {
+    const copyMock = mock.method(slotRepository, "copyWeek", async () => ({ createdSlots: [], replacedSlots: 0 }));
+
+    const sent = await callCopyWeekController({ ...validCopyWeekBody, copyMenus: false });
+
+    assert.equal(sent.error, null);
+    assert.equal(copyMock.mock.calls[0].arguments[0].copyMenus, false);
+  });
+
+  void it("accepts a Monday in a leap February (28 Feb 2028)", async () => {
+    const copyMock = mock.method(slotRepository, "copyWeek", async () => ({ createdSlots: [], replacedSlots: 0 }));
+
+    const sent = await callCopyWeekController({ sourceWeekStart: "2028-02-21", targetWeekStart: "2028-02-28" });
+
+    assert.equal(sent.error, null);
+    assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, 7);
+  });
+
+  void it("accepts a copy across the new year", async () => {
+    const copyMock = mock.method(slotRepository, "copyWeek", async () => ({ createdSlots: [], replacedSlots: 0 }));
+
+    const sent = await callCopyWeekController({ sourceWeekStart: "2026-12-28", targetWeekStart: "2027-01-04" });
+
+    assert.equal(sent.error, null);
+    assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, 7);
+  });
 
   void it("does not pass unknown body fields to the repository", async () => {
     const copyMock = mock.method(slotRepository, "copyWeek", async () => ({ createdSlots: [], replacedSlots: 0 }));

@@ -188,6 +188,56 @@ void describe("slot repository copyWeek unit (MH-09)", () => {
     });
   });
 
+  void describe("query details", () => {
+    void it("locks the source week [start, start + 7 days) and the target weeks [start, start + weeks * 7 days) in hut local time", async () => {
+      const client = fakeClient({ locked: lockedRows, newSlots: newSlotRows, tables: tableRows });
+
+      await slotRepository.copyWeek(baseInput);
+
+      const lockSql = findCall(client, "AS is_source").sql;
+      //Source week: from Monday 00:00 included to the next Monday 00:00 excluded
+      assert.match(lockSql, /start_at >= \(\$1::date::timestamp AT TIME ZONE 'Europe\/Rome'\)/);
+      assert.match(lockSql, /start_at < \(\(\$1::date \+ 7\)::timestamp AT TIME ZONE 'Europe\/Rome'\)/);
+      //Target weeks: from the first Monday included to the Monday after the last week excluded
+      assert.match(lockSql, /start_at >= \(\$2::date::timestamp AT TIME ZONE 'Europe\/Rome'\)/);
+      assert.match(lockSql, /start_at < \(\(\$2::date \+ \$3::int \* 7\)::timestamp AT TIME ZONE 'Europe\/Rome'\)/);
+      //A slot belongs to the week in which it starts: end_at is never used to choose the weeks
+      assert.doesNotMatch(lockSql, /end_at/);
+    });
+
+    void it("keeps the original duration when the shifted end is not after the shifted start (DST at night)", async () => {
+      const client = fakeClient({ locked: lockedRows, newSlots: newSlotRows, tables: tableRows });
+
+      await slotRepository.copyWeek(baseInput);
+
+      const insertSql = findCall(client, "WITH plan AS MATERIALIZED").sql;
+      assert.match(insertSql, /s\.end_at - s\.start_at AS duration/);
+      assert.match(insertSql, /CASE WHEN new_end > new_start THEN new_end ELSE new_start \+ duration END/);
+    });
+
+    void it("takes the new ids from the slot sequence in a materialized plan, so ids and rows match", async () => {
+      const client = fakeClient({ locked: lockedRows, newSlots: newSlotRows, tables: tableRows });
+
+      await slotRepository.copyWeek(baseInput);
+
+      const insertSql = findCall(client, "WITH plan AS MATERIALIZED").sql;
+      assert.match(insertSql, /nextval\(pg_get_serial_sequence\('slot', 'id'\)\)::int AS new_id/);
+      assert.match(insertSql, /INSERT INTO slot \(id, start_at, end_at, created_by, menu\)/);
+      assert.match(insertSql, /JOIN plan ON plan\.new_id = new_slots\.id/);
+      assert.match(insertSql, /ORDER BY new_slots\.start_at, new_slots\.id/);
+    });
+
+    void it("returns the created slots in the order given by the database", async () => {
+      //Rows as the SQL returns them (ordered by start); the repository must not reorder them
+      const rows = [newSlotRows[2], newSlotRows[0], newSlotRows[3], newSlotRows[1]];
+      fakeClient({ locked: lockedRows, newSlots: rows, tables: tableRows });
+
+      const result = await slotRepository.copyWeek(baseInput);
+
+      assert.deepEqual(result.createdSlots.map((slot) => slot.id), [52, 50, 53, 51]);
+    });
+  });
+
   void describe("business rules", () => {
     void it("rolls back when the target week does not start after today", async () => {
       const client = fakeClient({ valid: false });
@@ -240,6 +290,14 @@ void describe("slot repository copyWeek unit (MH-09)", () => {
   });
 
   void describe("errors", () => {
+    void it("propagates a connection error", async () => {
+      mock.method(pool, "connect", async () => {
+        throw new Error("Connection refused");
+      });
+
+      await assert.rejects(() => slotRepository.copyWeek(baseInput), (err) => err.message === "Connection refused");
+    });
+
     void it("rolls back, releases the client and rethrows on a database error", async () => {
       const client = fakeClient({ locked: lockedRows });
       const original = client.query;
