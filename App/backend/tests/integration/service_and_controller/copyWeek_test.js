@@ -36,7 +36,7 @@ async function clearSlots() {
 }
 
 async function createUser(role) {
-  const { hash, salt } = hashPassword("CopyWeek123!");
+  const { hash, salt } = hashPassword(`Pw-${randomUUID()}`);
   const user = await authRepository.createUser({
     email: `copy-week-ctrl-${randomUUID()}@example.com`,
     hash,
