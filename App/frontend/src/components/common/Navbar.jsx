@@ -74,7 +74,12 @@ export default function Navbar() {
               </span>
             </Link>
 
-            <nav className="hidden lg:flex col-span-6 justify-center space-x-8">
+            {/* Staff have up to six links: a smaller gap keeps them on one line at 1024px */}
+            <nav
+              className={`hidden lg:flex col-span-6 justify-center whitespace-nowrap ${
+                isStaff ? "gap-x-4 xl:gap-x-8" : "gap-x-8"
+              }`}
+            >
               <a href="/" className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors">
                 Home
               </a>
@@ -122,6 +127,12 @@ export default function Navbar() {
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
                     Time slots
+                  </Link>
+                  <Link
+                    to="/staff/menus"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Menus
                   </Link>
                   {isWarden && (
                     <Link
@@ -241,6 +252,12 @@ export default function Navbar() {
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                   >
                     Time slots
+                  </Link>
+                  <Link
+                    to="/staff/menus"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Menus
                   </Link>
                   {isWarden && (
                     <Link

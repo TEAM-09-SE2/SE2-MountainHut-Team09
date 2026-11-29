@@ -2,7 +2,7 @@
 
 React app built with Vite. API-backed pages require the Express API and PostgreSQL.
 
-The frontend includes the MH-07 staff booking wizard and password recovery, and MH-08 cancellation for hikers and staff.
+The frontend includes the MH-07 staff booking wizard and password recovery, MH-08 cancellation for hikers and staff, and the MH-10 staff menus page.
 
 Run these commands in `App/frontend`.
 
@@ -32,6 +32,7 @@ API URLs are currently defined in the client modules; changing backend `PORT` or
 | `/staff/slots` | Employee or warden | Create slots and table layouts (MH-02) |
 | `/staff/bookings` | Employee or warden | Filter bookings by day, slot, and status, and cancel on behalf of a hiker (MH-05/MH-07/MH-08) |
 | `/staff/reserve` | Employee or warden | Book for an existing, full new, or temporary hiker (MH-07) |
+| `/staff/menus?date=&slot=` | Employee or warden | Write, reuse, and remove the menu of each slot until it starts (MH-10) |
 | `/staff/employees` | Warden | List and create employee accounts |
 
 `AuthProvider` stores login results and loads `/auth/me` on startup. Both endpoints return `mustChangePassword`. `ProtectedRoute` checks the session and allowed roles. `PasswordChangeGate` redirects users with a temporary password to `/change-password`, where they can also sign out.
@@ -49,9 +50,12 @@ Both booking lists offer a confirmation dialog when the API marks a booking as c
 - `src/services/authApi.js`: authentication, ordinary password change, and password recovery.
 - `src/services/reservationApi.js` handles slots, web and staff booking, hiker search, staff lists, changes, and cancellations.
 - `src/services/staffApi.js` lists and creates employee accounts.
+- `src/services/menuApi.js` reads a slot with its menu, saves or removes a menu, and lists previous menus (MH-10).
 - `src/services/availabilityApi.js`: public availability queries.
 - `src/api/index.js`: real/mock slot-capacity adapter selected by `VITE_USE_MOCK`.
 - `RequirementsEditor`, `RequirementsList`, and `utils/bookingFormat.js`: shared requirement entry, display, validation, and hut-time formatting.
+- `components/menu/MenuMarkdown.jsx` and `utils/menuFormat.js`: the menu formatting (bold, italic, lists and sub-items) rendered as text only, never as HTML; MH-11 can reuse them. `MenuEditor` adds the formatting buttons, `PreviousMenusDialog` the reuse dialog.
+- `components/common/ModalDialog.jsx` and `ConfirmDialog.jsx`: a modal dialog that keeps the focus inside and locks the page behind, and a confirmation built on it.
 
 ## Optional slot mock
 
