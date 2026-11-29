@@ -78,6 +78,8 @@ node --import tsx --test --test-concurrency=1 @unitTestFiles
 
 `npm.cmd test` runs the complete backend suite directly against the configured database, without the isolation wrapper. Some tests delete fixtures by matching names, email patterns, or slot dates. Use the isolated command for a development database. Email tests use mocks or local fake SMTP servers; they do not require real SMTP credentials.
 
+In backend tests, write `void` before every `describe(`, `it(` and `test(` call of `node:test`, for example `void it("returns 404 …", async () => { … })`. These functions return a promise that the test runner handles itself, but SonarCloud rule `javascript:S9383` reports every promise that is not awaited or marked with `void`. Do not use `await` instead: it would change how the runner collects the tests inside a `describe`.
+
 ## Historical review baseline
 
 These results were obtained on **20 November 2026**, at source commit `1e7e8c3`, with Node.js `22.14.0` and the locally installed dependencies. They describe the review run, not a fresh `npm ci` run or the outcome after future integration changes.

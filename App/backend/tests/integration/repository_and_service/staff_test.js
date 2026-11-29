@@ -43,9 +43,9 @@ async function findRowByEmail(email) {
   return rows;
 }
 
-describe("createEmployee repository and service integration", () => {
+void describe("createEmployee repository and service integration", () => {
   // Verifies the stored row is an employee with a temporary password, a verifiable hash and no hiker-only data.
-  it("stores a new employee with a temporary password", async () => {
+  void it("stores a new employee with a temporary password", async () => {
     const input = employeeInput({ phone: "3331234567" });
 
     const employee = await staffService.createEmployee({ ...input, email: ` ${input.email.toUpperCase()} `, firstName: " Ada " });
@@ -64,7 +64,7 @@ describe("createEmployee repository and service integration", () => {
   });
 
   // Verifies an email already used by an account of any role is rejected and no second row is created.
-  it("rejects an email already used by a hiker, an employee or a warden", async () => {
+  void it("rejects an email already used by a hiker, an employee or a warden", async () => {
     for (const role of ["hiker", "employee", "warden"]) {
       const existing = await insertUser(role);
 
@@ -81,7 +81,7 @@ describe("createEmployee repository and service integration", () => {
   });
 
   // Verifies two concurrent creations with the same email produce one account and one 409.
-  it("creates only one account for concurrent requests with the same email", async () => {
+  void it("creates only one account for concurrent requests with the same email", async () => {
     const input = employeeInput();
 
     const results = await Promise.allSettled([staffService.createEmployee(input), staffService.createEmployee(input)]);
@@ -94,7 +94,7 @@ describe("createEmployee repository and service integration", () => {
   });
 
   // Verifies rejected input leaves nothing in the database.
-  it("does not store anything when the input is invalid", async () => {
+  void it("does not store anything when the input is invalid", async () => {
     for (const fields of [{ notes: "Mountain guide" }, { password: "short" }, { firstName: "" }, { phone: "abc" }]) {
       const input = employeeInput(fields);
 
@@ -105,9 +105,9 @@ describe("createEmployee repository and service integration", () => {
   });
 });
 
-describe("listEmployees repository and service integration", () => {
+void describe("listEmployees repository and service integration", () => {
   // Verifies the list has only employees, in last name, first name and id order, with the documented fields.
-  it("lists only employees ordered by last name, first name and id", async () => {
+  void it("lists only employees ordered by last name, first name and id", async () => {
     const warden = await insertUser("warden");
     const hiker = await insertUser("hiker");
     const created = [];
@@ -128,7 +128,7 @@ describe("listEmployees repository and service integration", () => {
   });
 
   // Verifies the list shows when an employee has replaced the temporary password.
-  it("shows mustChangePassword false after the employee changes the password", async () => {
+  void it("shows mustChangePassword false after the employee changes the password", async () => {
     const input = employeeInput();
     const employee = await staffService.createEmployee(input);
 

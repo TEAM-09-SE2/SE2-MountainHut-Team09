@@ -9,9 +9,9 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("staffRepository.listEmployees", () => {
+void describe("staffRepository.listEmployees", () => {
   // Verifies only employees are selected, ordered by last name, first name and id, without hash or salt.
-  it("selects only employees with the public fields in name order", async () => {
+  void it("selects only employees with the public fields in name order", async () => {
     const rows = [{ id: 3, email: "a@example.com", firstName: "Ada", lastName: "Alfa", phone: null, mustChangePassword: true, createdAt: new Date() }];
     const queryMock = mock.method(pool, "query", async () => ({ rows }));
 
@@ -28,7 +28,7 @@ describe("staffRepository.listEmployees", () => {
   });
 
   // Verifies database errors are passed on unchanged.
-  it("propagates database errors", async () => {
+  void it("propagates database errors", async () => {
     const failure = new Error("database unavailable");
     mock.method(pool, "query", async () => { throw failure; });
 
@@ -36,9 +36,9 @@ describe("staffRepository.listEmployees", () => {
   });
 });
 
-describe("authRepository.createUser (employee)", () => {
+void describe("authRepository.createUser (employee)", () => {
   // Verifies the role and the temporary password flag are written to the new row.
-  it("inserts the given role and must_change_password value", async () => {
+  void it("inserts the given role and must_change_password value", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [{ id: 12 }] }));
 
     const result = await authRepository.createUser({
@@ -53,7 +53,7 @@ describe("authRepository.createUser (employee)", () => {
   });
 
   // Verifies a new account gets a permanent password and role hiker when nothing else is given.
-  it("defaults to a hiker with a permanent password", async () => {
+  void it("defaults to a hiker with a permanent password", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [{ id: 13 }] }));
 
     await authRepository.createUser({ email: "hiker@example.com", hash: "h", salt: "s", firstName: "Ada", lastName: "Lovelace" });

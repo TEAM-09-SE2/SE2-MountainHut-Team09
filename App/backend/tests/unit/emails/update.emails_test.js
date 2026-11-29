@@ -23,8 +23,8 @@ const updateData = {
   endAt: new Date("2099-12-15T13:00:00.000Z"),
 };
 
-describe("booking update email service", () => {
-  it("sends updated reservation details to the hiker without marking a new confirmation", async () => {
+void describe("booking update email service", () => {
+  void it("sends updated reservation details to the hiker without marking a new confirmation", async () => {
     const dataMock = mock.method(
       reservationRepository,
       "getConfirmationData",
@@ -50,7 +50,7 @@ describe("booking update email service", () => {
     assert.equal(markSentMock.mock.callCount(), 0);
   });
 
-  it("returns false and logs the error when the update email cannot be sent", async () => {
+  void it("returns false and logs the error when the update email cannot be sent", async () => {
     const smtpError = new Error("SMTP unavailable");
     mock.method(
       reservationRepository,
@@ -72,7 +72,7 @@ describe("booking update email service", () => {
     ]);
   });
 
-  it("does not send an update email when the reservation no longer exists", async () => {
+  void it("does not send an update email when the reservation no longer exists", async () => {
     mock.method(reservationRepository, "getConfirmationData", async () => null);
     const sendMock = mock.method(emailSender, "send", async () => {});
 

@@ -110,10 +110,10 @@ function getTokenCookie(response) {
   return { setCookie, token, cookie: `token=${token}` };
 }
 
-describe("auth controller and service integration", () => {
-  describe("register", () => {
+void describe("auth controller and service integration", () => {
+  void describe("register", () => {
     // Verifies successful registration returns HTTP 201 and passes a verifiable password hash to the mocked repository.
-    it("returns 201 with the user when registration succeeds", async () => {
+    void it("returns 201 with the user when registration succeeds", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const response = await registerTestUser(email);
@@ -130,7 +130,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies the optional emergency contact and notes reach the repository trimmed and come back in the response.
-    it("returns the emergency contact and notes when they are provided", async () => {
+    void it("returns the emergency contact and notes when they are provided", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const response = await sendRequest("/register", {
@@ -155,7 +155,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies missing and empty request bodies return a client error without calling the service or repository.
-    it("rejects missing and empty request bodies", async () => {
+    void it("rejects missing and empty request bodies", async () => {
       mockAuthRepository();
 
       for (const body of [undefined, {}, []]) {
@@ -172,7 +172,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies registration validation errors from the service reach the HTTP response without repository calls.
-    it("returns client errors for invalid registration fields", async () => {
+    void it("returns client errors for invalid registration fields", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const invalidCases = [
@@ -203,7 +203,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies the service rejects an email already returned by the mocked repository with HTTP 409.
-    it("rejects registration when the normalized email already exists", async () => {
+    void it("rejects registration when the normalized email already exists", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const firstResponse = await registerTestUser(email);
@@ -219,9 +219,9 @@ describe("auth controller and service integration", () => {
     });
   });
 
-  describe("login", () => {
+  void describe("login", () => {
     // Verifies successful login returns HTTP 200 and sets a cookie whose token holds only id and role.
-    it("returns the user and a valid authentication cookie on success", async () => {
+    void it("returns the user and a valid authentication cookie on success", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const registrationResponse = await registerTestUser(email);
@@ -243,7 +243,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies missing or empty request bodies return a client error without calling the service or repository.
-    it("rejects missing and empty request bodies", async () => {
+    void it("rejects missing and empty request bodies", async () => {
       mockAuthRepository();
 
       for (const body of [undefined, {}, []]) {
@@ -259,7 +259,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies invalid credentials are returned as client errors by the service and error handler.
-    it("rejects missing credentials with a client error", async () => {
+    void it("rejects missing credentials with a client error", async () => {
       mockAuthRepository();
       const response = await sendRequest("/login", { method: "POST", body: { email: "hiker@example.com" } });
       const error = await response.json();
@@ -271,7 +271,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies nonexistent users and incorrect passwords produce the same unauthorized response.
-    it("rejects nonexistent users and incorrect passwords", async () => {
+    void it("rejects nonexistent users and incorrect passwords", async () => {
       mockAuthRepository();
       const email = createTestEmail();
 
@@ -292,9 +292,9 @@ describe("auth controller and service integration", () => {
     });
   });
 
-  describe("me", () => {
+  void describe("me", () => {
     // Verifies /me reads the full public profile from the repository, using the id in the token.
-    it("returns the authenticated user's public fields", async () => {
+    void it("returns the authenticated user's public fields", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const registrationResponse = await registerTestUser(email);
@@ -323,7 +323,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies unauthenticated requests are rejected by the authentication middleware.
-    it("rejects requests without an authentication cookie", async () => {
+    void it("rejects requests without an authentication cookie", async () => {
       mockAuthRepository();
       const response = await sendRequest("/me");
       const error = await response.json();
@@ -334,9 +334,9 @@ describe("auth controller and service integration", () => {
     });
   });
 
-  describe("logout", () => {
+  void describe("logout", () => {
     // Verifies logout clears the authentication cookie and returns HTTP 204.
-    it("clears the authentication cookie on success", async () => {
+    void it("clears the authentication cookie on success", async () => {
       mockAuthRepository();
       const email = createTestEmail();
       const registrationResponse = await registerTestUser(email);
@@ -355,7 +355,7 @@ describe("auth controller and service integration", () => {
     });
 
     // Verifies unauthenticated logout requests are rejected by the authentication middleware.
-    it("rejects requests without an authentication cookie", async () => {
+    void it("rejects requests without an authentication cookie", async () => {
       mockAuthRepository();
       const response = await sendRequest("/logout", { method: "POST" });
       const error = await response.json();

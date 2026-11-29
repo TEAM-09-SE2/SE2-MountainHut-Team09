@@ -29,9 +29,9 @@ const createdEmployee = () => ({
   mustChangePassword: true,
 });
 
-describe("staffController.createEmployee", () => {
+void describe("staffController.createEmployee", () => {
   // Verifies a created employee is returned with HTTP 201 and the body is passed to the service unchanged.
-  it("returns 201 with the created employee", async () => {
+  void it("returns 201 with the created employee", async () => {
     const body = validBody();
     const createEmployeeMock = mock.method(staffService, "createEmployee", async () => createdEmployee());
     const res = createResponse();
@@ -45,7 +45,7 @@ describe("staffController.createEmployee", () => {
   });
 
   // Verifies missing, empty and non-object bodies are rejected without calling the service.
-  it("rejects missing, empty and invalid request bodies", async () => {
+  void it("rejects missing, empty and invalid request bodies", async () => {
     const createEmployeeMock = mock.method(staffService, "createEmployee");
 
     for (const body of [undefined, null, {}, [], [validBody()], "invalid", 42]) {
@@ -64,7 +64,7 @@ describe("staffController.createEmployee", () => {
   });
 
   // Verifies service errors reach the error handler and no response is sent.
-  it("propagates service errors without sending a response", async () => {
+  void it("propagates service errors without sending a response", async () => {
     const conflict = new ConflictError("An account with this email already exists.", "EMAIL_ALREADY_USED");
     mock.method(staffService, "createEmployee", async () => { throw conflict; });
     const res = createResponse();
@@ -76,9 +76,9 @@ describe("staffController.createEmployee", () => {
   });
 });
 
-describe("staffController.listEmployees", () => {
+void describe("staffController.listEmployees", () => {
   // Verifies the employee list is returned with HTTP 200.
-  it("returns 200 with the employees", async () => {
+  void it("returns 200 with the employees", async () => {
     const employees = [{ id: 3, email: "a@example.com", firstName: "Ada", lastName: "Alfa", phone: null, mustChangePassword: true, createdAt: "2026-11-01T10:00:00.000Z" }];
     const listEmployeesMock = mock.method(staffService, "listEmployees", async () => employees);
     const res = createResponse();
@@ -91,7 +91,7 @@ describe("staffController.listEmployees", () => {
   });
 
   // Verifies an empty list is still a 200 response.
-  it("returns 200 with an empty list", async () => {
+  void it("returns 200 with an empty list", async () => {
     mock.method(staffService, "listEmployees", async () => []);
     const res = createResponse();
 
@@ -102,7 +102,7 @@ describe("staffController.listEmployees", () => {
   });
 
   // Verifies service errors reach the error handler and no response is sent.
-  it("propagates service errors without sending a response", async () => {
+  void it("propagates service errors without sending a response", async () => {
     const failure = new Error("database unavailable");
     mock.method(staffService, "listEmployees", async () => { throw failure; });
     const res = createResponse();

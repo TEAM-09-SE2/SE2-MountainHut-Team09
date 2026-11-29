@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import slotRepository from "../../../src/database/slot.repository.js";
 import { createSlot, copySlot, getSlotById } from "../../../src/services/slot.service.js";
 
-describe("slotService unit", () => {
-  describe("createSlot", () => {
-    it("returns created slot on success", async () => {
+void describe("slotService unit", () => {
+  void describe("createSlot", () => {
+    void it("returns created slot on success", async () => {
       const mockSlot = { id: 1, startAt: "2026-11-01T12:00:00Z", endAt: "2026-11-01T13:00:00Z", totalSeats: 4, tables: [] };
       const originalCreate = slotRepository.createSlot;
       slotRepository.createSlot = async () => ({ overlap: false, slot: mockSlot });
@@ -18,7 +18,7 @@ describe("slotService unit", () => {
       }
     });
 
-    it("throws ConflictError (SLOT_OVERLAP) when slot overlaps", async () => {
+    void it("throws ConflictError (SLOT_OVERLAP) when slot overlaps", async () => {
       const originalCreate = slotRepository.createSlot;
       slotRepository.createSlot = async () => ({ overlap: true });
 
@@ -32,7 +32,7 @@ describe("slotService unit", () => {
       }
     });
 
-    it("propagates unexpected repository errors", async () => {
+    void it("propagates unexpected repository errors", async () => {
       const originalCreate = slotRepository.createSlot;
       slotRepository.createSlot = async () => { throw new Error("Database error"); };
 
@@ -47,8 +47,8 @@ describe("slotService unit", () => {
     });
   });
 
-  describe("copySlot", () => {
-    it("returns copied slot on success", async () => {
+  void describe("copySlot", () => {
+    void it("returns copied slot on success", async () => {
       const mockSlot = { id: 2, totalSeats: 8, tables: [] };
       const originalCopy = slotRepository.copySlot;
       slotRepository.copySlot = async () => ({ overlap: false, sourceNotFound: false, slot: mockSlot });
@@ -61,7 +61,7 @@ describe("slotService unit", () => {
       }
     });
 
-    it("throws NotFoundError (SLOT_NOT_FOUND) when source slot does not exist", async () => {
+    void it("throws NotFoundError (SLOT_NOT_FOUND) when source slot does not exist", async () => {
       const originalCopy = slotRepository.copySlot;
       slotRepository.copySlot = async () => ({ overlap: false, sourceNotFound: true });
 
@@ -75,7 +75,7 @@ describe("slotService unit", () => {
       }
     });
 
-    it("throws ConflictError (SLOT_OVERLAP) when target slot overlaps", async () => {
+    void it("throws ConflictError (SLOT_OVERLAP) when target slot overlaps", async () => {
       const originalCopy = slotRepository.copySlot;
       slotRepository.copySlot = async () => ({ overlap: true });
 
@@ -90,8 +90,8 @@ describe("slotService unit", () => {
     });
   });
 
-  describe("getSlotById", () => {
-    it("returns slot details on success", async () => {
+  void describe("getSlotById", () => {
+    void it("returns slot details on success", async () => {
       const mockSlot = { id: 1, tables: [] };
       const originalGet = slotRepository.getSlotById;
       slotRepository.getSlotById = async () => mockSlot;
@@ -104,7 +104,7 @@ describe("slotService unit", () => {
       }
     });
 
-    it("throws NotFoundError (SLOT_NOT_FOUND) when slot does not exist", async () => {
+    void it("throws NotFoundError (SLOT_NOT_FOUND) when slot does not exist", async () => {
       const originalGet = slotRepository.getSlotById;
       slotRepository.getSlotById = async () => null;
 

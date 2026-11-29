@@ -51,7 +51,7 @@ after(async () => {
   else process.env.JWT_SECRET = originalSecret;
 });
 
-it("allows employees and wardens to reach other staff routers registered later", async () => {
+void it("allows employees and wardens to reach other staff routers registered later", async () => {
   for (const id of [1, 2]) {
     const cookie = `token=${jwt.sign({ id }, secret)}`;
     for (const [path, method] of [["/hikers", "GET"], ["/reservations", "POST"], ["/reservations/1/cancel", "POST"]]) {
