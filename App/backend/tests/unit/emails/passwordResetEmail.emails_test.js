@@ -28,8 +28,8 @@ const renderHtml = (props) => render(createElement(PasswordResetEmail, props));
 const renderText = (props) =>
   render(createElement(PasswordResetEmail, props), { plainText: true });
 
-describe("PasswordResetEmail component unit tests", () => {
-  it("greets the user and explains the reset link expiry", async () => {
+void describe("PasswordResetEmail component unit tests", () => {
+  void it("greets the user and explains the reset link expiry", async () => {
     const text = visibleText(await renderHtml(validProps()));
 
     assert.match(text, /Reset your password/);
@@ -38,7 +38,7 @@ describe("PasswordResetEmail component unit tests", () => {
     assert.match(text, /can only be used once/);
   });
 
-  it("includes the reset URL in both the button and fallback link", async () => {
+  void it("includes the reset URL in both the button and fallback link", async () => {
     const props = validProps();
     const html = await renderHtml(props);
     const text = await renderText(props);
@@ -52,7 +52,7 @@ describe("PasswordResetEmail component unit tests", () => {
     assert.match(text, /https:\/\/hut\.example\.com\/reset-password\?token=abc123/);
   });
 
-  it("shows the inbox preview and security notice", async () => {
+  void it("shows the inbox preview and security notice", async () => {
     const html = await renderHtml(validProps());
     const text = await renderText(validProps());
 
@@ -61,7 +61,7 @@ describe("PasswordResetEmail component unit tests", () => {
     assert.match(text, /your current password will remain unchanged/);
   });
 
-  it("escapes HTML in the first name and reset URL", async () => {
+  void it("escapes HTML in the first name and reset URL", async () => {
     const props = {
       firstName: '<img src="x" onerror="alert(1)">Anna',
       resetUrl: 'https://hut.example.com/reset-password?next=<b>&token=abc',
@@ -75,7 +75,7 @@ describe("PasswordResetEmail component unit tests", () => {
     assert.match(html, /&lt;b&gt;/);
   });
 
-  it("rejects missing, blank or non-string required props", async () => {
+  void it("rejects missing, blank or non-string required props", async () => {
     for (const field of ["firstName", "resetUrl"]) {
       for (const value of [undefined, null, "", "   ", 42]) {
         await assert.rejects(
@@ -89,7 +89,7 @@ describe("PasswordResetEmail component unit tests", () => {
     }
   });
 
-  it("lists every missing required prop in one error", async () => {
+  void it("lists every missing required prop in one error", async () => {
     await assert.rejects(
       renderHtml({}),
       {
@@ -100,7 +100,7 @@ describe("PasswordResetEmail component unit tests", () => {
     );
   });
 
-  it("shows the current year in the footer", async () => {
+  void it("shows the current year in the footer", async () => {
     mock.timers.enable({ apis: ["Date"], now: new Date("2031-03-01T10:00:00Z") });
 
     const text = visibleText(await renderHtml(validProps()));
@@ -109,8 +109,8 @@ describe("PasswordResetEmail component unit tests", () => {
   });
 });
 
-describe("passwordResetEmail service unit tests (MH-07)", () => {
-  it("builds the reset URL from CLIENT_URL, renders the email, and sends it", async () => {
+void describe("passwordResetEmail service unit tests (MH-07)", () => {
+  void it("builds the reset URL from CLIENT_URL, renders the email, and sends it", async () => {
     process.env.CLIENT_URL = "https://hut.example.com";
     const sendMock = mock.method(emailSender, "send", async () => {});
 
@@ -128,7 +128,7 @@ describe("passwordResetEmail service unit tests (MH-07)", () => {
     assert.match(mail.text, /https:\/\/hut\.example\.com\/reset-password\?token=abc123token/);
   });
 
-  it("handles CLIENT_URL with a trailing slash without duplicating slashes", async () => {
+  void it("handles CLIENT_URL with a trailing slash without duplicating slashes", async () => {
     process.env.CLIENT_URL = "https://hut.example.com/";
     const sendMock = mock.method(emailSender, "send", async () => {});
 
@@ -142,7 +142,7 @@ describe("passwordResetEmail service unit tests (MH-07)", () => {
     assert.match(mail.text, /https:\/\/hut\.example\.com\/reset-password\?token=tok999/);
   });
 
-  it("returns false without throwing when CLIENT_URL is missing or emailSender fails", async () => {
+  void it("returns false without throwing when CLIENT_URL is missing or emailSender fails", async () => {
     mock.method(console, "error", () => {});
     delete process.env.CLIENT_URL;
 

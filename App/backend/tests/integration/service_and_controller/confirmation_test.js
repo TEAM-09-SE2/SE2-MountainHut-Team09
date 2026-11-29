@@ -124,9 +124,9 @@ async function assertJsonResponse(response, status, body) {
   assert.deepEqual(await response.json(), body);
 }
 
-describe("confirmation controller and service integration", () => {
+void describe("confirmation controller and service integration", () => {
   // Verifies a successful booking answers 201 with confirmationSent true after emailing the logged-in hiker and saving confirmation_sent_at.
-  it("returns 201 with confirmationSent true and emails the hiker who booked", async () => {
+  void it("returns 201 with confirmationSent true and emails the hiker who booked", async () => {
     const { hasReservationMock, getConfirmationDataMock, markConfirmationSentMock, sendMock } = mockRepositories();
 
     const response = await book({ slotId: 7, partySize: 6 });
@@ -146,7 +146,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies an email the SMTP server does not accept still answers 201 with the booking and confirmationSent false, without saving confirmation_sent_at.
-  it("returns 201 with confirmationSent false when the email cannot be sent", async () => {
+  void it("returns 201 with confirmationSent false when the email cannot be sent", async () => {
     const { client, markConfirmationSentMock, sendMock } = mockRepositories();
     sendMock.mock.mockImplementation(async () => { throw new Error("connect ECONNREFUSED 127.0.0.1:1025"); });
 
@@ -160,7 +160,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies the booking still answers 201 with confirmationSent false when its data for the email cannot be read after the commit.
-  it("returns 201 with confirmationSent false when the email data cannot be read", async () => {
+  void it("returns 201 with confirmationSent false when the email data cannot be read", async () => {
     const { getConfirmationDataMock, sendMock } = mockRepositories();
     getConfirmationDataMock.mock.mockImplementation(async () => { throw new Error("connection terminated"); });
 
@@ -171,7 +171,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies an email that was sent answers confirmationSent true even if saving confirmation_sent_at fails afterwards.
-  it("returns 201 with confirmationSent true when only saving confirmation_sent_at fails", async () => {
+  void it("returns 201 with confirmationSent true when only saving confirmation_sent_at fails", async () => {
     const { markConfirmationSentMock, sendMock } = mockRepositories();
     markConfirmationSentMock.mock.mockImplementation(async () => { throw new Error("connection terminated"); });
 
@@ -182,7 +182,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies the requirements are validated, trimmed, saved in the booking transaction and listed in the email (MH-05).
-  it("saves the party requirements and lists them in the confirmation email", async () => {
+  void it("saves the party requirements and lists them in the confirmation email", async () => {
     const { insertRequirementsMock, requirementsMock, sendMock, client } = mockRepositories();
     const requirements = [
       { peopleCount: 2, hasAllergies: false, description: "Vegetarians" },
@@ -212,7 +212,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies invalid requirements are refused with 400 before any database work.
-  it("refuses invalid requirements with 400 INVALID_INPUT and books nothing", async () => {
+  void it("refuses invalid requirements with 400 INVALID_INPUT and books nothing", async () => {
     const { connectMock, insertRequirementsMock, sendMock } = mockRepositories();
 
     const response = await book({ slotId: 7, partySize: 2, requirements: [{ peopleCount: 3, hasAllergies: false, description: "Vegetarians" }] });
@@ -225,7 +225,7 @@ describe("confirmation controller and service integration", () => {
   });
 
   // Verifies every refused booking answers with its documented error and sends no confirmation email.
-  it("sends no email when the booking is refused", async () => {
+  void it("sends no email when the booking is refused", async () => {
     const mocks = mockRepositories();
     const refusals = [
       { request: () => book({ slotId: 7, partySize: 6 }, { cookie: null }), status: 401, error: "NOT_AUTHENTICATED" },

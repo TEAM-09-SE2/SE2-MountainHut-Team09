@@ -94,9 +94,9 @@ after(async () => {
   }
 });
 
-describe("PUT /api/v1/auth/password service and controller integration", () => {
+void describe("PUT /api/v1/auth/password service and controller integration", () => {
   // Verifies a correct change answers 204 with no body, saves a new hash and clears the flag.
-  it("changes the password and clears the temporary password flag", async () => {
+  void it("changes the password and clears the temporary password flag", async () => {
     const { updatePasswordMock } = mockRepository();
     const previousHash = storedUsers.get(TEMPORARY_EMPLOYEE_ID).password_hash;
 
@@ -113,7 +113,7 @@ describe("PUT /api/v1/auth/password service and controller integration", () => {
   });
 
   // Verifies every role can change its own password, and an id in the body cannot target another account.
-  it("lets every role change only their own password", async () => {
+  void it("lets every role change only their own password", async () => {
     const { updatePasswordMock } = mockRepository();
 
     for (const id of [WARDEN_ID, HIKER_ID]) {
@@ -126,7 +126,7 @@ describe("PUT /api/v1/auth/password service and controller integration", () => {
   });
 
   // Verifies missing, short, non-string or unchanged passwords give 400 INVALID_INPUT and nothing is saved.
-  it("rejects invalid bodies with 400 INVALID_INPUT", async () => {
+  void it("rejects invalid bodies with 400 INVALID_INPUT", async () => {
     const { updatePasswordMock } = mockRepository();
     const invalidBodies = [
       {},
@@ -146,7 +146,7 @@ describe("PUT /api/v1/auth/password service and controller integration", () => {
   });
 
   // Verifies a wrong current password gives 401 INVALID_CREDENTIALS and keeps the flag set.
-  it("rejects a wrong current password with 401 INVALID_CREDENTIALS", async () => {
+  void it("rejects a wrong current password with 401 INVALID_CREDENTIALS", async () => {
     const { updatePasswordMock } = mockRepository();
 
     const response = await sendRequest("/auth/password", { method: "PUT", cookie: cookieFor(TEMPORARY_EMPLOYEE_ID), body: { currentPassword: "WrongPassword", newPassword } });
@@ -157,7 +157,7 @@ describe("PUT /api/v1/auth/password service and controller integration", () => {
   });
 
   // Verifies requests without a valid session get 401 NOT_AUTHENTICATED.
-  it("rejects requests without a valid session", async () => {
+  void it("rejects requests without a valid session", async () => {
     const { findCredentialsByIdMock } = mockRepository();
 
     for (const cookie of [undefined, "token=invalid", `token=${jwt.sign({ id: 999, role: "hiker" }, testJwtSecret)}`]) {
@@ -168,9 +168,9 @@ describe("PUT /api/v1/auth/password service and controller integration", () => {
   });
 });
 
-describe("temporary password gate service and controller integration", () => {
+void describe("temporary password gate service and controller integration", () => {
   // Verifies login reports mustChangePassword so the frontend can send the user to the password page.
-  it("returns mustChangePassword in the login response", async () => {
+  void it("returns mustChangePassword in the login response", async () => {
     mockRepository();
 
     const response = await sendRequest("/auth/login", { method: "POST", body: { email: "employee1@example.com", password: temporaryPassword } });
@@ -181,7 +181,7 @@ describe("temporary password gate service and controller integration", () => {
   });
 
   // Verifies profile, logout and password change stay available while the temporary password is active.
-  it("allows /auth/me, /auth/logout and /auth/password with a temporary password", async () => {
+  void it("allows /auth/me, /auth/logout and /auth/password with a temporary password", async () => {
     mockRepository();
     const cookie = cookieFor(TEMPORARY_EMPLOYEE_ID);
 
@@ -195,7 +195,7 @@ describe("temporary password gate service and controller integration", () => {
   });
 
   // Verifies every other protected API answers 403 PASSWORD_CHANGE_REQUIRED until the password is changed.
-  it("blocks other protected APIs until the password is changed, then lets them through", async () => {
+  void it("blocks other protected APIs until the password is changed, then lets them through", async () => {
     mockRepository();
     const cookie = cookieFor(TEMPORARY_EMPLOYEE_ID);
     const protectedRequests = [

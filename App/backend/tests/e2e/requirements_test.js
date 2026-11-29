@@ -73,10 +73,10 @@ after(async () => {
   }
 });
 
-describe("party requirements end-to-end (MH-05)", () => {
+void describe("party requirements end-to-end (MH-05)", () => {
   // Verifies the whole flow of the story: the hiker books with three requirements, gets them in the email,
   // and the staff see the booking flagged for allergies with the allergy requirements first.
-  it("books with the story's requirements, emails them and shows them to the staff", async () => {
+  void it("books with the story's requirements, emails them and shows them to the staff", async () => {
     const hiker = await createUserAndLogin("hiker", "Ada", "Lovelace");
     const slotId = await insertSlot(hiker.id, "2094-07-20T12:00:00+02:00", "2094-07-20T13:30:00+02:00", { 1: 4, 2: 4 });
 
@@ -123,7 +123,7 @@ describe("party requirements end-to-end (MH-05)", () => {
   });
 
   // Verifies refused requirements create nothing: no booking, no seats taken, no email.
-  it("refuses invalid requirements without booking anything", async () => {
+  void it("refuses invalid requirements without booking anything", async () => {
     const hiker = await createUserAndLogin("hiker", "Grace", "Hopper");
     const slotId = await insertSlot(hiker.id, "2094-07-21T12:00:00+02:00", "2094-07-21T13:00:00+02:00", { 1: 4 });
     const emailsBefore = inbox.length;
@@ -144,7 +144,7 @@ describe("party requirements end-to-end (MH-05)", () => {
   });
 
   // Verifies a booking without requirements has an empty list everywhere and is not flagged.
-  it("shows a booking without requirements with an empty list and no allergy flag", async () => {
+  void it("shows a booking without requirements with an empty list and no allergy flag", async () => {
     const hiker = await createUserAndLogin("hiker", "Alan", "Turing");
     const slotId = await insertSlot(hiker.id, "2094-07-22T12:00:00+02:00", "2094-07-22T13:00:00+02:00", { 1: 4 });
 
@@ -160,7 +160,7 @@ describe("party requirements end-to-end (MH-05)", () => {
   });
 
   // Verifies the staff list is closed to visitors and hikers, and filters by status.
-  it("lets only staff read the list and filters it by status", async () => {
+  void it("lets only staff read the list and filters it by status", async () => {
     const hiker = await createUserAndLogin("hiker", "Katherine", "Johnson");
     const slotId = await insertSlot(hiker.id, "2094-07-23T12:00:00+02:00", "2094-07-23T13:00:00+02:00", { 1: 4 });
     const booking = await request("/reservations", { method: "POST", cookie: hiker.cookie, body: { slotId, partySize: 2 } });

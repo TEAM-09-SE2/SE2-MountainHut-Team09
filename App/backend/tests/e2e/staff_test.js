@@ -82,9 +82,9 @@ after(async () => {
   }
 });
 
-describe("employee accounts end-to-end", () => {
+void describe("employee accounts end-to-end", () => {
   // Verifies the warden creates an employee who can log in with the temporary password and appears in the list.
-  it("creates an employee who can log in with the temporary password", async () => {
+  void it("creates an employee who can log in with the temporary password", async () => {
     const input = employeeInput({ phone: "3331234567" });
 
     const created = await sendRequest("/staff/employees", { method: "POST", cookie: wardenCookie, body: input });
@@ -102,7 +102,7 @@ describe("employee accounts end-to-end", () => {
   });
 
   // Verifies the list has only employees, sorted by last name and first name.
-  it("lists only employees sorted by last name and first name", async () => {
+  void it("lists only employees sorted by last name and first name", async () => {
     const hikerEmail = createTestEmail();
     const registered = await sendRequest("/auth/register", { method: "POST", body: { email: hikerEmail, password: "HikerPassword1", firstName: "Hugo", lastName: "Hiker" } });
     const created = [];
@@ -119,7 +119,7 @@ describe("employee accounts end-to-end", () => {
   });
 
   // Verifies an email already used by a hiker cannot be reused for an employee, and the other way round.
-  it("keeps emails unique across hikers and employees", async () => {
+  void it("keeps emails unique across hikers and employees", async () => {
     const hikerEmail = createTestEmail();
     const employee = employeeInput();
     await sendRequest("/auth/register", { method: "POST", body: { email: hikerEmail, password: "HikerPassword1", firstName: "Hugo", lastName: "Hiker" } });
@@ -133,7 +133,7 @@ describe("employee accounts end-to-end", () => {
   });
 
   // Verifies invalid employee data gives 400 INVALID_INPUT and no account is created.
-  it("rejects invalid employee data without creating an account", async () => {
+  void it("rejects invalid employee data without creating an account", async () => {
     for (const fields of [{ email: "not-an-email" }, { password: "short" }, { lastName: "" }, { phone: "333-123" }, { notes: "Mountain guide" }]) {
       const input = employeeInput(fields);
 
@@ -143,7 +143,7 @@ describe("employee accounts end-to-end", () => {
   });
 
   // Verifies anonymous users, hikers and employees cannot create or list employees.
-  it("allows only the warden to create and list employees", async () => {
+  void it("allows only the warden to create and list employees", async () => {
     const hikerEmail = createTestEmail();
     await sendRequest("/auth/register", { method: "POST", body: { email: hikerEmail, password: "HikerPassword1", firstName: "Hugo", lastName: "Hiker" } });
     const employee = employeeInput();

@@ -92,9 +92,9 @@ after(async () => {
   }
 });
 
-describe("first login with a temporary password end-to-end", () => {
+void describe("first login with a temporary password end-to-end", () => {
   // Verifies a new employee is blocked until the temporary password is changed, then can work with the same session.
-  it("forces the employee to change the temporary password before using the application", async () => {
+  void it("forces the employee to change the temporary password before using the application", async () => {
     const employee = await createEmployee();
     const { user, cookie } = await login(employee.email, temporaryPassword);
     const slot = { startAt: SLOT_START, endAt: SLOT_END, tables: [{ tableNumber: 1, seats: 4 }] };
@@ -117,7 +117,7 @@ describe("first login with a temporary password end-to-end", () => {
   });
 
   // Verifies logging out and in again does not skip the password change.
-  it("keeps asking for the change after logout and a new login", async () => {
+  void it("keeps asking for the change after logout and a new login", async () => {
     const employee = await createEmployee();
     const firstSession = await login(employee.email, temporaryPassword);
 
@@ -130,7 +130,7 @@ describe("first login with a temporary password end-to-end", () => {
   });
 
   // Verifies after the change only the new password works and the warden sees the employee as done.
-  it("replaces the temporary password for later logins and in the warden's list", async () => {
+  void it("replaces the temporary password for later logins and in the warden's list", async () => {
     const employee = await createEmployee();
     const { cookie } = await login(employee.email, temporaryPassword);
 
@@ -145,7 +145,7 @@ describe("first login with a temporary password end-to-end", () => {
   });
 
   // Verifies a wrong current password or an invalid new password keeps the temporary password and the block.
-  it("keeps the temporary password when the change is rejected", async () => {
+  void it("keeps the temporary password when the change is rejected", async () => {
     const employee = await createEmployee();
     const { cookie } = await login(employee.email, temporaryPassword);
 
@@ -158,9 +158,9 @@ describe("first login with a temporary password end-to-end", () => {
   });
 });
 
-describe("own password change end-to-end", () => {
+void describe("own password change end-to-end", () => {
   // Verifies a hiker who registered on the web can change their own password.
-  it("lets a hiker change their own password", async () => {
+  void it("lets a hiker change their own password", async () => {
     const email = createTestEmail();
     await sendRequest("/auth/register", { method: "POST", body: { email, password: "HikerPassword1", firstName: "Hugo", lastName: "Hiker" } });
     const { cookie } = await login(email, "HikerPassword1");
@@ -173,7 +173,7 @@ describe("own password change end-to-end", () => {
   });
 
   // Verifies the warden can change their own password and keeps access to the staff APIs.
-  it("lets the warden change their own password", async () => {
+  void it("lets the warden change their own password", async () => {
     const { hash, salt } = hashPassword(wardenPassword);
     const otherWarden = await authRepository.createUser({ email: createTestEmail(), hash, salt, firstName: "Maria", lastName: "Warden", role: "warden" });
     const { cookie } = await login(otherWarden.email, wardenPassword);
@@ -186,7 +186,7 @@ describe("own password change end-to-end", () => {
   });
 
   // Verifies the password API needs a login.
-  it("rejects a password change without a session", async () => {
+  void it("rejects a password change without a session", async () => {
     assertError(await sendRequest("/auth/password", { method: "PUT", body: { currentPassword: temporaryPassword, newPassword } }), 401, "NOT_AUTHENTICATED");
   });
 });

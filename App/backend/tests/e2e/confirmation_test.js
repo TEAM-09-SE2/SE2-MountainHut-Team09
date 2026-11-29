@@ -82,9 +82,9 @@ async function findReservation(id) {
   return rows[0];
 }
 
-describe("confirmation end-to-end", () => {
+void describe("confirmation end-to-end", () => {
   // Verifies a hiker who books a table receives one email with the reference, the date and time slot, the party size and their name, and no table numbers.
-  it("emails the booking details to the hiker after a successful booking", async () => {
+  void it("emails the booking details to the hiker after a successful booking", async () => {
     const hiker = await createHiker("Ada", "Lovelace");
     const dinner = await createSlot("2095-12-15T19:00:00+01:00", "2095-12-15T21:00:00+01:00", { 1: 4, 2: 2 });
 
@@ -129,7 +129,7 @@ describe("confirmation end-to-end", () => {
   });
 
   // Verifies a summer slot is shown in the hut's summer time (UTC+2) in the email.
-  it("shows a summer slot in the hut's summer time", async () => {
+  void it("shows a summer slot in the hut's summer time", async () => {
     const hiker = await createHiker("Ada", "Lovelace");
     const lunch = await createSlot("2095-07-20T12:00:00+02:00", "2095-07-20T13:30:00+02:00", { 1: 4 });
 
@@ -144,7 +144,7 @@ describe("confirmation end-to-end", () => {
   });
 
   // Verifies each hiker who books the same slot gets only their own confirmation, with their own reference and name.
-  it("sends each hiker the confirmation of their own booking", async () => {
+  void it("sends each hiker the confirmation of their own booking", async () => {
     const ada = await createHiker("Ada", "Lovelace");
     const grace = await createHiker("Grace", "Hopper");
     const lunch = await createSlot("2095-12-16T12:00:00+01:00", "2095-12-16T13:00:00+01:00", { 1: 4, 2: 4 });
@@ -163,7 +163,7 @@ describe("confirmation end-to-end", () => {
   });
 
   // Verifies the booking stays valid with confirmationSent false while the SMTP server is down, the failure is logged, and emails work again once it is back.
-  it("keeps the booking and answers confirmationSent false when the SMTP server is down", async (t) => {
+  void it("keeps the booking and answers confirmationSent false when the SMTP server is down", async (t) => {
     const hiker = await createHiker("Ada", "Lovelace");
     const other = await createHiker("Grace", "Hopper");
     const lunch = await createSlot("2095-12-17T12:00:00+01:00", "2095-12-17T13:00:00+01:00", { 1: 4, 2: 2 });
@@ -193,7 +193,7 @@ describe("confirmation end-to-end", () => {
   });
 
   // Verifies a refused booking (full slot, past slot, second booking in the slot, not logged in) sends no email.
-  it("sends no email when the booking is refused", async (t) => {
+  void it("sends no email when the booking is refused", async (t) => {
     const hiker = await createHiker("Ada", "Lovelace");
     const lunch = await createSlot("2095-12-19T12:00:00+01:00", "2095-12-19T13:00:00+01:00", { 1: 4 });
     const pastLunch = await createSlot("2003-12-19T12:00:00+01:00", "2003-12-19T13:00:00+01:00", { 1: 4 });
