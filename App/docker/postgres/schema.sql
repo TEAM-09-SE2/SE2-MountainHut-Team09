@@ -103,8 +103,8 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
 CREATE TABLE IF NOT EXISTS hike (
     id SERIAL PRIMARY KEY,
     hiker_id INTEGER NOT NULL REFERENCES app_user(id),
-    destination VARCHAR(200) NOT NULL,
-    route VARCHAR(1000) NOT NULL,
+    destination VARCHAR(200) NOT NULL CHECK (length(trim(destination)) > 0),
+    route VARCHAR(1000) NOT NULL CHECK (length(trim(route)) > 0),
     passage_points TEXT[] NOT NULL DEFAULT '{}',
     departure_at TIMESTAMPTZ NOT NULL,
     expected_return_at TIMESTAMPTZ NOT NULL CHECK (expected_return_at > departure_at),
@@ -114,8 +114,8 @@ CREATE TABLE IF NOT EXISTS hike (
 -- predefined_hike: preset hike templates hikers can copy into a new hike.
 CREATE TABLE IF NOT EXISTS predefined_hike (
     id SERIAL PRIMARY KEY,
-    destination VARCHAR(200) NOT NULL,
-    route VARCHAR(1000) NOT NULL,
+    destination VARCHAR(200) NOT NULL CHECK (length(trim(destination)) > 0),
+    route VARCHAR(1000) NOT NULL CHECK (length(trim(route)) > 0),
     passage_points TEXT[] NOT NULL DEFAULT '{}'
 );
 
@@ -135,3 +135,15 @@ LEFT JOIN
     reservation_seat rs ON st.id = rs.slot_table_id AND rs.reservation_id = r.id
 GROUP BY 
     st.slot_id, st.id, st.table_number, st.seats;
+
+
+-- Predefined hikes: fixed templates available in every database (MH-20).
+INSERT INTO predefined_hike (id, destination, route, passage_points) VALUES
+ (1, 'Monviso summit', 'Via the Chiaretto lake and the Quintino Sella hut', ARRAY['Chiaretto lake', 'Viso Mozzo']),
+ (2, 'Colle delle Traversette', 'From Pian del Re along the Po valley trail to the Buco di Viso tunnel', ARRAY['Pian del Re', 'Pian Mait', 'Buco di Viso']),
+ (3, 'Giro di Viso', 'Circular loop around Monviso through the Vallanta and Giacoletti huts', ARRAY['Passo di San Chiaffredo', 'Rifugio Vallanta', 'Rifugio Giacoletti']),
+ (4, 'Viso Mozzo', 'Panoramic ascent from Pian del Re past the Chiaretto and Fiorenza lakes', ARRAY['Lago Fiorenza', 'Chiaretto lake', 'Colle di Viso']),
+ (5, 'Pian del Re', 'Direct descent along the main valley trail', '{}')
+ON CONFLICT (id) DO NOTHING;
+
+SELECT setval('predefined_hike_id_seq', COALESCE((SELECT max(id) FROM predefined_hike), 1));
