@@ -6,11 +6,14 @@ import {
 
 const ERROR_INVALID_INPUT = "INVALID_INPUT";
 const ERROR_RETURN_IN_PAST = "RETURN_IN_PAST";
+const ERROR_DEPARTURE_TOO_OLD = "DEPARTURE_TOO_OLD";
 
+const NUL_CHAR = "\u0000";
 const MAX_DESTINATION_LENGTH = 200;
 const MAX_ROUTE_LENGTH = 1000;
 const MAX_PASSAGE_POINTS = 20;
 const MAX_PASSAGE_POINT_LENGTH = 100;
+const MAX_PAST_DEPARTURE_MS = 24 * 60 * 60 * 1000;
 
 const ISO_WITH_OFFSET_REGEX =
   /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
@@ -24,8 +27,13 @@ function validateTrimmedString(value, fieldName, maxLength) {
     throwInvalidInput(`${fieldName} is required.`);
   }
 
+  if (value.includes(NUL_CHAR)) {
+    throwInvalidInput(`${fieldName} cannot contain NUL characters.`);
+  }
+
   const trimmed = value.trim();
-  if (trimmed.length < 1 || trimmed.length > maxLength) {
+  const charCount = [...trimmed].length;
+  if (charCount < 1 || charCount > maxLength) {
     throwInvalidInput(
       `${fieldName} must be between 1 and ${maxLength} characters.`,
     );
@@ -35,7 +43,7 @@ function validateTrimmedString(value, fieldName, maxLength) {
 }
 
 function validatePassagePoints(passagePoints) {
-  if (passagePoints === undefined) {
+  if (passagePoints === undefined || passagePoints === null) {
     return [];
   }
 
@@ -131,6 +139,7 @@ function validateAndNormalizeHikeInput(input) {
     destination,
     route,
     passagePoints,
+    departureMs: parsedDeparture.getTime(),
     departureAt: parsedDeparture.toISOString(),
     expectedReturnAt: parsedExpectedReturn.toISOString(),
   };
@@ -143,7 +152,14 @@ async function getPredefinedHikes() {
 
 // MH-20: validate and register a planned hike for the logged-in hiker
 async function registerHike(hikerId, input) {
-  const normalized = validateAndNormalizeHikeInput(input);
+  const { departureMs, ...normalized } = validateAndNormalizeHikeInput(input);
+
+  if (departureMs < Date.now() - MAX_PAST_DEPARTURE_MS) {
+    throw new UnprocessableEntityError(
+      "departureAt cannot be more than 24 hours in the past.",
+      ERROR_DEPARTURE_TOO_OLD,
+    );
+  }
 
   const created = await hikeRepository.createHike({
     hikerId,
