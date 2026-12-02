@@ -187,7 +187,7 @@ export default function StaffMenus() {
   );
 
   useEffect(() => {
-    loadDay(initialDate, initialSlotId);
+    void loadDay(initialDate, initialSlotId);
   }, [loadDay, initialDate, initialSlotId]);
 
   //A load still running when the page closes is ignored, so it can't rewrite the URL of the next page
@@ -246,7 +246,7 @@ export default function StaffMenus() {
     guard(
       () => {
         setDate(value);
-        loadDay(value, null);
+        void loadDay(value, null);
       },
       () => setDateInput(date),
     );
@@ -412,28 +412,6 @@ export default function StaffMenus() {
     setFocusTarget("editor");
   };
 
-  const slotStatus = (slot) => {
-    if (isStarted(slot)) {
-      return {
-        label: slot.menu ? "Started · menu fixed" : "Started · no menu",
-        Icon: Lock,
-        className: "bg-slate-100 text-slate-700",
-      };
-    }
-    if (slot.menu) {
-      return {
-        label: "Menu set",
-        Icon: CheckCircle2,
-        className: "bg-emerald-50 text-emerald-800",
-      };
-    }
-    return {
-      label: "No menu yet",
-      Icon: UtensilsCrossed,
-      className: "bg-amber-50 text-amber-800",
-    };
-  };
-
   const range = selected ? formatTimeRange(selected.startAt, selected.endAt) : "";
   const slotLabel = selected
     ? `${formatLongDate(selected.startAt)} · ${range}`
@@ -446,6 +424,10 @@ export default function StaffMenus() {
   ]
     .filter(Boolean)
     .join(" ");
+
+  const feedbackMessage = feedback && (
+    <Feedback ref={feedbackRef} feedback={feedback} location={location} onReload={reloadDay} />
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-900 flex flex-col">
@@ -461,143 +443,20 @@ export default function StaffMenus() {
           </p>
         </div>
 
-        {/* --- Day and its slots --- */}
-        <section
-          aria-labelledby="menus-day-heading"
-          className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 mb-6"
-        >
-          <h2 id="menus-day-heading" className="sr-only">
-            Day and slots
-          </h2>
-          <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
-            <label className="block sm:w-56">
-              <span className="block text-xs font-semibold text-slate-600 uppercase mb-1">
-                Day
-              </span>
-              <input
-                type="date"
-                value={dateInput}
-                min="1900-01-01"
-                max="2199-12-31"
-                onChange={(e) => setDateInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") changeDate(dateInput);
-                }}
-                //An incomplete date goes back to the day shown
-                onBlur={() => !isValidDate(dateInput) && setDateInput(date)}
-                disabled={busy !== null}
-                className={inputClass}
-              />
-            </label>
-            <p className="text-base font-semibold text-emerald-800 sm:pb-2">
-              {formatDay(date)}
-            </p>
-          </div>
-
-          <div className="mt-5">
-            {day.status === "loading" && (
-              <p
-                role="status"
-                className="flex items-center justify-center gap-2 py-8 text-slate-600"
-              >
-                <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Loading the slots…
-              </p>
-            )}
-
-            {day.status === "error" && (
-              <div
-                role="alert"
-                className="p-4 bg-red-50 border border-red-100 rounded-xl flex flex-wrap items-center gap-3 text-red-700 text-sm"
-              >
-                <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                <span className="flex-1">
-                  {day.error.message}
-                  {day.error.login && (
-                    <>
-                      {" "}
-                      <Link
-                        to="/login"
-                        state={{ from: location.pathname + location.search }}
-                        data-from={location.pathname + location.search}
-                        className="font-semibold underline"
-                      >
-                        Log in
-                      </Link>
-                    </>
-                  )}
-                </span>
-                {(day.error.retry || day.error.missing) && (
-                  <button
-                    type="button"
-                    onClick={retryDay}
-                    className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-medium hover:bg-red-50"
-                  >
-                    <RefreshCcw className="w-4 h-4" aria-hidden="true" /> Retry
-                  </button>
-                )}
-              </div>
-            )}
-
-            {day.status === "success" && day.slots.length === 0 && (
-              <div className="flex flex-col items-center text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8">
-                <CalendarSearch className="w-9 h-9 text-slate-500 mb-3" aria-hidden="true" />
-                <p className="font-semibold">No meal slots on {formatDay(date)}</p>
-                <p className="text-sm text-slate-600 mt-1">
-                  Menus belong to slots: choose another day, or create the slots on the{" "}
-                  <Link to="/staff/slots" className="font-semibold text-emerald-800 underline">
-                    Time slots
-                  </Link>{" "}
-                  page first.
-                </p>
-              </div>
-            )}
-
-            {day.status === "success" && day.slots.length > 0 && (
-              <>
-                <p className="text-xs font-semibold text-slate-600 uppercase mb-2">
-                  Slots of the day
-                </p>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {day.slots.map((slot) => {
-                    const status = slotStatus(slot);
-                    const isSelected = slot.id === selectedId;
-                    return (
-                      <li key={slot.id}>
-                        <button
-                          type="button"
-                          onClick={() => selectSlot(slot)}
-                          disabled={busy !== null && !isSelected}
-                          aria-current={isSelected ? "true" : undefined}
-                          className={`cursor-pointer w-full h-full text-left rounded-xl border-2 p-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                            isSelected
-                              ? "border-emerald-600 bg-emerald-50/60"
-                              : "border-slate-200 bg-white hover:border-emerald-400"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2 font-bold text-slate-900">
-                            <Clock className="w-4 h-4 text-emerald-700" aria-hidden="true" />
-                            {formatTimeRange(slot.startAt, slot.endAt)}
-                          </span>
-                          <span
-                            className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${status.className}`}
-                          >
-                            <status.Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                            {status.label}
-                          </span>
-                          {isSelected && dirty && (
-                            <span className="mt-1 block text-xs font-semibold text-orange-800">
-                              Unsaved changes
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-          </div>
-        </section>
+        <MenuDayPicker
+          day={day}
+          date={date}
+          dateInput={dateInput}
+          selectedId={selectedId}
+          dirty={dirty}
+          busy={busy}
+          location={location}
+          isStarted={isStarted}
+          setDateInput={setDateInput}
+          changeDate={changeDate}
+          retryDay={retryDay}
+          selectSlot={selectSlot}
+        />
 
         {/* --- Menu of the selected slot --- */}
         {selected && (
@@ -610,28 +469,9 @@ export default function StaffMenus() {
             </div>
 
             {selectedStarted && !dirty ? (
-              //Read-only: the menu of a slot that has started stays as hikers saw it
-              <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 sm:p-6">
-                <p
-                  ref={noticeRef}
-                  tabIndex={-1}
-                  className="flex items-start gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
-                >
-                  <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
-                  This slot started at {formatTime(selected.startAt)}, so its menu can no longer be
-                  changed.
-                </p>
-                <div className="mt-5">
-                  {savedMenu ? (
-                    <MenuMarkdown menu={savedMenu} />
-                  ) : (
-                    <p className="text-sm text-slate-600">No menu was set for this slot.</p>
-                  )}
-                </div>
-                {feedback && (
-                  <Feedback ref={feedbackRef} feedback={feedback} location={location} onReload={reloadDay} />
-                )}
-              </div>
+              <StartedMenu startAt={selected.startAt} menu={savedMenu} noticeRef={noticeRef}>
+                {feedbackMessage}
+              </StartedMenu>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Editor */}
@@ -714,83 +554,20 @@ export default function StaffMenus() {
                     </p>
                   )}
 
-                  {feedback && (
-                    <Feedback ref={feedbackRef} feedback={feedback} location={location} onReload={reloadDay} />
-                  )}
+                  {feedbackMessage}
 
-                  <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                    {dirty && (
-                      <button
-                        type="button"
-                        onClick={() => setDialog("discard")}
-                        disabled={busy !== null}
-                        className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
-                      >
-                        <Undo2 className="w-4 h-4" aria-hidden="true" /> Discard changes
-                      </button>
-                    )}
-                    {savedMenu && !selectedStarted && (
-                      <button
-                        type="button"
-                        onClick={() => setDialog("remove")}
-                        disabled={busy !== null}
-                        className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" aria-hidden="true" /> Remove menu
-                      </button>
-                    )}
-                    {!selectedStarted && (
-                      <button
-                        type="button"
-                        onClick={save}
-                        disabled={!canSave}
-                        className="cursor-pointer sm:ml-auto inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none transition-colors"
-                      >
-                        {busy === "save" ? (
-                          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Save className="w-4 h-4" aria-hidden="true" />
-                        )}
-                        {busy === "save" ? "Saving…" : "Save menu"}
-                      </button>
-                    )}
-                  </div>
+                  <MenuActions
+                    dirty={dirty}
+                    savedMenu={savedMenu}
+                    selectedStarted={selectedStarted}
+                    busy={busy}
+                    canSave={canSave}
+                    setDialog={setDialog}
+                    save={save}
+                  />
                 </div>
 
-                {/* Preview and rules: on small screens they come after the editor */}
-                <div className="lg:col-span-5 min-w-0 space-y-4">
-                  <section
-                    aria-labelledby="menus-preview-heading"
-                    className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 sm:p-6"
-                  >
-                    <h3 id="menus-preview-heading" className="text-lg font-bold text-slate-900">
-                      Preview
-                    </h3>
-                    <p className="text-xs text-slate-600">How hikers will see the menu</p>
-                    <div className="mt-4 border-t border-slate-100 pt-4">
-                      {normalizedDraft ? (
-                        //The trimmed text, exactly what Save sends and hikers will see
-                        <MenuMarkdown menu={normalizedDraft} />
-                      ) : (
-                        <p className="text-sm italic text-slate-600">Menu not available yet</p>
-                      )}
-                    </div>
-                  </section>
-
-                  <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-sm text-emerald-900">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <Info className="w-4 h-4" aria-hidden="true" /> About this slot
-                    </p>
-                    <ul className="mt-2 list-disc pl-5 space-y-1">
-                      <li>
-                        You can write, change or remove this menu until the slot starts, at{" "}
-                        {formatTime(selected.startAt)} on {formatLongDate(selected.startAt)}. After
-                        that it stays as hikers saw it.
-                      </li>
-                      <li>Changes apply only to this slot, even if other slots have the same menu.</li>
-                    </ul>
-                  </div>
-                </div>
+                <MenuPreview menu={normalizedDraft} startAt={selected.startAt} />
               </div>
             )}
           </section>
@@ -868,14 +645,294 @@ export default function StaffMenus() {
   );
 }
 
+function StartedMenu({ startAt, menu, noticeRef, children }) {
+  return (
+    <div className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 sm:p-6">
+      <p
+        ref={noticeRef}
+        tabIndex={-1}
+        className="flex items-start gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-700 outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+      >
+        <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" aria-hidden="true" />
+        This slot started at {formatTime(startAt)}, so its menu can no longer be
+        changed.
+      </p>
+      <div className="mt-5">
+        {menu ? (
+          <MenuMarkdown menu={menu} />
+        ) : (
+          <p className="text-sm text-slate-600">No menu was set for this slot.</p>
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function MenuActions({ dirty, savedMenu, selectedStarted, busy, canSave, setDialog, save }) {
+  return (
+    <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+      {dirty && (
+        <button
+          type="button"
+          onClick={() => setDialog("discard")}
+          disabled={busy !== null}
+          className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+        >
+          <Undo2 className="w-4 h-4" aria-hidden="true" /> Discard changes
+        </button>
+      )}
+      {savedMenu && !selectedStarted && (
+        <button
+          type="button"
+          onClick={() => setDialog("remove")}
+          disabled={busy !== null}
+          className="cursor-pointer inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:border-red-300 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" /> Remove menu
+        </button>
+      )}
+      {!selectedStarted && (
+        <button
+          type="button"
+          onClick={save}
+          disabled={!canSave}
+          className="cursor-pointer sm:ml-auto inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none transition-colors"
+        >
+          {busy === "save" ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Save className="w-4 h-4" aria-hidden="true" />
+          )}
+          {busy === "save" ? "Saving…" : "Save menu"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function MenuPreview({ menu, startAt }) {
+  return (
+    <div className="lg:col-span-5 min-w-0 space-y-4">
+      <section
+        aria-labelledby="menus-preview-heading"
+        className="bg-white rounded-2xl border border-slate-100 shadow-xs p-5 sm:p-6"
+      >
+        <h3 id="menus-preview-heading" className="text-lg font-bold text-slate-900">
+          Preview
+        </h3>
+        <p className="text-xs text-slate-600">How hikers will see the menu</p>
+        <div className="mt-4 border-t border-slate-100 pt-4">
+          {menu ? (
+            //The trimmed text, exactly what Save sends and hikers will see
+            <MenuMarkdown menu={menu} />
+          ) : (
+            <p className="text-sm italic text-slate-600">Menu not available yet</p>
+          )}
+        </div>
+      </section>
+
+      <div className="rounded-2xl border border-emerald-100 bg-emerald-50 p-5 text-sm text-emerald-900">
+        <p className="flex items-center gap-2 font-semibold">
+          <Info className="w-4 h-4" aria-hidden="true" /> About this slot
+        </p>
+        <ul className="mt-2 list-disc pl-5 space-y-1">
+          <li>
+            You can write, change or remove this menu until the slot starts, at{" "}
+            {formatTime(startAt)} on {formatLongDate(startAt)}. After
+            that it stays as hikers saw it.
+          </li>
+          <li>Changes apply only to this slot, even if other slots have the same menu.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function slotStatus(slot, started) {
+  if (started) {
+    return {
+      label: slot.menu ? "Started · menu fixed" : "Started · no menu",
+      Icon: Lock,
+      className: "bg-slate-100 text-slate-700",
+    };
+  }
+  if (slot.menu) {
+    return {
+      label: "Menu set",
+      Icon: CheckCircle2,
+      className: "bg-emerald-50 text-emerald-800",
+    };
+  }
+  return {
+    label: "No menu yet",
+    Icon: UtensilsCrossed,
+    className: "bg-amber-50 text-amber-800",
+  };
+}
+
+function MenuDayPicker({
+  day,
+  date,
+  dateInput,
+  selectedId,
+  dirty,
+  busy,
+  location,
+  isStarted,
+  setDateInput,
+  changeDate,
+  retryDay,
+  selectSlot,
+}) {
+  return (
+    <section
+      aria-labelledby="menus-day-heading"
+      className="bg-white rounded-2xl border border-slate-100 shadow-xs p-4 sm:p-5 mb-6"
+    >
+      <h2 id="menus-day-heading" className="sr-only">
+        Day and slots
+      </h2>
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3 sm:gap-4">
+        <label className="block sm:w-56">
+          <span className="block text-xs font-semibold text-slate-600 uppercase mb-1">
+            Day
+          </span>
+          <input
+            type="date"
+            value={dateInput}
+            min="1900-01-01"
+            max="2199-12-31"
+            onChange={(e) => setDateInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") changeDate(dateInput);
+            }}
+            //An incomplete date goes back to the day shown
+            onBlur={() => !isValidDate(dateInput) && setDateInput(date)}
+            disabled={busy !== null}
+            className={inputClass}
+          />
+        </label>
+        <p className="text-base font-semibold text-emerald-800 sm:pb-2">
+          {formatDay(date)}
+        </p>
+      </div>
+
+      <div className="mt-5">
+        {day.status === "loading" && (
+          <output
+            className="flex items-center justify-center gap-2 py-8 text-slate-600"
+          >
+            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Loading the slots…
+          </output>
+        )}
+
+        {day.status === "error" && (
+          <div
+            role="alert"
+            className="p-4 bg-red-50 border border-red-100 rounded-xl flex flex-wrap items-center gap-3 text-red-700 text-sm"
+          >
+            <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+            <span className="flex-1">
+              {day.error.message}
+              {day.error.login && (
+                <>
+                  {" "}
+                  <Link
+                    to="/login"
+                    state={{ from: location.pathname + location.search }}
+                    data-from={location.pathname + location.search}
+                    className="font-semibold underline"
+                  >
+                    Log in
+                  </Link>
+                </>
+              )}
+            </span>
+            {(day.error.retry || day.error.missing) && (
+              <button
+                type="button"
+                onClick={retryDay}
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-medium hover:bg-red-50"
+              >
+                <RefreshCcw className="w-4 h-4" aria-hidden="true" /> Retry
+              </button>
+            )}
+          </div>
+        )}
+
+        {day.status === "success" && day.slots.length === 0 && (
+          <div className="flex flex-col items-center text-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8">
+            <CalendarSearch className="w-9 h-9 text-slate-500 mb-3" aria-hidden="true" />
+            <p className="font-semibold">No meal slots on {formatDay(date)}</p>
+            <p className="text-sm text-slate-600 mt-1">
+              Menus belong to slots: choose another day, or create the slots on the{" "}
+              <Link to="/staff/slots" className="font-semibold text-emerald-800 underline">
+                Time slots
+              </Link>{" "}
+              page first.
+            </p>
+          </div>
+        )}
+
+        {day.status === "success" && day.slots.length > 0 && (
+          <>
+            <p className="text-xs font-semibold text-slate-600 uppercase mb-2">
+              Slots of the day
+            </p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {day.slots.map((slot) => {
+                const status = slotStatus(slot, isStarted(slot));
+                const isSelected = slot.id === selectedId;
+                return (
+                  <li key={slot.id}>
+                    <button
+                      type="button"
+                      onClick={() => selectSlot(slot)}
+                      disabled={busy !== null && !isSelected}
+                      aria-current={isSelected ? "true" : undefined}
+                      className={`cursor-pointer w-full h-full text-left rounded-xl border-2 p-3 transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                        isSelected
+                          ? "border-emerald-600 bg-emerald-50/60"
+                          : "border-slate-200 bg-white hover:border-emerald-400"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 font-bold text-slate-900">
+                        <Clock className="w-4 h-4 text-emerald-700" aria-hidden="true" />
+                        {formatTimeRange(slot.startAt, slot.endAt)}
+                      </span>
+                      <span
+                        className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${status.className}`}
+                      >
+                        <status.Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                        {status.label}
+                      </span>
+                      {isSelected && dirty && (
+                        <span className="mt-1 block text-xs font-semibold text-orange-800">
+                          Unsaved changes
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 //The result of the last save or removal; it takes the focus after a success, because the button is gone
 const Feedback = React.forwardRef(function Feedback({ feedback, location, onReload }, ref) {
   const success = feedback.tone === "success";
+  const Container = success ? "output" : "div";
   return (
-    <div
+    <Container
       ref={ref}
       tabIndex={-1}
-      role={success ? "status" : "alert"}
+      role={success ? undefined : "alert"}
       className={`mt-4 flex flex-wrap items-start gap-2 rounded-xl border p-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
         success
           ? "border-emerald-200 bg-emerald-50 text-emerald-900"
@@ -887,7 +944,7 @@ const Feedback = React.forwardRef(function Feedback({ feedback, location, onRelo
       ) : (
         <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
       )}
-      <p className="flex-1 min-w-0">
+      <span className="flex-1 min-w-0">
         {feedback.message}
         {feedback.login && (
           <>
@@ -902,7 +959,7 @@ const Feedback = React.forwardRef(function Feedback({ feedback, location, onRelo
             </Link>
           </>
         )}
-      </p>
+      </span>
       {feedback.missing && (
         <button
           type="button"
@@ -912,6 +969,6 @@ const Feedback = React.forwardRef(function Feedback({ feedback, location, onRelo
           <RefreshCcw className="w-4 h-4" aria-hidden="true" /> Reload day
         </button>
       )}
-    </div>
+    </Container>
   );
 });

@@ -39,7 +39,7 @@ export default function PreviousMenusDialog({
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   useEffect(() => {
@@ -115,9 +115,9 @@ export default function PreviousMenusDialog({
 
       <div className="flex-1 overflow-y-auto p-5 sm:p-6">
         {state.status === "loading" && (
-          <p role="status" className="flex items-center justify-center gap-2 py-12 text-slate-600">
+          <output className="flex items-center justify-center gap-2 py-12 text-slate-600">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Loading previous menus…
-          </p>
+          </output>
         )}
 
         {state.status === "error" && (

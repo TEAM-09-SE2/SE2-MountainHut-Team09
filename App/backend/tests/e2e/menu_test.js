@@ -192,9 +192,13 @@ void describe("Define menus end to end (MH-10)", () => {
     const running = await createSlotFromNow("-30 minutes", "90 minutes", "Soup of the day");
     const past = await createSlot("2006-03-11T10:00:00Z", "Barley soup");
 
-    for (const slot of [running, past]) {
-      for (const menu of ["Changed", null]) {
-        const response = await saveMenu(giulia, slot.id, menu);
+    const results = await Promise.all([running, past].map(async (slot) => {
+      const change = await saveMenu(giulia, slot.id, "Changed");
+      const remove = await saveMenu(giulia, slot.id, null);
+      return [change, remove];
+    }));
+    for (const responses of results) {
+      for (const response of responses) {
         assert.equal(response.status, 422);
         assert.deepEqual(response.body, { error: "SLOT_STARTED", message: "The slot has already started." });
       }
@@ -217,8 +221,9 @@ void describe("Define menus end to end (MH-10)", () => {
   void it("rejects invalid menus and ids without changing the saved menu", async () => {
     const slot = await createSlot("2086-03-12T10:00:00Z", "Soup");
 
-    for (const menu of ["a".repeat(5001), 42, ["Soup"], "Soup\u0000"]) {
-      const response = await saveMenu(giulia, slot.id, menu);
+    const invalidMenus = ["a".repeat(5001), 42, ["Soup"], "Soup\u0000"];
+    const responses = await Promise.all(invalidMenus.map((menu) => saveMenu(giulia, slot.id, menu)));
+    for (const response of responses) {
       assert.equal(response.status, 400);
       assert.equal(response.body.error, "INVALID_INPUT");
     }

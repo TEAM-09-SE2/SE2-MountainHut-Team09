@@ -43,7 +43,7 @@ void describe("updateSlotMenu_unit (MH-10)", () => {
   void it("trims Unicode spaces around the menu", async () => {
     const update = mockSave();
 
-    await updateSlotMenu(7, "  ﻿Soup \t");
+    await updateSlotMenu(7, "\u00a0\u2003\ufeffSoup\u2028\t");
 
     assert.equal(update.mock.calls[0].arguments[1], "Soup");
   });
@@ -164,14 +164,14 @@ void describe("updateSlotMenu_unit (MH-10)", () => {
   void it("throws 422 SLOT_STARTED when the slot has started, also for a removal", async () => {
     mock.method(slotRepository, "updateSlotMenu", async () => ({ started: true }));
 
-    for (const menu of ["Soup", null]) {
-      await assert.rejects(updateSlotMenu(7, menu), {
+    await Promise.all(["Soup", null].map((menu) =>
+      assert.rejects(updateSlotMenu(7, menu), {
         name: "UnprocessableEntityError",
         statusCode: 422,
         code: "SLOT_STARTED",
         message: "The slot has already started.",
-      });
-    }
+      }),
+    ));
   });
 
   // Verifies an unexpected database error is not wrapped or hidden.

@@ -37,13 +37,14 @@ after(async () => {
   }
 });
 
-function menuRequest(path, { role, method = "GET", body, headers = {} } = {}) {
+async function menuRequest(path, { role, method = "GET", body, headers = {} } = {}) {
   const requestHeaders = new Headers(headers);
   if (role) requestHeaders.set("cookie", `token=${jwt.sign({ id: roles[role] }, secret)}`);
   if (body !== undefined && !requestHeaders.has("content-type")) {
     requestHeaders.set("content-type", "application/json");
   }
-  return fetch(`${baseUrl}${path}`, { method, headers: requestHeaders, body });
+  const response = await fetch(`${baseUrl}${path}`, { method, headers: requestHeaders, body });
+  return { status: response.status, body: await response.json() };
 }
 
 void it("lets employees and wardens save, remove and list menus", async ({ mock }) => {
@@ -51,17 +52,17 @@ void it("lets employees and wardens save, remove and list menus", async ({ mock 
   const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, menu) => ({ slotId, menu }));
   mock.method(slotRepository, "listMenus", async () => menus);
 
-  for (const role of ["employee", "warden"]) {
-    for (const menu of ["Soup", null]) {
-      const response = await menuRequest("/slots/7/menu", { role, method: "PUT", body: JSON.stringify({ menu }) });
-      assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), { slotId: 7, menu });
-    }
+  async function checkStaffMenuActions(role) {
+    const saved = await menuRequest("/slots/7/menu", { role, method: "PUT", body: '{"menu":"Soup"}' });
+    assert.deepEqual(saved, { status: 200, body: { slotId: 7, menu: "Soup" } });
 
-    const response = await menuRequest("/staff/menus", { role });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), menus);
+    const removed = await menuRequest("/slots/7/menu", { role, method: "PUT", body: '{"menu":null}' });
+    assert.deepEqual(removed, { status: 200, body: { slotId: 7, menu: null } });
+
+    assert.deepEqual(await menuRequest("/staff/menus", { role }), { status: 200, body: menus });
   }
+  await checkStaffMenuActions("employee");
+  await checkStaffMenuActions("warden");
   assert.deepEqual(update.mock.calls.map((call) => call.arguments), [[7, "Soup"], [7, null], [7, "Soup"], [7, null]]);
 });
 
@@ -69,14 +70,17 @@ void it("requires staff authorization for both menu endpoints", async ({ mock })
   const update = mock.method(slotRepository, "updateSlotMenu", async () => ({ slotId: 7, menu: "Soup" }));
   const list = mock.method(slotRepository, "listMenus", async () => []);
 
-  for (const [role, status, error] of [[undefined, 401, "NOT_AUTHENTICATED"], ["hiker", 403, "FORBIDDEN_ROLE"]]) {
-    const write = await menuRequest("/slots/7/menu", { role, method: "PUT", body: '{"menu":"Soup"}' });
-    const read = await menuRequest("/staff/menus", { role });
-    for (const response of [write, read]) {
+  const cases = [[undefined, 401, "NOT_AUTHENTICATED"], ["hiker", 403, "FORBIDDEN_ROLE"]];
+  const results = await Promise.all(cases.map(([role]) => Promise.all([
+    menuRequest("/slots/7/menu", { role, method: "PUT", body: '{"menu":"Soup"}' }),
+    menuRequest("/staff/menus", { role }),
+  ])));
+  cases.forEach(([, status, error], index) => {
+    for (const response of results[index]) {
       assert.equal(response.status, status);
-      assert.equal((await response.json()).error, error);
+      assert.equal(response.body.error, error);
     }
-  }
+  });
   assert.equal(update.mock.callCount(), 0);
   assert.equal(list.mock.callCount(), 0);
 });
@@ -93,12 +97,16 @@ void it("returns the menu API errors for invalid, missing and started slots", as
     { id: "8", status: 422, error: "SLOT_STARTED" },
   ];
 
-  for (const { id, body = '{"menu":"Soup"}', status, error } of cases) {
-    const response = await menuRequest(`/slots/${id}/menu`, { role: "employee", method: "PUT", body });
+  const results = await Promise.all(cases.map(({ id, body = '{"menu":"Soup"}' }) =>
+    menuRequest(`/slots/${id}/menu`, { role: "employee", method: "PUT", body }),
+  ));
+  cases.forEach(({ status, error }, index) => {
+    const response = results[index];
     assert.equal(response.status, status);
-    assert.equal((await response.json()).error, error);
-  }
-  assert.deepEqual(update.mock.calls.map((call) => call.arguments), [[7, "Soup"], [8, "Soup"]]);
+    assert.equal(response.body.error, error);
+  });
+  const updates = update.mock.calls.map((call) => call.arguments).sort(([firstId], [secondId]) => firstId - secondId);
+  assert.deepEqual(updates, [[7, "Soup"], [8, "Soup"]]);
 });
 
 void it("maps URL decoding and body parser failures to JSON errors", async ({ mock }) => {
@@ -111,13 +119,15 @@ void it("maps URL decoding and body parser failures to JSON errors", async ({ mo
     { headers: { "content-encoding": "unknown" }, status: 415, error: "UNSUPPORTED_MEDIA_TYPE", message: /unsupported charset/ },
   ];
 
-  for (const { id = "7", body = '{"menu":"Soup"}', headers, status, error, message } of cases) {
-    const response = await menuRequest(`/slots/${id}/menu`, { role: "employee", method: "PUT", body, headers });
+  const results = await Promise.all(cases.map(({ id = "7", body = '{"menu":"Soup"}', headers }) =>
+    menuRequest(`/slots/${id}/menu`, { role: "employee", method: "PUT", body, headers }),
+  ));
+  cases.forEach(({ status, error, message }, index) => {
+    const response = results[index];
     assert.equal(response.status, status);
-    const result = await response.json();
-    assert.equal(result.error, error);
-    assert.match(result.message, message);
-  }
+    assert.equal(response.body.error, error);
+    assert.match(response.body.message, message);
+  });
   assert.equal(update.mock.callCount(), 0);
 });
 
@@ -128,10 +138,10 @@ void it("accepts a gzip JSON body and returns 400 for a truncated gzip body", as
 
   const valid = await menuRequest("/slots/7/menu", { ...options, body });
   assert.equal(valid.status, 200);
-  assert.deepEqual(await valid.json(), { slotId: 7, menu: "Soup" });
+  assert.deepEqual(valid.body, { slotId: 7, menu: "Soup" });
 
   const invalid = await menuRequest("/slots/7/menu", { ...options, body: body.subarray(0, -4) });
   assert.equal(invalid.status, 400);
-  assert.deepEqual(await invalid.json(), { error: "INVALID_INPUT", message: "The request body could not be read." });
+  assert.deepEqual(invalid.body, { error: "INVALID_INPUT", message: "The request body could not be read." });
   assert.equal(update.mock.callCount(), 1);
 });

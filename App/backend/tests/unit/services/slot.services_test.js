@@ -148,9 +148,10 @@ void describe("slotService unit", () => {
     void it("rejects missing values, non-strings, NUL and lone surrogates before writing", async ({ mock }) => {
       const update = mock.method(slotRepository, "updateSlotMenu");
 
-      for (const menu of [undefined, 12, {}, "Soup\u0000", "Soup\uD800", "Soup\uDC00"]) {
-        await assert.rejects(updateSlotMenu(7, menu), { statusCode: 400, code: "INVALID_INPUT" });
-      }
+      const invalidMenus = [undefined, 12, {}, "Soup\u0000", "Soup\uD800", "Soup\uDC00"];
+      await Promise.all(invalidMenus.map((menu) =>
+        assert.rejects(updateSlotMenu(7, menu), { statusCode: 400, code: "INVALID_INPUT" }),
+      ));
       assert.equal(update.mock.callCount(), 0);
     });
 

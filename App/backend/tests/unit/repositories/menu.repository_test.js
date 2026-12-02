@@ -8,7 +8,7 @@ function mockClient({ lockedSlot = { id: 7, started: false }, updatedRows = [{ s
   const client = {
     release: mock.fn(),
     query: mock.fn(async (sql) => {
-      if (failOn && failOn.test(sql)) throw new Error(`failed: ${failOn}`);
+      if (failOn?.test(sql)) throw new Error(`failed: ${failOn}`);
       if (/FOR UPDATE/.test(sql)) return { rows: lockedSlot ? [lockedSlot] : [] };
       if (/^\s*UPDATE slot/.test(sql)) return { rows: updatedRows };
       return { rows: [] };

@@ -9,58 +9,64 @@ export const menuLength = (text) => Array.from((text ?? "").trim()).length;
 //What the API saves for a text: trimmed, and an empty text means "no menu"
 export const normalizeMenu = (text) => (text ?? "").trim() || null;
 
-//"- item", and also a bare "-" (an item left empty, e.g. after pressing Enter at the end of a list)
-const LIST_ITEM = /^( *)-(?:\s+(.*))?$/;
+// Match the marker first, then read the text without backtracking over its whitespace.
+const LIST_MARKER = /^( *)-(?=\s|$)/;
 
-//Text -> blocks: { type: "paragraph", lines: [string] } or { type: "list", items: [{ text, children }] }
+function readListLine(line) {
+  const marker = LIST_MARKER.exec(line);
+  if (!marker) return null;
+  const text = line.slice(marker[0].length).trimStart();
+  if (/[\r\u2028\u2029]/.test(text)) return null;
+  return { indent: marker[1].length, text: text.trimEnd() };
+}
+
+function appendListItem(list, stack, { indent, text }, offset) {
+  // A sub-item is indented at least two spaces more than its parent.
+  while (stack.length && indent < stack.at(-1).indent + 2) stack.pop();
+  const siblings = stack.at(-1)?.item.children ?? list.items;
+  const item = { text, offset, children: [] };
+  siblings.push(item);
+  stack.push({ indent, item });
+}
+
+// Offsets locate blocks, paragraph lines and list items in the normalized source text.
 export function parseMenu(text) {
   const blocks = [];
   let paragraph = null;
   let list = null;
-  //Open items of the current list with their indentation, outermost first
-  let stack = [];
-
-  const closeList = () => {
-    list = null;
-    stack = [];
-  };
+  const stack = [];
+  let nextOffset = 0;
 
   for (const rawLine of (text ?? "").replaceAll("\r\n", "\n").split("\n")) {
+    const offset = nextOffset;
+    nextOffset += rawLine.length + 1;
     const line = rawLine.replaceAll("\t", "  ");
-    const match = LIST_ITEM.exec(line);
+    const item = readListLine(line);
 
-    if (match) {
+    if (item) {
       paragraph = null;
-      const itemText = (match[2] ?? "").trim();
-      //An empty item shows nothing, so hikers never see a stray "-"
-      if (!itemText) continue;
+      if (!item.text) continue;
       if (!list) {
-        list = { type: "list", items: [] };
+        list = { type: "list", offset, items: [] };
         blocks.push(list);
       }
-      //A sub-item is indented at least two spaces more than its parent;
-      //items with the same indentation are at the same level
-      const indent = match[1].length;
-      while (stack.length && indent < stack.at(-1).indent + 2) stack.pop();
-      const item = { text: itemText, children: [] };
-      if (stack.length) stack.at(-1).item.children.push(item);
-      else list.items.push(item);
-      stack.push({ indent, item });
+      appendListItem(list, stack, item, offset);
       continue;
     }
 
-    if (line.trim() === "") {
+    list = null;
+    stack.length = 0;
+    const lineText = line.trim();
+    if (!lineText) {
       paragraph = null;
-      closeList();
       continue;
     }
 
-    closeList();
     if (!paragraph) {
-      paragraph = { type: "paragraph", lines: [] };
+      paragraph = { type: "paragraph", offset, lines: [] };
       blocks.push(paragraph);
     }
-    paragraph.lines.push(line.trim());
+    paragraph.lines.push({ text: lineText, offset });
   }
 
   return blocks;
@@ -68,13 +74,10 @@ export function parseMenu(text) {
 
 const isSpace = (char) => char === undefined || /\s/.test(char);
 
-//Text of one line -> parts: strings, { bold: [parts] } and { italic: [parts] }.
-//Runs of "*" pair up like in Markdown: "**" makes bold, "*" italic, a marker without a partner
-//stays as it is, and "\*" is a literal asterisk. One pass over the line, so long lines stay fast.
-export function parseInline(text) {
-  //1. Split the line into text and runs of asterisks
+function tokenizeInline(text) {
   const tokens = [];
   let plain = "";
+  let plainOffset = 0;
   let i = 0;
   while (i < text.length) {
     if (text[i] === "\\" && text[i + 1] === "*") {
@@ -87,39 +90,48 @@ export function parseInline(text) {
       i += 1;
       continue;
     }
-    let end = i;
+    let end = i + 1;
     while (text[end] === "*") end += 1;
-    if (plain) tokens.push({ text: plain });
+    if (plain) tokens.push({ text: plain, offset: plainOffset });
     plain = "";
     tokens.push({
+      offset: i,
       count: end - i,
       //"2 * 3" is not italic: a marker opens before text and closes after text
       canOpen: !isSpace(text[end]),
       canClose: !isSpace(text[i - 1]),
-      closes: [],
+      closeCount: 0,
       opens: [],
     });
     i = end;
+    plainOffset = end;
   }
-  if (plain) tokens.push({ text: plain });
+  if (plain) tokens.push({ text: plain, offset: plainOffset });
+  return tokens;
+}
 
-  //2. Pair each closing run with the nearest open run before it.
-  //The pairs are always nested, because the runs opened after the matched one are dropped.
+function closeEmphasis(token, open) {
+  let left = token.count;
+  if (!token.canClose) return left;
+  while (left > 0 && open.length) {
+    const opener = open.at(-1);
+    const use = left >= 2 && opener.left >= 2 ? 2 : 1;
+    // The pair closest to the text is the innermost one.
+    opener.token.opens.push(use === 2 ? "bold" : "italic");
+    token.closeCount += 1;
+    opener.left -= use;
+    left -= use;
+    if (opener.left === 0) open.pop();
+  }
+  return left;
+}
+
+function pairEmphasisMarkers(tokens) {
+  // Pair each closing run with the nearest open run before it.
   const open = [];
   for (const token of tokens) {
     if (token.count === undefined) continue;
-    let left = token.count;
-    while (left > 0 && token.canClose && open.length) {
-      const opener = open.at(-1);
-      const use = left >= 2 && opener.left >= 2 ? 2 : 1;
-      const kind = use === 2 ? "bold" : "italic";
-      //The first pair uses the asterisks next to the text, so it is the innermost one
-      opener.token.opens.unshift(kind);
-      token.closes.push(kind);
-      opener.left -= use;
-      left -= use;
-      if (opener.left === 0) open.pop();
-    }
+    const left = closeEmphasis(token, open);
     if (left > 0 && token.canOpen) {
       token.literal = 0;
       open.push({ token, left });
@@ -127,31 +139,31 @@ export function parseInline(text) {
       token.literal = left;
     }
   }
-  //Asterisks of runs that found no partner are shown as they are
+  // Asterisks of runs that found no partner are shown as they are.
   for (const { token, left } of open) token.literal = left;
+}
 
-  //3. Build the tree: closings, then the asterisks left over, then the openings
+// Runs of "**" make bold, "*" makes italic, and "\*" is a literal asterisk.
+export function parseInline(text) {
+  const tokens = tokenizeInline(text);
+  pairEmphasisMarkers(tokens);
   const root = [];
   const stack = [root];
-  const push = (part) => {
-    const parts = stack.at(-1);
-    if (typeof part === "string" && typeof parts.at(-1) === "string") {
-      parts[parts.length - 1] += part;
-    } else {
-      parts.push(part);
-    }
-  };
+
+  // Each run closes existing nodes, emits any unmatched markers, and then opens new nodes.
   for (const token of tokens) {
     if (token.count === undefined) {
-      push(token.text);
+      stack.at(-1).push({ type: "text", offset: token.offset, text: token.text });
       continue;
     }
-    for (let k = 0; k < token.closes.length; k += 1) stack.pop();
-    if (token.literal > 0) push("*".repeat(token.literal));
-    for (const kind of token.opens) {
-      const node = { [kind]: [] };
-      push(node);
-      stack.push(node[kind]);
+    stack.length -= token.closeCount;
+    if (token.literal > 0) {
+      stack.at(-1).push({ type: "text", offset: token.offset, text: "*".repeat(token.literal) });
+    }
+    for (const type of token.opens.reverse()) {
+      const children = [];
+      stack.at(-1).push({ type, offset: token.offset, children });
+      stack.push(children);
     }
   }
   return root;

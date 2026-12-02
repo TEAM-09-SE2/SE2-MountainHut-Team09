@@ -50,6 +50,7 @@ async function menusOf(slots) {
 }
 
 async function waitUntilBlockedBy(pid) {
+  // Poll sequentially so each attempt observes PostgreSQL after the preceding query and delay.
   for (let attempt = 0; attempt < 200; attempt += 1) {
     const { rows: [{ waiting }] } = await pool.query(
       "SELECT count(*)::int AS waiting FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))",
@@ -206,9 +207,10 @@ void describe("updateSlotMenu repository and service integration (MH-10)", () =>
   void it("keeps the saved menu when the new one is invalid", async () => {
     const slot = await insertSlot("2085-03-13T10:00:00Z", "Soup");
 
-    for (const menu of ["a".repeat(5001), "Pasta\u0000", "Pasta\uD800", 42, undefined]) {
-      await assert.rejects(updateSlotMenu(slot.id, menu), { statusCode: 400, code: "INVALID_INPUT" });
-    }
+    const invalidMenus = ["a".repeat(5001), "Pasta\u0000", "Pasta\uD800", 42, undefined];
+    await Promise.all(invalidMenus.map((menu) =>
+      assert.rejects(updateSlotMenu(slot.id, menu), { statusCode: 400, code: "INVALID_INPUT" }),
+    ));
     assert.equal(await storedMenu(slot.id), "Soup");
   });
 
@@ -296,10 +298,9 @@ void describe("listMenus repository and service integration (MH-10)", () => {
   void it("keeps menus that differ only by case, spaces or accents apart", async () => {
     const tag = randomUUID();
     const texts = [`Soup ${tag}`, `soup ${tag}`, `Soup  ${tag}`, `Soüp ${tag}`, `Soüp ${tag}`];
-    const slots = [];
-    for (const [index, menu] of texts.entries()) {
-      slots.push(await insertSlot(`2085-05-0${index + 1}T10:00:00Z`, menu));
-    }
+    const slots = await Promise.all(texts.map((menu, index) =>
+      insertSlot(`2085-05-0${index + 1}T10:00:00Z`, menu),
+    ));
 
     const menus = await menusOf(slots);
 

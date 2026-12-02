@@ -107,7 +107,7 @@ async function getSlotByIdController(request, response, next) {
 
 async function updateSlotMenuController(request, response) {
     const { id } = request.params;
-    const slotId = /^\d+$/.test(id) ? Number(id) : NaN;
+    const slotId = /^\d+$/.test(id) ? Number(id) : Number.NaN;
     if (!isPositivePostgresInteger(slotId)) {
         throw new BadRequestError("id must be a positive integer.", "INVALID_INPUT");
     }

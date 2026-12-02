@@ -9,6 +9,7 @@ import slotRepository from "../../../src/database/slot.repository.js";
 
 const originalJwtSecret = process.env.JWT_SECRET;
 const testJwtSecret = "menu-integration-test-secret";
+const defaultTokenOptions = { expiresIn: "1d" };
 const server = app.listen(0, "127.0.0.1");
 let baseUrl;
 
@@ -20,7 +21,7 @@ const USERS = [
   { id: 24, role: "employee", mustChangePassword: true },
 ];
 
-function loginCookie(id, secret = testJwtSecret, options = { expiresIn: "1d" }) {
+function loginCookie(id, secret = testJwtSecret, options = defaultTokenOptions) {
   return `token=${jwt.sign({ id }, secret, options)}`;
 }
 
@@ -103,8 +104,8 @@ void describe("PUT /api/v1/slots/:id/menu service and controller integration (MH
   void it("removes the menu for null and for a whitespace-only text", async () => {
     const save = mockSave();
 
-    for (const menu of [null, "", "  \n\t "]) {
-      const response = await saveMenu(7, menu);
+    const responses = await Promise.all([null, "", "  \n\t "].map((menu) => saveMenu(7, menu)));
+    for (const response of responses) {
       assert.equal(response.status, 200);
       assert.deepEqual(response.body, { slotId: 7, menu: null });
     }
@@ -138,11 +139,11 @@ void describe("PUT /api/v1/slots/:id/menu service and controller integration (MH
     });
   }
 
-  for (const [name, body, options] of [
-    ["a body without the menu field", "{}"],
-    ["a JSON array body", '["Soup"]'],
-    ["a request without a body", undefined],
-    ["a JSON body sent as text/plain", '{"menu":"Soup"}', { contentType: "text/plain" }],
+  for (const { name, body, options } of [
+    { name: "a body without the menu field", body: "{}" },
+    { name: "a JSON array body", body: '["Soup"]' },
+    { name: "a request without a body" },
+    { name: "a JSON body sent as text/plain", body: '{"menu":"Soup"}', options: { contentType: "text/plain" } },
   ]) {
     // Verifies a request that does not carry a menu field is rejected with 400 and nothing is saved.
     void it(`rejects ${name} with 400 INVALID_INPUT`, async () => {
@@ -171,8 +172,9 @@ void describe("PUT /api/v1/slots/:id/menu service and controller integration (MH
   void it("rejects a NUL or a lone surrogate sent as JSON escapes", async () => {
     const save = mockSave();
 
-    for (const body of ['{"menu":"Soup\\u0000"}', '{"menu":"Soup \\udc00"}']) {
-      const response = await saveRaw(7, body);
+    const bodies = [String.raw`{"menu":"Soup\u0000"}`, String.raw`{"menu":"Soup \udc00"}`];
+    const responses = await Promise.all(bodies.map((body) => saveRaw(7, body)));
+    for (const response of responses) {
       assert.equal(response.status, 400);
       assert.deepEqual(response.body, { error: "INVALID_INPUT", message: "menu must contain valid Unicode text without null characters." });
     }
@@ -216,8 +218,8 @@ void describe("PUT /api/v1/slots/:id/menu service and controller integration (MH
   void it("returns 422 SLOT_STARTED when the slot has already started", async () => {
     mockSave(() => ({ started: true }));
 
-    for (const menu of ["Soup", null]) {
-      const response = await saveMenu(7, menu);
+    const responses = await Promise.all(["Soup", null].map((menu) => saveMenu(7, menu)));
+    for (const response of responses) {
       assert.equal(response.status, 422);
       assert.deepEqual(response.body, { error: "SLOT_STARTED", message: "The slot has already started." });
     }
@@ -263,8 +265,8 @@ void describe("GET /api/v1/staff/menus service and controller integration (MH-10
     ];
     const list = mock.method(slotRepository, "listMenus", async () => menus);
 
-    for (const cookie of [employee, warden]) {
-      const response = await reusableMenus(cookie);
+    const responses = await Promise.all([employee, warden].map(reusableMenus));
+    for (const response of responses) {
       assert.equal(response.status, 200);
       assert.deepEqual(response.body, menus);
     }

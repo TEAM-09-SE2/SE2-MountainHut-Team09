@@ -199,16 +199,15 @@ void describe("slots repository and service integration", () => {
       { startAt: "2097-05-10T14:00:00.000Z", menu: null },
       { startAt: "2000-05-10T12:00:00.000Z", menu: `${soup} and bread` },
     ];
-    const slots = [];
-    for (const { startAt, menu } of fixtures) {
+    const slots = await Promise.all(fixtures.map(async ({ startAt, menu }) => {
       const { rows: [{ id }] } = await pool.query(
         `INSERT INTO slot (start_at, end_at, created_by, menu)
          VALUES ($1::timestamptz, $1::timestamptz + interval '1 hour', $2, $3)
          RETURNING id`,
         [startAt, creatorId, menu],
       );
-      slots.push({ menu, lastSlot: { id, startAt } });
-    }
+      return { menu, lastSlot: { id, startAt } };
+    }));
 
     const fixtureIds = new Set(slots.map(({ lastSlot }) => lastSlot.id));
     const menus = (await listMenus()).filter(({ lastSlot }) => fixtureIds.has(lastSlot.id));

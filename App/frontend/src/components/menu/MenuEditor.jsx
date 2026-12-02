@@ -153,7 +153,8 @@ const MenuEditor = forwardRef(function MenuEditor(
     textareaRef.current.setSelectionRange(selection[0], selection[1]);
   });
 
-  //execCommand keeps the browser's undo (Ctrl+Z); where it isn't available the text is set directly
+  // Keep formatting changes in the browser's undo history (Ctrl+Z).
+  // Direct textarea updates preserve the edit and caret where execCommand is unavailable.
   const applyEdit = ({ from, to, insert, select }) => {
     const textarea = textareaRef.current;
     const expected = value.slice(0, from) + insert + value.slice(to);
@@ -215,11 +216,10 @@ const MenuEditor = forwardRef(function MenuEditor(
         invalid ? "border-red-400" : "border-slate-300"
       }`}
     >
-      <div
-        role="group"
-        aria-label="Formatting"
-        className="flex flex-wrap items-center gap-0.5 sm:gap-1 border-b border-slate-200 bg-slate-50 rounded-t-xl px-2 py-1.5"
+      <fieldset
+        className="flex min-w-0 flex-wrap items-center gap-0.5 sm:gap-1 border-b border-slate-200 bg-slate-50 rounded-t-xl px-2 py-1.5"
       >
+        <legend className="sr-only">Formatting</legend>
         <button type="button" onClick={bold} disabled={readOnly} className={TOOL_CLASS} title={`Bold (${MOD_KEY}+B)`} aria-label="Bold">
           <Bold className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -235,7 +235,7 @@ const MenuEditor = forwardRef(function MenuEditor(
           <CornerDownRight className="h-4 w-4" aria-hidden="true" />
           Sub-item
         </button>
-      </div>
+      </fieldset>
       <textarea
         ref={textareaRef}
         id={id}

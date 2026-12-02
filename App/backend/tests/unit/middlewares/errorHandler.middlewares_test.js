@@ -106,18 +106,18 @@ void describe("errorHandler_unit (MH-10)", () => {
     }
   });
 
-  for (const [type, status, expected] of [
-    ["entity.parse.failed", 400, { status: 400, error: "INVALID_INPUT", message: "The request body contains malformed JSON." }],
-    ["entity.too.large", 413, { status: 413, error: "PAYLOAD_TOO_LARGE", message: "The request body exceeds the allowed size." }],
-    ["charset.unsupported", 415, { status: 415, error: "UNSUPPORTED_MEDIA_TYPE", message: "The request body uses an unsupported charset or content encoding." }],
-    ["encoding.unsupported", 415, { status: 415, error: "UNSUPPORTED_MEDIA_TYPE", message: "The request body uses an unsupported charset or content encoding." }],
+  for (const { type, status, error, message } of [
+    { type: "entity.parse.failed", status: 400, error: "INVALID_INPUT", message: "The request body contains malformed JSON." },
+    { type: "entity.too.large", status: 413, error: "PAYLOAD_TOO_LARGE", message: "The request body exceeds the allowed size." },
+    { type: "charset.unsupported", status: 415, error: "UNSUPPORTED_MEDIA_TYPE", message: "The request body uses an unsupported charset or content encoding." },
+    { type: "encoding.unsupported", status: 415, error: "UNSUPPORTED_MEDIA_TYPE", message: "The request body uses an unsupported charset or content encoding." },
   ]) {
     // Verifies a known body parser failure gets its own status, code and fixed message.
-    void it(`answers the body parser error ${type} with ${expected.status} ${expected.error}`, () => {
+    void it(`answers the body parser error ${type} with ${status} ${error}`, () => {
       const result = handle(bodyParserError(type, status, "internal parser detail"));
 
-      assert.equal(result.status, expected.status);
-      assert.deepEqual(result.body, { error: expected.error, message: expected.message });
+      assert.equal(result.status, status);
+      assert.deepEqual(result.body, { error, message });
     });
   }
 
