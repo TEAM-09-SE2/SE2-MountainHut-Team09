@@ -5,8 +5,8 @@ import {
 } from "../errors/ErrorClass.js";
 
 const ERROR_INVALID_INPUT = "INVALID_INPUT";
+const ERROR_DEPARTURE_IN_PAST = "DEPARTURE_IN_PAST";
 const ERROR_RETURN_IN_PAST = "RETURN_IN_PAST";
-const ERROR_DEPARTURE_TOO_OLD = "DEPARTURE_TOO_OLD";
 const ERROR_OVERLAPPING_HIKE = "OVERLAPPING_HIKE";
 
 const NUL_CHAR = "\u0000";
@@ -153,15 +153,16 @@ async function getPredefinedHikes() {
 async function registerHike(hikerId, input) {
   const normalized = validateAndNormalizeHikeInput(input);
 
-  const { departureOk, returnOk, hike } = await hikeRepository.createHike({
-    hikerId,
-    ...normalized,
-  });
+  const { departureOk, returnOk, noOverlap, hike } =
+    await hikeRepository.createHike({
+      hikerId,
+      ...normalized,
+    });
 
   if (!departureOk) {
     throw new UnprocessableEntityError(
-      "departureAt cannot be more than 24 hours in the past.",
-      ERROR_DEPARTURE_TOO_OLD,
+      "departureAt must be in the future.",
+      ERROR_DEPARTURE_IN_PAST,
     );
   }
 
