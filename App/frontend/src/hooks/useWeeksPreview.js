@@ -33,7 +33,7 @@ export function useWeeksPreview(mondays, enabled) {
   };
 
   useEffect(() => {
-    load();
+    void load();
   }, [key]);
 
   return [preview, load];
