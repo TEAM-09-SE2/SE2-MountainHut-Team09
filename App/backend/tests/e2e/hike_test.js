@@ -1,0 +1,220 @@
+import { after, afterEach, before, beforeEach, describe, it, mock } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+import app from "../../src/app.js";
+import pool from "../../src/database/connection.js";
+import { hashPassword } from "../../src/utils/cryptoUtils.js";
+
+import { apiBaseUrl, closeHttpServer, loginCookie, restoreEnv, saveEnv } from "../helpers/e2eServer.js";
+import { purgeTestUsers } from "../helpers/testData.js";
+
+const TEST_EMAIL_PATTERN = "hike-e2e-%";
+const PREDEFINED_PREFIX = "HikeE2E";
+const PREDEFINED_DESTINATION = `${PREDEFINED_PREFIX} Monviso summit`;
+const PASSWORD = "password123";
+const HOUR = 60 * 60 * 1000;
+const originalEnv = saveEnv(["JWT_SECRET"]);
+const server = app.listen(0, "127.0.0.1");
+let baseUrl;
+let ada;
+let grace;
+let giulia;
+
+const inHours = (hours) => new Date(Date.now() + hours * HOUR).toISOString();
+
+async function purgeTestData() {
+  await pool.query(
+    "DELETE FROM hike WHERE hiker_id IN (SELECT id FROM app_user WHERE email LIKE $1)",
+    [TEST_EMAIL_PATTERN],
+  );
+  await pool.query("DELETE FROM predefined_hike WHERE destination LIKE $1", [`${PREDEFINED_PREFIX}%`]);
+  await purgeTestUsers(TEST_EMAIL_PATTERN);
+}
+
+async function createUser(role, firstName, lastName) {
+  const email = `hike-e2e-${randomUUID()}@example.com`;
+  const { salt, hash } = hashPassword(PASSWORD);
+  const { rows: [user] } = await pool.query(
+    "INSERT INTO app_user (email, password_hash, salt, first_name, last_name, role) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+    [email, hash, salt, firstName, lastName, role],
+  );
+  const cookie = await loginCookie(baseUrl, email, PASSWORD);
+  return { id: user.id, email, cookie };
+}
+
+async function request(method, path, user, body) {
+  const headers = {};
+  if (user) headers.cookie = user.cookie;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  assert.match(response.headers.get("content-type"), /^application\/json/);
+  return { status: response.status, body: await response.json() };
+}
+
+const storedHikeCount = async (hikerId) =>
+  Number((await pool.query("SELECT count(*) FROM hike WHERE hiker_id = $1", [hikerId])).rows[0].count);
+
+const validHike = (overrides = {}) => ({
+  destination: "Monviso summit",
+  route: "Via the lake",
+  departureAt: inHours(24),
+  expectedReturnAt: inHours(32),
+  ...overrides,
+});
+
+const predefinedHike = async (user) =>
+  (await request("GET", "/predefined-hikes", user)).body.find((hike) => hike.destination === PREDEFINED_DESTINATION);
+
+function assertError(response, status, code) {
+  assert.equal(response.status, status);
+  assert.equal(response.body.error, code);
+}
+
+// Sends a hike that must be refused and checks the status, the error code and that nothing was stored.
+async function assertRefused(body, status, code) {
+  const before = await storedHikeCount(grace.id);
+
+  assertError(await request("POST", "/hikes", grace, body), status, code);
+  assert.equal(await storedHikeCount(grace.id), before);
+}
+
+before(async () => {
+  baseUrl = await apiBaseUrl(server);
+  process.env.JWT_SECRET = "hike-e2e-test-secret";
+
+  await purgeTestData();
+  ada = await createUser("hiker", "Ada", "Lovelace");
+  grace = await createUser("hiker", "Grace", "Hopper");
+  giulia = await createUser("employee", "Giulia", "Bianchi");
+  await pool.query(
+    "INSERT INTO predefined_hike (destination, route, passage_points) VALUES ($1, 'Via the Chiaretto lake', ARRAY['Chiaretto lake', 'Viso Mozzo'])",
+    [PREDEFINED_DESTINATION],
+  );
+});
+
+beforeEach(() => {
+  mock.method(console, "error", () => {});
+});
+
+afterEach(() => {
+  mock.reset();
+});
+
+after(async () => {
+  try {
+    await purgeTestData();
+  } finally {
+    await closeHttpServer(server);
+    await pool.end();
+    restoreEnv(originalEnv);
+  }
+});
+
+void describe("GET /api/v1/predefined-hikes end-to-end", () => {
+  // Verifies a logged-in hiker can read the predefined hikes.
+  void it("answers 200 with the predefined hikes", async () => {
+    const response = await request("GET", "/predefined-hikes", ada);
+    const hike = response.body.find((item) => item.destination === PREDEFINED_DESTINATION);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(hike, {
+      id: hike.id,
+      destination: PREDEFINED_DESTINATION,
+      route: "Via the Chiaretto lake",
+      passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+    });
+  });
+
+  // Verifies the API requires a login.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    assertError(await request("GET", "/predefined-hikes"), 401, "NOT_AUTHENTICATED");
+  });
+
+  // Verifies staff cannot use the API.
+  void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
+    assertError(await request("GET", "/predefined-hikes", giulia), 403, "FORBIDDEN_ROLE");
+  });
+});
+
+void describe("POST /api/v1/hikes end-to-end", () => {
+  // Verifies a hiker registers a hike copied from a predefined one, with an extra passage point and the times.
+  void it("answers 201 with a hike copied from a predefined one", async () => {
+    const template = await predefinedHike(ada);
+    const body = {
+      destination: template.destination,
+      route: template.route,
+      passagePoints: [...template.passagePoints, "Quintino Sella hut"],
+      departureAt: inHours(24),
+      expectedReturnAt: inHours(32),
+    };
+
+    const response = await request("POST", "/hikes", ada, body);
+
+    assert.equal(response.status, 201);
+    assert.deepEqual(response.body, { id: response.body.id, ...body, createdAt: response.body.createdAt });
+    // The saved hike is a copy: the predefined hike keeps its own passage points.
+    assert.deepEqual((await predefinedHike(ada)).passagePoints, ["Chiaretto lake", "Viso Mozzo"]);
+  });
+
+  // Verifies invalid input is refused with 400 and nothing is stored.
+  void it("answers 400 INVALID_INPUT for an invalid hike", async () => {
+    await assertRefused(validHike({ route: "" }), 400, "INVALID_INPUT");
+  });
+
+  // Verifies a departure more than 24 hours ago is refused with 422 and nothing is stored.
+  void it("answers 422 DEPARTURE_TOO_OLD for a departure more than 24 hours ago", async () => {
+    await assertRefused(validHike({ departureAt: inHours(-30), expectedReturnAt: inHours(2) }), 422, "DEPARTURE_TOO_OLD");
+  });
+
+  // Verifies a return in the past is refused with 422 and nothing is stored.
+  void it("answers 422 RETURN_IN_PAST for a return in the past", async () => {
+    await assertRefused(validHike({ departureAt: inHours(-3), expectedReturnAt: inHours(-1) }), 422, "RETURN_IN_PAST");
+  });
+
+  // Verifies the API requires a login.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    assertError(await request("POST", "/hikes", undefined, validHike()), 401, "NOT_AUTHENTICATED");
+  });
+
+  // Verifies staff cannot register hikes.
+  void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
+    assertError(await request("POST", "/hikes", giulia, validHike()), 403, "FORBIDDEN_ROLE");
+  });
+});
+
+void describe("GET /api/v1/me/hikes end-to-end", () => {
+  // Verifies a hiker sees the hikes they registered.
+  void it("answers 200 with the hikes of the logged-in hiker", async () => {
+    const created = (await request("POST", "/hikes", ada, validHike({ destination: "Viso Mozzo" }))).body;
+
+    const response = await request("GET", "/me/hikes", ada);
+
+    assert.equal(response.status, 200);
+    assert.ok(response.body.some((hike) => hike.id === created.id));
+  });
+
+  // Verifies a hiker does not see the hikes of another hiker.
+  void it("does not list the hikes of another hiker", async () => {
+    await request("POST", "/hikes", ada, validHike({ destination: "Pian del Re" }));
+
+    const response = await request("GET", "/me/hikes", grace);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, []);
+  });
+
+  // Verifies the API requires a login.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    assertError(await request("GET", "/me/hikes"), 401, "NOT_AUTHENTICATED");
+  });
+
+  // Verifies staff cannot use the API.
+  void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
+    assertError(await request("GET", "/me/hikes", giulia), 403, "FORBIDDEN_ROLE");
+  });
+});
