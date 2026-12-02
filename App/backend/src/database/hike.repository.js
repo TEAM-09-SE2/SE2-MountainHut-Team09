@@ -1,0 +1,104 @@
+import pool from "./connection.js";
+
+const FIND_PREDEFINED_HIKES_QUERY = `
+  SELECT id, destination, route, passage_points
+  FROM predefined_hike
+  ORDER BY destination ASC, id ASC
+`;
+
+const CREATE_HIKE_QUERY = `
+  WITH checks AS (
+    SELECT $5::timestamptz >= now() - interval '24 hours' AS departure_ok,
+           $6::timestamptz > now()                        AS return_ok
+  ),
+  inserted AS (
+    INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
+    SELECT $1, $2, $3, $4::text[], $5::timestamptz, $6::timestamptz
+    FROM checks
+    WHERE departure_ok AND return_ok
+    RETURNING id, destination, route, passage_points, departure_at, expected_return_at, created_at
+  )
+  SELECT c.departure_ok,
+         c.return_ok,
+         i.id,
+         i.destination,
+         i.route,
+         i.passage_points,
+         i.departure_at,
+         i.expected_return_at,
+         i.created_at
+  FROM checks c
+  LEFT JOIN inserted i ON true
+`;
+
+const FIND_HIKES_BY_HIKER_QUERY = `
+  SELECT id, destination, route, passage_points, departure_at, expected_return_at, created_at
+  FROM hike
+  WHERE hiker_id = $1
+  ORDER BY departure_at DESC, id DESC
+`;
+
+function mapPredefinedHike(row) {
+  return {
+    id: row.id,
+    destination: row.destination,
+    route: row.route,
+    passagePoints: row.passage_points ?? [],
+  };
+}
+
+function mapHike(row) {
+  return {
+    id: row.id,
+    destination: row.destination,
+    route: row.route,
+    passagePoints: row.passage_points ?? [],
+    departureAt: new Date(row.departure_at).toISOString(),
+    expectedReturnAt: new Date(row.expected_return_at).toISOString(),
+    createdAt: new Date(row.created_at).toISOString(),
+  };
+}
+
+// MH-20: list all predefined hikes ordered by destination
+async function findAllPredefinedHikes() {
+  const { rows } = await pool.query(FIND_PREDEFINED_HIKES_QUERY);
+  return rows.map(mapPredefinedHike);
+}
+
+// MH-20: register a hike only if departure_at >= now() - 24h and expected_return_at > now() (DB clock)
+async function createHike({
+  hikerId,
+  destination,
+  route,
+  passagePoints,
+  departureAt,
+  expectedReturnAt,
+}) {
+  const { rows } = await pool.query(CREATE_HIKE_QUERY, [
+    hikerId,
+    destination,
+    route,
+    passagePoints,
+    departureAt,
+    expectedReturnAt,
+  ]);
+
+  const row = rows[0];
+  return {
+    departureOk: row.departure_ok,
+    returnOk: row.return_ok,
+    hike: row.id === null ? null : mapHike(row),
+  };
+}
+
+// MH-20: list all hikes registered by a specific hiker, latest departure first
+async function findHikesByHikerId(hikerId) {
+  const { rows } = await pool.query(FIND_HIKES_BY_HIKER_QUERY, [hikerId]);
+  return rows.map(mapHike);
+}
+
+export default {
+  findAllPredefinedHikes,
+  createHike,
+  findHikesByHikerId,
+};
