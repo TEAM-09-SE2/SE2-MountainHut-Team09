@@ -98,6 +98,7 @@ export default function StaffMenus() {
   const feedbackRef = useRef(null);
   const noticeRef = useRef(null);
   const dayRequest = useRef(0);
+  const selectedSlotId = useRef(null);
   //The slot asked by the last load, so "Retry" after a failed load still opens it
   const requestedSlot = useRef(initialSlotId);
   const editorId = useId();
@@ -138,7 +139,9 @@ export default function StaffMenus() {
   }, []);
 
   const showSlot = useCallback((slot) => {
-    setSelectedId(slot?.id ?? null);
+    const slotId = slot?.id ?? null;
+    selectedSlotId.current = slotId;
+    setSelectedId(slotId);
     setDraft(slot?.menu ?? "");
     setFeedback(null);
     setCopiedFrom(null);
@@ -149,6 +152,7 @@ export default function StaffMenus() {
     async (targetDate, preferredId) => {
       const requestId = ++dayRequest.current;
       requestedSlot.current = preferredId;
+      selectedSlotId.current = null;
       setDay({ status: "loading", slots: [] });
       try {
         const list = (await fetchSlotsByDate(targetDate)) ?? [];
@@ -190,6 +194,7 @@ export default function StaffMenus() {
   useEffect(
     () => () => {
       dayRequest.current += 1;
+      selectedSlotId.current = null;
     },
     [],
   );
@@ -237,7 +242,7 @@ export default function StaffMenus() {
   };
 
   const changeDate = (value) => {
-    if (!isValidDate(value) || value === date) return;
+    if (busy || dialog || !isValidDate(value) || value === date) return;
     guard(
       () => {
         setDate(value);
@@ -254,10 +259,10 @@ export default function StaffMenus() {
   });
 
   useEffect(() => {
-    if (dateInput === date || !isValidDate(dateInput)) return undefined;
+    if (busy || dialog || dateInput === date || !isValidDate(dateInput)) return undefined;
     const timer = setTimeout(() => changeDateRef.current(dateInput), DATE_SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [dateInput, date]);
+  }, [busy, dialog, dateInput, date]);
 
   //Leaving through a link of the app (navbar, "Back to home", ...) also asks first.
   //BrowserRouter has no navigation blocker, so the click is caught before React Router sees it.
@@ -329,8 +334,11 @@ export default function StaffMenus() {
   const handleWriteError = (err, slot) => {
     const problem = describeMenuError(err, { saving: true });
     if (problem.started) {
-      //The notice explains it (and keeps the text, if there are changes)
       setStartedIds((current) => new Set(current).add(slot.id));
+    }
+    if (selectedSlotId.current !== slot.id) return;
+    if (problem.started) {
+      //The notice explains it (and keeps the text, if there are changes)
       setFeedback(null);
       setFocusTarget("notice");
       return;
@@ -348,6 +356,7 @@ export default function StaffMenus() {
     try {
       const result = await saveSlotMenu(slot.id, draft);
       setSlotMenu(slot.id, result.menu);
+      if (selectedSlotId.current !== slot.id) return;
       //The API saves the trimmed text: the editor shows exactly what was saved
       setDraft(result.menu ?? "");
       setCopiedFrom(null);
@@ -370,6 +379,7 @@ export default function StaffMenus() {
     try {
       await saveSlotMenu(slot.id, null);
       setSlotMenu(slot.id, null);
+      if (selectedSlotId.current !== slot.id) return;
       setDraft("");
       setCopiedFrom(null);
       setFeedback({
