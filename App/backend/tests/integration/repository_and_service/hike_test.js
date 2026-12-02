@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 import pool from "../../../src/database/connection.js";
-import { UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
+import { ConflictError, UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
 import hikeService from "../../../src/services/hike.service.js";
 import { purgeTestUsers } from "../../helpers/testData.js";
 
@@ -12,8 +12,16 @@ const PREDEFINED_PREFIX = "HikeIntegration";
 const HOUR = 60 * 60 * 1000;
 let ada;
 let grace;
+let nextStart = 24;
 
 const inHours = (hours) => new Date(Date.now() + hours * HOUR).toISOString();
+
+// Returns a new future time window, after all the ones given before, so hikes of the same hiker never overlap by chance.
+function nextWindow(length = 4) {
+  const start = nextStart;
+  nextStart += length + 2;
+  return { departureAt: inHours(start), expectedReturnAt: inHours(start + length) };
+}
 
 async function purgeTestData() {
   await pool.query(
@@ -37,18 +45,17 @@ const hikeBody = (overrides = {}) => ({
   destination: "Monviso summit",
   route: "Via the Chiaretto lake",
   passagePoints: ["Chiaretto lake", "Viso Mozzo"],
-  departureAt: inHours(24),
-  expectedReturnAt: inHours(32),
+  ...nextWindow(),
   ...overrides,
 });
 
 const storedHikes = async (hikerId) =>
   (await pool.query("SELECT * FROM hike WHERE hiker_id = $1 ORDER BY id", [hikerId])).rows;
 
-async function assertRejected(promise, code) {
+async function assertRejected(promise, ErrorType, statusCode, code) {
   await assert.rejects(promise, (error) => {
-    assert.ok(error instanceof UnprocessableEntityError, `unexpected error: ${error?.code ?? error}`);
-    assert.equal(error.statusCode, 422);
+    assert.ok(error instanceof ErrorType, `unexpected error: ${error?.code ?? error}`);
+    assert.equal(error.statusCode, statusCode);
     assert.equal(error.code, code);
     return true;
   });
@@ -89,26 +96,60 @@ void describe("hike repository and service integration", () => {
     assert.deepEqual(stored.passage_points, ["Chiaretto lake", "Viso Mozzo"]);
   });
 
-  // Uses PostgreSQL to verify a departure more than 24 hours ago is refused and nothing is stored.
-  void it("refuses a departure more than 24 hours ago", async () => {
+  // Uses PostgreSQL to verify a hike that has already started is refused and nothing is stored.
+  void it("refuses a departure in the past", async () => {
     const before = await storedHikes(grace.id);
 
     await assertRejected(
-      hikeService.registerHike(grace.id, hikeBody({ departureAt: inHours(-30), expectedReturnAt: inHours(2) })),
-      "DEPARTURE_TOO_OLD",
+      hikeService.registerHike(grace.id, hikeBody({ departureAt: inHours(-1), expectedReturnAt: inHours(2) })),
+      UnprocessableEntityError,
+      422,
+      "DEPARTURE_IN_PAST",
     );
     assert.deepEqual(await storedHikes(grace.id), before);
   });
 
-  // Uses PostgreSQL to verify a return that is already past is refused and nothing is stored.
-  void it("refuses a return in the past", async () => {
+  // Uses PostgreSQL to verify a hike that overlaps another hike of the same hiker is refused and nothing is stored.
+  void it("refuses a hike that overlaps another hike of the hiker", async () => {
+    const first = nextWindow();
+    await hikeService.registerHike(grace.id, hikeBody(first));
     const before = await storedHikes(grace.id);
 
     await assertRejected(
-      hikeService.registerHike(grace.id, hikeBody({ departureAt: inHours(-3), expectedReturnAt: inHours(-1) })),
-      "RETURN_IN_PAST",
+      hikeService.registerHike(grace.id, hikeBody({ departureAt: first.departureAt, expectedReturnAt: inHours(nextStart + 50) })),
+      ConflictError,
+      409,
+      "OVERLAPPING_HIKE",
     );
     assert.deepEqual(await storedHikes(grace.id), before);
+  });
+
+  // Uses PostgreSQL to verify a hike that starts when the previous one ends does not overlap it.
+  void it("accepts a hike that starts when the previous one ends", async () => {
+    const first = nextWindow();
+    await hikeService.registerHike(grace.id, hikeBody(first));
+
+    const next = await hikeService.registerHike(
+      grace.id,
+      hikeBody({ departureAt: first.expectedReturnAt, expectedReturnAt: inHours(nextStart) }),
+    );
+
+    assert.equal(next.departureAt, first.expectedReturnAt);
+  });
+
+  // Uses PostgreSQL to verify that two overlapping hikes sent at the same time are not both stored.
+  void it("stores only one of two overlapping hikes sent at the same time", async () => {
+    const window = nextWindow();
+    const before = (await storedHikes(grace.id)).length;
+
+    const results = await Promise.allSettled([
+      hikeService.registerHike(grace.id, hikeBody(window)),
+      hikeService.registerHike(grace.id, hikeBody(window)),
+    ]);
+
+    assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(results.find((result) => result.status === "rejected").reason.code, "OVERLAPPING_HIKE");
+    assert.equal((await storedHikes(grace.id)).length, before + 1);
   });
 
   // Uses PostgreSQL to verify a hiker sees their own hikes and not those of another hiker.
@@ -124,8 +165,8 @@ void describe("hike repository and service integration", () => {
 
   // Uses PostgreSQL to verify the hikes are listed latest departure first.
   void it("lists the hikes latest departure first", async () => {
-    const early = await hikeService.registerHike(grace.id, hikeBody({ destination: "Early", departureAt: inHours(10), expectedReturnAt: inHours(12) }));
-    const late = await hikeService.registerHike(grace.id, hikeBody({ destination: "Late", departureAt: inHours(40), expectedReturnAt: inHours(42) }));
+    const early = await hikeService.registerHike(grace.id, hikeBody({ destination: "Early" }));
+    const late = await hikeService.registerHike(grace.id, hikeBody({ destination: "Late" }));
 
     const ids = (await hikeService.getMyHikes(grace.id)).map((hike) => hike.id);
 

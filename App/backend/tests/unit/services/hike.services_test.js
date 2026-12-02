@@ -30,11 +30,11 @@ const savedHike = {
   createdAt: "2099-10-31T08:00:00.000Z",
 };
 
-function mockCreateHike({ departureOk = true, returnOk = true } = {}) {
+function mockCreateHike({ departureOk = true, noOverlap = true } = {}) {
   return mock.method(hikeRepository, "createHike", async () => ({
     departureOk,
-    returnOk,
-    hike: departureOk && returnOk ? savedHike : null,
+    noOverlap,
+    hike: departureOk && noOverlap ? savedHike : null,
   }));
 }
 
@@ -96,6 +96,10 @@ void describe("registerHike_unit", () => {
     await assertInvalidInput(validBody({ destination: undefined }), "destination is required.");
   });
 
+  // Verifies a text containing a NUL character is rejected.
+  void it("rejects a destination with a NUL character", async () => {
+    await assertInvalidInput(validBody({ destination: "Monviso\u0000summit" }), "destination cannot contain NUL characters.");
+  });
 
   // Verifies the length limit of 200 characters is inclusive and an empty text is rejected.
   void it("accepts a destination of 200 characters and rejects 201 or an empty one", async () => {
@@ -158,25 +162,25 @@ void describe("registerHike_unit", () => {
     );
   });
 
-  // Verifies a departure more than 24 hours in the past is answered with 422 DEPARTURE_TOO_OLD.
-  void it("rejects an old departure with 422 DEPARTURE_TOO_OLD", async () => {
-    mockCreateHike({ departureOk: false, returnOk: false });
+  // Verifies a departure that is not in the future is answered with 422 DEPARTURE_IN_PAST.
+  void it("rejects a departure in the past with 422 DEPARTURE_IN_PAST", async () => {
+    mockCreateHike({ departureOk: false });
 
     await assert.rejects(hikeService.registerHike(HIKER_ID, validBody()), {
       name: "UnprocessableEntityError",
       statusCode: 422,
-      code: "DEPARTURE_TOO_OLD",
+      code: "DEPARTURE_IN_PAST",
     });
   });
 
-  // Verifies a return that is not in the future is answered with 422 RETURN_IN_PAST.
-  void it("rejects a past return with 422 RETURN_IN_PAST", async () => {
-    mockCreateHike({ returnOk: false });
+  // Verifies a hike that overlaps another hike of the hiker is answered with 409 OVERLAPPING_HIKE.
+  void it("rejects an overlapping hike with 409 OVERLAPPING_HIKE", async () => {
+    mockCreateHike({ noOverlap: false });
 
     await assert.rejects(hikeService.registerHike(HIKER_ID, validBody()), {
-      name: "UnprocessableEntityError",
-      statusCode: 422,
-      code: "RETURN_IN_PAST",
+      name: "ConflictError",
+      statusCode: 409,
+      code: "OVERLAPPING_HIKE",
     });
   });
 });
