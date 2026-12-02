@@ -12,6 +12,7 @@ import ChangePasswordPage from "./components/auth/ChangePasswordPage";
 import BookTableWizard from "./components/booking/BookTableWizard";
 import SlotCapacity from "./pages/SlotCapacity";
 import CheckAvailability from "./pages/CheckAvailability";
+import MealDetails from "./pages/MealDetails";
 import MyBookings from "./pages/MyBookings";
 import ChangeBooking from "./pages/ChangeBooking";
 import StaffEmployees from "./pages/StaffEmployees";
@@ -95,6 +96,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="/meals" element={<MealDetails />} />
             <Route path="/availability" element={<CheckAvailability />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

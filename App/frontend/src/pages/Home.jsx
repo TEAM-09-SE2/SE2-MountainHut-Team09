@@ -56,19 +56,27 @@ export default function Home() {
                   high on the ridge line.
                 </p>
 
-                <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
                   {/* Primary CTA -> MH-01 flow */}
                   <button
                     onClick={() => navigate("/book-table")}
-                    className="cursor-pointer bg-emerald-700 text-white px-8 py-4 rounded-xl font-semibold text-lg hover:bg-emerald-800 transition-all shadow-md hover:shadow-lg text-center"
+                    className="cursor-pointer bg-emerald-700 text-white px-7 py-3.5 rounded-xl font-semibold text-base hover:bg-emerald-800 transition-all shadow-md hover:shadow-lg text-center"
                   >
                     Book now
+                  </button>
+
+                  {/* MH-11 flow */}
+                  <button
+                    onClick={() => navigate("/meals")}
+                    className="cursor-pointer bg-white text-emerald-800 border border-emerald-200 px-7 py-3.5 rounded-xl font-semibold text-base hover:bg-emerald-50 transition-colors text-center"
+                  >
+                    Meals &amp; menus
                   </button>
 
                   {/* Secondary CTA -> MH-04 flow */}
                   <button
                     onClick={() => navigate("/availability")}
-                    className="cursor-pointer bg-white text-slate-700 border border-slate-300 px-8 py-4 rounded-xl font-semibold text-lg hover:bg-slate-50 transition-colors text-center"
+                    className="cursor-pointer bg-white text-slate-700 border border-slate-300 px-7 py-3.5 rounded-xl font-semibold text-base hover:bg-slate-50 transition-colors text-center"
                   >
                     Check availability
                   </button>

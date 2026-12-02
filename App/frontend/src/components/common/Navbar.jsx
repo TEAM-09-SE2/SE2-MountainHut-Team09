@@ -88,6 +88,12 @@ export default function Navbar() {
                     How it works
                   </a>
                   <Link
+                    to="/meals"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Meals &amp; menus
+                  </Link>
+                  <Link
                     to="/availability"
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
@@ -206,6 +212,12 @@ export default function Navbar() {
                   >
                     How it works
                   </a>
+                  <Link
+                    to="/meals"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Meals &amp; menus
+                  </Link>
                   <Link
                     to="/availability"
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
