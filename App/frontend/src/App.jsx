@@ -17,6 +17,7 @@ import ChangeBooking from "./pages/ChangeBooking";
 import StaffEmployees from "./pages/StaffEmployees";
 import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
+import MealDetails from "./pages/MealDetails";
 
 export default function App() {
   return (
@@ -95,8 +96,24 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route path="/availability" element={<CheckAvailability />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route 
+              path="/availability" 
+              element={
+                <CheckAvailability />
+              } 
+            />
+            <Route 
+              path="*" 
+              element={
+                <Navigate to="/" replace />
+              } 
+            />
+            <Route 
+              path="/meals" 
+              element={
+                <MealDetails />
+              } 
+            />
           </Route>
         </Routes>
       </BrowserRouter>
