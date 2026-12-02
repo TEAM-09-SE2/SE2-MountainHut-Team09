@@ -1,0 +1,91 @@
+import { afterEach, describe, it, mock } from "node:test";
+import assert from "node:assert/strict";
+
+import hikeController from "../../../src/controllers/hike.controller.js";
+import hikeService from "../../../src/services/hike.service.js";
+import { UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
+
+afterEach(() => {
+  mock.reset();
+});
+
+function createResponse() {
+  return {
+    status: mock.fn(function (statusCode) {
+      this.statusCode = statusCode;
+      return this;
+    }),
+    json: mock.fn(function (body) {
+      this.body = body;
+      return this;
+    }),
+  };
+}
+
+const hiker = { id: 4, email: "anna@example.com", role: "hiker" };
+
+const registeredHike = {
+  id: 18,
+  destination: "Monviso summit",
+  route: "Via the Chiaretto lake",
+  passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+  departureAt: "2099-11-01T06:00:00.000Z",
+  expectedReturnAt: "2099-11-01T16:00:00.000Z",
+  createdAt: "2099-11-01T05:45:00.000Z",
+};
+
+void describe("hikeController.getPredefinedHikes", () => {
+  // Verifies the predefined hikes of the service are sent with 200.
+  void it("answers 200 with the predefined hikes", async () => {
+    const predefined = [{ id: 1, destination: "Monviso summit", route: "Via the lake", passagePoints: [] }];
+    mock.method(hikeService, "getPredefinedHikes", async () => predefined);
+    const res = createResponse();
+
+    await hikeController.getPredefinedHikes({ user: hiker }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, predefined);
+  });
+});
+
+void describe("hikeController.registerHike", () => {
+  // Verifies the body is registered for the logged-in hiker and the created hike is sent with 201.
+  void it("registers the hike for the logged-in hiker and answers 201", async () => {
+    const registerMock = mock.method(hikeService, "registerHike", async () => registeredHike);
+    const body = { destination: "Monviso summit", route: "Via the Chiaretto lake" };
+    const res = createResponse();
+
+    await hikeController.registerHike({ user: hiker, body }, res);
+
+    assert.deepEqual(registerMock.mock.calls[0].arguments, [4, body]);
+    assert.equal(res.statusCode, 201);
+    assert.deepEqual(res.body, registeredHike);
+  });
+
+  // Verifies a service error reaches the error handler and no response is sent.
+  void it("propagates service errors without answering", async () => {
+    const failure = new UnprocessableEntityError("expectedReturnAt must be in the future.", "RETURN_IN_PAST");
+    mock.method(hikeService, "registerHike", async () => {
+      throw failure;
+    });
+    const res = createResponse();
+
+    await assert.rejects(hikeController.registerHike({ user: hiker, body: {} }, res), (error) => error === failure);
+    assert.equal(res.status.mock.callCount(), 0);
+    assert.equal(res.json.mock.callCount(), 0);
+  });
+});
+
+void describe("hikeController.getMyHikes", () => {
+  // Verifies only the hikes of the logged-in hiker are requested and sent with 200.
+  void it("answers 200 with the hikes of the logged-in hiker", async () => {
+    const listMock = mock.method(hikeService, "getMyHikes", async () => [registeredHike]);
+    const res = createResponse();
+
+    await hikeController.getMyHikes({ user: hiker }, res);
+
+    assert.deepEqual(listMock.mock.calls[0].arguments, [4]);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, [registeredHike]);
+  });
+});
