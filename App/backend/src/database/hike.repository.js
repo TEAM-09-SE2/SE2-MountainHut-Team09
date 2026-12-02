@@ -7,19 +7,32 @@ const FIND_PREDEFINED_HIKES_QUERY = `
 `;
 
 const CREATE_HIKE_QUERY = `
-  WITH checks AS (
-    SELECT $5::timestamptz >= now() - interval '24 hours' AS departure_ok,
-           $6::timestamptz > now()                        AS return_ok
+  WITH hiker_lock AS (
+    SELECT pg_advisory_xact_lock($1::bigint)
+  ),
+  checks AS (
+    SELECT
+      $5::timestamptz > now() AS departure_ok,
+      $6::timestamptz > now() AS return_ok,
+      NOT EXISTS (
+        SELECT 1
+        FROM hike h
+        WHERE h.hiker_id = $1
+          AND h.departure_at < $6::timestamptz
+          AND h.expected_return_at > $5::timestamptz
+      ) AS no_overlap
+    FROM hiker_lock
   ),
   inserted AS (
     INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
     SELECT $1, $2, $3, $4::text[], $5::timestamptz, $6::timestamptz
     FROM checks
-    WHERE departure_ok AND return_ok
+    WHERE departure_ok AND return_ok AND no_overlap
     RETURNING id, destination, route, passage_points, departure_at, expected_return_at, created_at
   )
   SELECT c.departure_ok,
          c.return_ok,
+         c.no_overlap,
          i.id,
          i.destination,
          i.route,
@@ -65,7 +78,7 @@ async function findAllPredefinedHikes() {
   return rows.map(mapPredefinedHike);
 }
 
-// MH-20: register a hike only if departure_at >= now() - 24h and expected_return_at > now() (DB clock)
+// MH-20: register a hike only if departure_at >= now() and expected_return_at > now() (DB clock)
 async function createHike({
   hikerId,
   destination,
@@ -87,6 +100,7 @@ async function createHike({
   return {
     departureOk: row.departure_ok,
     returnOk: row.return_ok,
+    noOverlap: row.no_overlap,
     hike: row.id === null ? null : mapHike(row),
   };
 }

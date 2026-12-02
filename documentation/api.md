@@ -740,7 +740,8 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 - **Rules:**
   - `departureAt` and `expectedReturnAt` are both required.
   - `expectedReturnAt` must be after `departureAt`.
-  - `expectedReturnAt` must be in the future: a hike that should already be over cannot be registered. `departureAt` may be up to 24 hours in the past, so a hiker who registers at the moment of leaving is not refused.
+  - `departureAt` must be in the future: a hike must be registered before its planned start time, with no advance deadline or cutoff (registering even one minute before departure is allowed).
+  - Overlapping hikes are not allowed for the same hiker: if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
   - The predefined hikes (see above) have no times: the hiker always enters them.
 
 - **Returns:** `201` with the registered hike. `createdAt` is the registration time.
@@ -759,8 +760,9 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 
 - **Errors:**
   - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON.
-  - `422 DEPARTURE_TOO_OLD`: `departureAt` is more than 24 hours in the past.
+  - `422 DEPARTURE_IN_PAST`: `departureAt` is not in the future (the hike has already started).
   - `422 RETURN_IN_PAST`: `expectedReturnAt` is not in the future.
+  - `422 OVERLAPPING_HIKE`: the hiker already has another hike whose `[departureAt, expectedReturnAt)` interval overlaps with the requested one.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
   - `403 FORBIDDEN_ROLE`: user is not a `hiker`.
 
