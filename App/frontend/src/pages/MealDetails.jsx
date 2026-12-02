@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   AlertTriangle,
@@ -21,7 +21,6 @@ import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import BackToHomeLink from "../components/common/BackToHomeLink";
 import MenuMarkdown from "../components/menu/MenuMarkdown";
-import { useAuth } from "../context/AuthContext";
 import { fetchSlotsByDate } from "../services/reservationApi";
 import {
   HUT_TIME_ZONE,
@@ -55,6 +54,19 @@ const STATUS_THEMES = {
     Icon: Lock,
   },
 };
+
+function isValidCalendarDate(dateStr) {
+  if (typeof dateStr !== "string" || !DATE_PARAM_REGEX.test(dateStr)) {
+    return false;
+  }
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
+}
 
 function formatSelectedDate(dateStr) {
   return new Date(`${dateStr}T12:00:00Z`).toLocaleDateString("en-GB", {
@@ -117,59 +129,13 @@ function getSlotStatus(slot) {
 
 function resolveInitialDate(searchParams) {
   const param = searchParams.get("date");
-  if (param && DATE_PARAM_REGEX.test(param)) {
+  if (isValidCalendarDate(param)) {
     return param;
   }
   return todayAtHut();
 }
 
-function SlotBookingAction({ slot, date, canBook, user, returnPath }) {
-  const navigate = useNavigate();
-
-  if (!canBook) {
-    return (
-      <span className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-500">
-        Not bookable
-      </span>
-    );
-  }
-
-  if (!user) {
-    return (
-      <button
-        type="button"
-        onClick={() => navigate("/login", { state: { from: returnPath } })}
-        className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors shadow-xs"
-      >
-        Log in to book <ArrowRight className="w-4 h-4" />
-      </button>
-    );
-  }
-
-  if (user.role !== "hiker") {
-    return (
-      <span className="text-xs text-slate-500">
-        Only hiker accounts can book tables.
-      </span>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      onClick={() =>
-        navigate("/book-table", {
-          state: { date, slotId: slot.id },
-        })
-      }
-      className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors shadow-xs"
-    >
-      Book this slot <ArrowRight className="w-4 h-4" />
-    </button>
-  );
-}
-
-function MealSlotCard({ slot, date, user, returnPath }) {
+function MealSlotCard({ slot, date }) {
   const status = getSlotStatus(slot);
   const theme = STATUS_THEMES[status.themeKey];
   const StatusIcon = theme.Icon;
@@ -231,23 +197,30 @@ function MealSlotCard({ slot, date, user, returnPath }) {
           )}
         </div>
 
-        {/* Actions: check availability (read-only) & booking flow */}
+        {/* Actions: prefill availability check with date & time so the user chooses party size */}
         <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <Link
-            to={availabilityHref}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
-          >
-            <Search className="w-4 h-4 text-emerald-700" />
-            <span>Check availability</span>
-          </Link>
-
-          <SlotBookingAction
-            slot={slot}
-            date={date}
-            canBook={status.canBook}
-            user={user}
-            returnPath={returnPath}
-          />
+          {status.canBook ? (
+            <Link
+              to={availabilityHref}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors shadow-xs"
+            >
+              <span>Check availability &amp; book</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to={availabilityHref}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <Search className="w-4 h-4 text-emerald-700" />
+                <span>Check availability</span>
+              </Link>
+              <span className="inline-flex items-center justify-center px-4 py-2 rounded-lg border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-500">
+                Not bookable
+              </span>
+            </>
+          )}
         </div>
       </div>
     </article>
@@ -255,8 +228,6 @@ function MealSlotCard({ slot, date, user, returnPath }) {
 }
 
 export default function MealDetails() {
-  const { user } = useAuth();
-  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const dateInputId = useId();
   const dateInputRef = useRef(null);
@@ -300,7 +271,7 @@ export default function MealDetails() {
   }, [date, loadSlots]);
 
   const handleDateChange = (nextDate) => {
-    if (!nextDate) {
+    if (!isValidCalendarDate(nextDate)) {
       return;
     }
     setDate(nextDate);
@@ -311,8 +282,6 @@ export default function MealDetails() {
     dateInputRef.current?.focus();
     dateInputRef.current?.showPicker?.();
   };
-
-  const returnPath = `${location.pathname}?date=${encodeURIComponent(date)}`;
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-900 overflow-x-hidden flex flex-col justify-between">
@@ -371,7 +340,7 @@ export default function MealDetails() {
                           onClick={() => handleDateChange(todayAtHut())}
                           className="cursor-pointer text-xs font-semibold text-emerald-700 hover:underline px-2.5 py-1.5 rounded-lg bg-emerald-50"
                         >
-                          Today
+                          Back to today
                         </button>
                       )}
                     </div>
@@ -444,13 +413,7 @@ export default function MealDetails() {
                 {status === "success" && slots.length > 0 && (
                   <div className="space-y-4">
                     {slots.map((slot) => (
-                      <MealSlotCard
-                        key={slot.id}
-                        slot={slot}
-                        date={date}
-                        user={user}
-                        returnPath={returnPath}
-                      />
+                      <MealSlotCard key={slot.id} slot={slot} date={date} />
                     ))}
                   </div>
                 )}
