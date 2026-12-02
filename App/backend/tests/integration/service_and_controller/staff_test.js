@@ -95,9 +95,9 @@ after(async () => {
   }
 });
 
-describe("POST /api/v1/staff/employees service and controller integration", () => {
+void describe("POST /api/v1/staff/employees service and controller integration", () => {
   // Verifies a warden creates an employee: 201 with the documented body, stored with role employee and a temporary password.
-  it("creates an employee with a temporary password", async () => {
+  void it("creates an employee with a temporary password", async () => {
     const { createUserMock } = mockRepositories();
 
     const response = await sendRequest("/employees", {
@@ -115,7 +115,7 @@ describe("POST /api/v1/staff/employees service and controller integration", () =
   });
 
   // Verifies invalid bodies, hiker-only fields and malformed JSON give 400 INVALID_INPUT and nothing is created.
-  it("rejects invalid input with 400 INVALID_INPUT", async () => {
+  void it("rejects invalid input with 400 INVALID_INPUT", async () => {
     const { createUserMock } = mockRepositories();
     const invalidBodies = [
       {},
@@ -138,7 +138,7 @@ describe("POST /api/v1/staff/employees service and controller integration", () =
   });
 
   // Verifies an email that already belongs to an account gives 409 EMAIL_ALREADY_USED.
-  it("rejects an email that is already used", async () => {
+  void it("rejects an email that is already used", async () => {
     const { createUserMock } = mockRepositories();
 
     const response = await sendRequest("/employees", { method: "POST", cookie: cookieFor(WARDEN_ID), body: { ...validEmployee(), email: "HIKER3@example.com" } });
@@ -148,9 +148,9 @@ describe("POST /api/v1/staff/employees service and controller integration", () =
   });
 });
 
-describe("GET /api/v1/staff/employees service and controller integration", () => {
+void describe("GET /api/v1/staff/employees service and controller integration", () => {
   // Verifies a warden gets 200 with only employees and the documented fields.
-  it("returns the employees to a warden", async () => {
+  void it("returns the employees to a warden", async () => {
     mockRepositories();
 
     const response = await sendRequest("/employees", { cookie: cookieFor(WARDEN_ID) });
@@ -160,7 +160,7 @@ describe("GET /api/v1/staff/employees service and controller integration", () =>
   });
 
   // Verifies an employee created through the API shows up in the list with mustChangePassword true.
-  it("lists a newly created employee as still needing a password change", async () => {
+  void it("lists a newly created employee as still needing a password change", async () => {
     mockRepositories();
 
     const created = await sendRequest("/employees", { method: "POST", cookie: cookieFor(WARDEN_ID), body: validEmployee() });
@@ -171,7 +171,7 @@ describe("GET /api/v1/staff/employees service and controller integration", () =>
   });
 
   // Verifies an unexpected repository error gives 500 INTERNAL_ERROR without details.
-  it("returns 500 when the repository fails", async () => {
+  void it("returns 500 when the repository fails", async () => {
     mockRepositories();
     mock.method(staffRepository, "listEmployees", async () => { throw new Error("connection refused"); });
 
@@ -182,9 +182,9 @@ describe("GET /api/v1/staff/employees service and controller integration", () =>
   });
 });
 
-describe("staff employee routes access control", () => {
+void describe("staff employee routes access control", () => {
   // Verifies requests without a valid session get 401 NOT_AUTHENTICATED on both routes.
-  it("rejects requests without a valid session", async () => {
+  void it("rejects requests without a valid session", async () => {
     const { createUserMock, listEmployeesMock } = mockRepositories();
 
     for (const cookie of [undefined, "token=invalid", cookieFor(999, "warden")]) {
@@ -197,7 +197,7 @@ describe("staff employee routes access control", () => {
   });
 
   // Verifies employees and hikers get 403 FORBIDDEN_ROLE: the routes are for the warden only.
-  it("rejects employees and hikers with 403 FORBIDDEN_ROLE", async () => {
+  void it("rejects employees and hikers with 403 FORBIDDEN_ROLE", async () => {
     const { createUserMock, listEmployeesMock } = mockRepositories();
 
     for (const id of [EMPLOYEE_ID, HIKER_ID]) {
@@ -210,7 +210,7 @@ describe("staff employee routes access control", () => {
   });
 
   // Verifies the role is read from the database, so a token with an old role does not decide access.
-  it("uses the current database role instead of the role in the token", async () => {
+  void it("uses the current database role instead of the role in the token", async () => {
     mockRepositories();
 
     assertError(await sendRequest("/employees", { cookie: cookieFor(EMPLOYEE_ID, "warden") }), 403, "FORBIDDEN_ROLE");
@@ -218,7 +218,7 @@ describe("staff employee routes access control", () => {
   });
 
   // Verifies a warden who still has a temporary password must change it first.
-  it("rejects a warden with a temporary password with 403 PASSWORD_CHANGE_REQUIRED", async () => {
+  void it("rejects a warden with a temporary password with 403 PASSWORD_CHANGE_REQUIRED", async () => {
     const { createUserMock, listEmployeesMock } = mockRepositories();
 
     assertError(await sendRequest("/employees", { cookie: cookieFor(TEMPORARY_WARDEN_ID) }), 403, "PASSWORD_CHANGE_REQUIRED");

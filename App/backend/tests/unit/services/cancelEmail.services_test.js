@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import reservationRepository from "../../../src/database/reservation.repository.js";
 import emailSender from "../../../src/emails/emailSender.js";
 import confirmationEmailService from "../../../src/services/confirmationEmail.service.js";
+import { visibleText } from "../../helpers/emailText.js";
 
 afterEach(() => {
   mock.reset();
@@ -34,18 +35,9 @@ function mockDependencies({ data = cancelledBooking(), requirements = REQUIREMEN
   };
 }
 
-function visibleText(html) {
-  return html
-    .replace(/<!--.*?-->/g, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-describe("sendBookingCancellation_unit (MH-08)", () => {
+void describe("sendBookingCancellation_unit (MH-08)", () => {
   // Verifies the hiker of the booking gets one email, in HTML and plain text, with the documented subject.
-  it("emails the hiker with the subject Booking cancelled – MH-<id>", async () => {
+  void it("emails the hiker with the subject Booking cancelled – MH-<id>", async () => {
     const { getDataMock, sendMock } = mockDependencies();
 
     const result = await confirmationEmailService.sendBookingCancellation(31);
@@ -54,14 +46,14 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
     assert.equal(result, true);
     assert.deepEqual(getDataMock.mock.calls[0].arguments, [31]);
     assert.equal(sendMock.mock.callCount(), 1);
-    assert.deepEqual(Object.keys(message).sort(), ["html", "subject", "text", "to"]);
+    assert.deepEqual(Object.keys(message).sort((a, b) => a.localeCompare(b)), ["html", "subject", "text", "to"]);
     assert.equal(message.to, "ada.lovelace@example.com");
     assert.equal(message.subject, "Booking cancelled – MH-31");
     assert.doesNotMatch(message.text, /<[a-z]/i);
   });
 
   // Verifies the email says the reservation is cancelled and not that it is confirmed or updated.
-  it("says the reservation has been cancelled", async () => {
+  void it("says the reservation has been cancelled", async () => {
     const { sendMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingCancellation(31);
@@ -76,7 +68,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies the email carries the reference, the slot in the hut's time, the party size, the requirements and the hiker's name (issue #24).
-  it("lists the details of the cancelled booking", async () => {
+  void it("lists the details of the cancelled booking", async () => {
     const { sendMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingCancellation(31);
@@ -95,7 +87,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies a summer slot is shown in the hut's summer time (UTC+2).
-  it("shows a summer slot in the hut's summer time", async () => {
+  void it("shows a summer slot in the hut's summer time", async () => {
     const { sendMock } = mockDependencies({
       data: cancelledBooking({ startAt: new Date("2099-07-20T10:00:00.000Z"), endAt: new Date("2099-07-20T11:30:00.000Z") }),
     });
@@ -106,7 +98,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies the email contains no table numbers (issue #24).
-  it("leaves the table numbers out of the email", async () => {
+  void it("leaves the table numbers out of the email", async () => {
     const { sendMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingCancellation(31);
@@ -117,7 +109,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies the requirements row is left out when the booking had none.
-  it("leaves the requirements out when the booking had none", async () => {
+  void it("leaves the requirements out when the booking had none", async () => {
     const { sendMock } = mockDependencies({ requirements: [] });
 
     await confirmationEmailService.sendBookingCancellation(31);
@@ -126,7 +118,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies the cancellation email does not change confirmation_sent_at, which belongs to the booking confirmation.
-  it("does not mark a new confirmation", async () => {
+  void it("does not mark a new confirmation", async () => {
     const { markSentMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingCancellation(31);
@@ -135,7 +127,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies a hiker without an email (temporary hiker, MH-07) gets nothing and the result is false.
-  it("returns false without sending anything when the hiker has no email", async () => {
+  void it("returns false without sending anything when the hiker has no email", async () => {
     const { sendMock, consoleErrorMock } = mockDependencies({ data: cancelledBooking({ email: null }) });
 
     const result = await confirmationEmailService.sendBookingCancellation(31);
@@ -146,7 +138,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies a booking that cannot be found sends nothing and returns false.
-  it("returns false without sending anything when the booking is not found", async () => {
+  void it("returns false without sending anything when the booking is not found", async () => {
     const { sendMock } = mockDependencies({ data: null });
 
     const result = await confirmationEmailService.sendBookingCancellation(404);
@@ -156,7 +148,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies an SMTP failure is logged instead of thrown, so the cancellation is never undone.
-  it("returns false and logs the error when the email cannot be sent", async () => {
+  void it("returns false and logs the error when the email cannot be sent", async () => {
     const { sendMock, consoleErrorMock } = mockDependencies();
     const smtpError = new Error("SMTP unavailable");
     sendMock.mock.mockImplementation(async () => { throw smtpError; });
@@ -168,7 +160,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies a database error while reading the booking is logged instead of thrown, and no email is sent.
-  it("returns false and logs the error when the booking data cannot be read", async () => {
+  void it("returns false and logs the error when the booking data cannot be read", async () => {
     const { getDataMock, sendMock, consoleErrorMock } = mockDependencies();
     const dbError = new Error("connection refused");
     getDataMock.mock.mockImplementation(async () => { throw dbError; });
@@ -181,7 +173,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies booking data the template refuses is logged and returns false, without sending a broken email.
-  it("returns false without sending anything when the email cannot be rendered", async () => {
+  void it("returns false without sending anything when the email cannot be rendered", async () => {
     const { sendMock, consoleErrorMock } = mockDependencies({ data: cancelledBooking({ partySize: 0 }) });
 
     const result = await confirmationEmailService.sendBookingCancellation(31);
@@ -192,7 +184,7 @@ describe("sendBookingCancellation_unit (MH-08)", () => {
   });
 
   // Verifies the confirmation (MH-03) and update (MH-06) emails built by the same function still say confirmed and updated, never cancelled.
-  it("keeps the wording of the confirmation and update emails", async () => {
+  void it("keeps the wording of the confirmation and update emails", async () => {
     const { sendMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingConfirmation(31);

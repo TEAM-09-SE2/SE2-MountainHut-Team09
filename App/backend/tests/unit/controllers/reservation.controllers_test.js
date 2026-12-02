@@ -27,9 +27,9 @@ async function assertInvalidInput(promise) {
   });
 }
 
-describe("reservationController.createReservation requirements (MH-05)", () => {
+void describe("reservationController.createReservation requirements (MH-05)", () => {
   // Verifies valid requirements reach the service trimmed and without extra fields.
-  it("passes the requirements to the service trimmed and with only the documented fields", async () => {
+  void it("passes the requirements to the service trimmed and with only the documented fields", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation", async () => ({ id: 31 }));
 
     await book({
@@ -50,7 +50,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies a missing or empty list means no requirements.
-  it("passes an empty list when requirements are missing or empty", async () => {
+  void it("passes an empty list when requirements are missing or empty", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation", async () => ({ id: 31 }));
 
     await book({ slotId: 7, partySize: 2 });
@@ -61,7 +61,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies the requirements may cover the whole party, but not more people than partySize.
-  it("accepts requirements that cover exactly partySize and refuses more", async () => {
+  void it("accepts requirements that cover exactly partySize and refuses more", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation", async () => ({ id: 31 }));
     const requirement = (peopleCount) => ({ peopleCount, hasAllergies: false, description: "Vegetarians" });
 
@@ -72,7 +72,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies every broken requirement rule answers 400 INVALID_INPUT without calling the service.
-  it("refuses requirements that break a documented rule", async () => {
+  void it("refuses requirements that break a documented rule", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation");
     const valid = { peopleCount: 1, hasAllergies: false, description: "Vegetarian" };
     const invalidLists = [
@@ -100,7 +100,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies the 500-character limit applies after trimming.
-  it("accepts a description of 500 characters once trimmed", async () => {
+  void it("accepts a description of 500 characters once trimmed", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation", async () => ({ id: 31 }));
 
     await book({ slotId: 7, partySize: 1, requirements: [{ peopleCount: 1, hasAllergies: false, description: ` ${"d".repeat(500)} ` }] });
@@ -109,7 +109,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies slotId and partySize are checked before the requirements, so the sum is never compared with an invalid partySize.
-  it("reports an invalid slotId or partySize before looking at the requirements", async () => {
+  void it("reports an invalid slotId or partySize before looking at the requirements", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation");
     //These requirements would be refused too (5 people for a party of 2, or not a list):
     //the error must still be the one about slotId and partySize, which are checked first
@@ -132,7 +132,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies peopleCount must fit a PostgreSQL integer, like partySize.
-  it("refuses a peopleCount above the PostgreSQL integer range", async () => {
+  void it("refuses a peopleCount above the PostgreSQL integer range", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation");
 
     await assertInvalidInput(book({
@@ -145,7 +145,7 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 
   // Verifies slotId and partySize must fit a PostgreSQL integer.
-  it("refuses slotId or partySize above the PostgreSQL integer range", async () => {
+  void it("refuses slotId or partySize above the PostgreSQL integer range", async () => {
     const createReservationMock = mock.method(reservationService, "createReservation");
 
     await assertInvalidInput(book({ slotId: 2147483648, partySize: 2 }));
@@ -155,14 +155,14 @@ describe("reservationController.createReservation requirements (MH-05)", () => {
   });
 });
 
-describe("reservationController.getStaffReservations (MH-05)", () => {
+void describe("reservationController.getStaffReservations (MH-05)", () => {
   const list = (query) => {
     const res = createResponse();
     return { res, promise: reservationController.getStaffReservations({ query, user: { id: 2, role: "employee" } }, res) };
   };
 
   // Verifies the list is returned with 200 and no filter is passed when the query is empty.
-  it("returns 200 with all the reservations when no filter is given", async () => {
+  void it("returns 200 with all the reservations when no filter is given", async () => {
     const reservations = [{ id: 31 }];
     const serviceMock = mock.method(reservationService, "getStaffReservations", async () => reservations);
     const { res, promise } = list({});
@@ -175,7 +175,7 @@ describe("reservationController.getStaffReservations (MH-05)", () => {
   });
 
   // Verifies the filters are validated and slotId is converted to a number.
-  it("passes the valid filters to the service, with slotId as a number", async () => {
+  void it("passes the valid filters to the service, with slotId as a number", async () => {
     const serviceMock = mock.method(reservationService, "getStaffReservations", async () => []);
     const { promise } = list({ date: "2028-02-29", slotId: "7", status: "cancelled" });
 
@@ -185,7 +185,7 @@ describe("reservationController.getStaffReservations (MH-05)", () => {
   });
 
   // Verifies the first and last dates of the accepted range, and a leap day, are valid filters.
-  it("accepts dates at the edges of the calendar and on a leap day", async () => {
+  void it("accepts dates at the edges of the calendar and on a leap day", async () => {
     const serviceMock = mock.method(reservationService, "getStaffReservations", async () => []);
 
     for (const date of ["0001-01-01", "9999-12-31", "2024-02-29", "2000-02-29"]) {
@@ -196,7 +196,7 @@ describe("reservationController.getStaffReservations (MH-05)", () => {
   });
 
   // Verifies 1900 is not a leap year (divisible by 100 but not by 400), so 29 February 1900 is refused.
-  it("refuses 29 February in a century year that is not a leap year", async () => {
+  void it("refuses 29 February in a century year that is not a leap year", async () => {
     const serviceMock = mock.method(reservationService, "getStaffReservations");
 
     await assertInvalidInput(list({ date: "1900-02-29" }).promise);
@@ -205,7 +205,7 @@ describe("reservationController.getStaffReservations (MH-05)", () => {
   });
 
   // Verifies every invalid filter answers 400 INVALID_INPUT without calling the service.
-  it("refuses invalid date, slotId and status filters", async () => {
+  void it("refuses invalid date, slotId and status filters", async () => {
     const serviceMock = mock.method(reservationService, "getStaffReservations");
     const invalidQueries = [
       { date: "2026-02-30" },

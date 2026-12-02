@@ -38,7 +38,9 @@ const storedUser = (fields = {}) => ({
   ...fields,
 });
 
-const requestWithToken = (payload = { id: 7, role: "employee" }, secret = testJwtSecret, options = {}) => ({
+const DEFAULT_TOKEN_PAYLOAD = Object.freeze({ id: 7, role: "employee" });
+
+const requestWithToken = (payload = DEFAULT_TOKEN_PAYLOAD, secret = testJwtSecret, options = {}) => ({
   cookies: { token: jwt.sign(payload, secret, options) },
 });
 
@@ -60,9 +62,9 @@ const middlewares = [
   ["requireAuthAllowTemporaryPassword", requireAuthAllowTemporaryPassword],
 ];
 
-describe("requireAuth_unit", () => {
+void describe("requireAuth_unit", () => {
   // Verifies a valid session takes the role from the database, not from the token, and keeps only id and role.
-  it("sets req.user from the current database row and calls next without an error", async () => {
+  void it("sets req.user from the current database row and calls next without an error", async () => {
     const findUserByIdMock = mock.method(authRepository, "findUserById", async () => storedUser({ role: "warden" }));
     const req = requestWithToken({ id: 7, role: "hiker" });
 
@@ -75,7 +77,7 @@ describe("requireAuth_unit", () => {
   });
 
   // Verifies a user who still has a temporary password is blocked with 403 PASSWORD_CHANGE_REQUIRED.
-  it("rejects a user who must still change the temporary password", async () => {
+  void it("rejects a user who must still change the temporary password", async () => {
     mock.method(authRepository, "findUserById", async () => storedUser({ mustChangePassword: true }));
 
     const [error] = await runMiddleware(requireAuth, requestWithToken());
@@ -84,7 +86,7 @@ describe("requireAuth_unit", () => {
   });
 
   // Verifies the largest PostgreSQL integer id is still accepted.
-  it("accepts the largest valid user id", async () => {
+  void it("accepts the largest valid user id", async () => {
     mock.method(authRepository, "findUserById", async () => storedUser({ id: 2147483647 }));
     const req = requestWithToken({ id: 2147483647 });
 
@@ -96,7 +98,7 @@ describe("requireAuth_unit", () => {
 
   for (const [name, middleware] of middlewares) {
     // Verifies a request without a token cookie is rejected before the database is queried.
-    it(`${name}: rejects requests without a token cookie`, async () => {
+    void it(`${name}: rejects requests without a token cookie`, async () => {
       const findUserByIdMock = mock.method(authRepository, "findUserById");
 
       for (const req of [{}, { cookies: {} }, { cookies: { token: "" } }]) {
@@ -108,7 +110,7 @@ describe("requireAuth_unit", () => {
     });
 
     // Verifies malformed, wrongly signed and expired tokens are rejected before the database is queried.
-    it(`${name}: rejects malformed, wrongly signed and expired tokens`, async () => {
+    void it(`${name}: rejects malformed, wrongly signed and expired tokens`, async () => {
       const findUserByIdMock = mock.method(authRepository, "findUserById");
       const requests = [
         { cookies: { token: "not-a-jwt" } },
@@ -126,7 +128,7 @@ describe("requireAuth_unit", () => {
     });
 
     // Verifies tokens whose id is not a positive PostgreSQL integer are rejected before the database is queried.
-    it(`${name}: rejects tokens whose id is not a positive 32-bit integer`, async () => {
+    void it(`${name}: rejects tokens whose id is not a positive 32-bit integer`, async () => {
       const findUserByIdMock = mock.method(authRepository, "findUserById");
 
       for (const id of [undefined, null, "7", 0, -1, 1.5, 2147483648]) {
@@ -138,7 +140,7 @@ describe("requireAuth_unit", () => {
     });
 
     // Verifies a missing JWT_SECRET is reported as a server error, not as a login problem.
-    it(`${name}: reports a missing JWT_SECRET as a configuration error`, async () => {
+    void it(`${name}: reports a missing JWT_SECRET as a configuration error`, async () => {
       const findUserByIdMock = mock.method(authRepository, "findUserById");
       const req = requestWithToken();
       delete process.env.JWT_SECRET;
@@ -152,7 +154,7 @@ describe("requireAuth_unit", () => {
     });
 
     // Verifies a valid token for an account that no longer exists is rejected with 401.
-    it(`${name}: rejects a valid token for a deleted account`, async () => {
+    void it(`${name}: rejects a valid token for a deleted account`, async () => {
       mock.method(authRepository, "findUserById", async () => null);
       const req = requestWithToken();
 
@@ -163,7 +165,7 @@ describe("requireAuth_unit", () => {
     });
 
     // Verifies database failures reach the error handler unchanged.
-    it(`${name}: passes database errors to next unchanged`, async () => {
+    void it(`${name}: passes database errors to next unchanged`, async () => {
       const failure = new Error("database unavailable");
       mock.method(authRepository, "findUserById", async () => { throw failure; });
 
@@ -174,9 +176,9 @@ describe("requireAuth_unit", () => {
   }
 });
 
-describe("requireAuthAllowTemporaryPassword_unit", () => {
+void describe("requireAuthAllowTemporaryPassword_unit", () => {
   // Verifies a user with a temporary password can still reach the routes that allow it.
-  it("lets a user with a temporary password through", async () => {
+  void it("lets a user with a temporary password through", async () => {
     mock.method(authRepository, "findUserById", async () => storedUser({ mustChangePassword: true }));
     const req = requestWithToken();
 
@@ -187,7 +189,7 @@ describe("requireAuthAllowTemporaryPassword_unit", () => {
   });
 
   // Verifies a user with a permanent password also passes, with the role read from the database.
-  it("lets a user with a permanent password through", async () => {
+  void it("lets a user with a permanent password through", async () => {
     mock.method(authRepository, "findUserById", async () => storedUser({ role: "hiker" }));
     const req = requestWithToken({ id: 7, role: "warden" });
 

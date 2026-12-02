@@ -20,9 +20,9 @@ function createResponse() {
 
 const validBody = () => ({ currentPassword: "Temporary123", newPassword: "Permanent456" });
 
-describe("authController.changePassword", () => {
+void describe("authController.changePassword", () => {
   // Verifies a successful change answers 204 with no body, using the logged-in user's id.
-  it("returns 204 with an empty body when the password is changed", async () => {
+  void it("returns 204 with an empty body when the password is changed", async () => {
     const body = validBody();
     const changePasswordMock = mock.method(authService, "changePassword", async () => undefined);
     const res = createResponse();
@@ -38,7 +38,7 @@ describe("authController.changePassword", () => {
   });
 
   // Verifies an id in the body cannot select another account: only req.user.id is used.
-  it("ignores an id sent in the body", async () => {
+  void it("ignores an id sent in the body", async () => {
     const changePasswordMock = mock.method(authService, "changePassword", async () => undefined);
 
     await authController.changePassword({ user: { id: 7, role: "hiker" }, body: { ...validBody(), id: 99 } }, createResponse());
@@ -47,7 +47,7 @@ describe("authController.changePassword", () => {
   });
 
   // Verifies missing, empty and non-object bodies are rejected without calling the service.
-  it("rejects missing, empty and invalid request bodies", async () => {
+  void it("rejects missing, empty and invalid request bodies", async () => {
     const changePasswordMock = mock.method(authService, "changePassword");
 
     for (const body of [undefined, null, {}, [], [validBody()], "invalid"]) {
@@ -66,7 +66,7 @@ describe("authController.changePassword", () => {
   });
 
   // Verifies service errors reach the error handler and no response is sent.
-  it("propagates service errors without sending a response", async () => {
+  void it("propagates service errors without sending a response", async () => {
     const invalidCredentials = new UnauthorizedError("Invalid current password.", "INVALID_CREDENTIALS");
     mock.method(authService, "changePassword", async () => { throw invalidCredentials; });
     const res = createResponse();
@@ -78,9 +78,9 @@ describe("authController.changePassword", () => {
   });
 });
 
-describe("authController.login (temporary password)", () => {
+void describe("authController.login (temporary password)", () => {
   // Verifies the login response carries mustChangePassword while the token keeps only id and role.
-  it("returns mustChangePassword in the body and keeps the flag out of the token", async () => {
+  void it("returns mustChangePassword in the body and keeps the flag out of the token", async () => {
     const originalJwtSecret = process.env.JWT_SECRET;
     process.env.JWT_SECRET = "password-controller-unit-secret";
     const user = { id: 7, email: "employee@example.com", firstName: "Ada", lastName: "Lovelace", role: "employee", mustChangePassword: true };
@@ -103,9 +103,9 @@ describe("authController.login (temporary password)", () => {
   });
 });
 
-describe("authController.me (temporary password)", () => {
+void describe("authController.me (temporary password)", () => {
   // Verifies the profile of the logged-in user includes mustChangePassword.
-  it("returns 200 with the profile and the temporary password flag", async () => {
+  void it("returns 200 with the profile and the temporary password flag", async () => {
     const profile = { id: 7, email: "employee@example.com", firstName: "Ada", lastName: "Lovelace", phone: null, emergencyContactName: null, emergencyContactPhone: null, notes: null, role: "employee", mustChangePassword: true };
     const getCurrentUserMock = mock.method(authService, "getCurrentUser", async () => profile);
     const res = createResponse();
@@ -118,9 +118,9 @@ describe("authController.me (temporary password)", () => {
   });
 });
 
-describe("authController.logout (temporary password)", () => {
+void describe("authController.logout (temporary password)", () => {
   // Verifies logout clears the token cookie and answers 204.
-  it("clears the token cookie and returns 204", () => {
+  void it("clears the token cookie and returns 204", () => {
     const res = { ...createResponse(), clearCookie: mock.fn() };
 
     authController.logout({ user: { id: 7, role: "employee" } }, res);

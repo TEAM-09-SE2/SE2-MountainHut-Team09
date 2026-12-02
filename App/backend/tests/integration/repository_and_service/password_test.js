@@ -49,9 +49,9 @@ async function assertRejectsWith(promise, ErrorType, code) {
   });
 }
 
-describe("temporary password repository and service integration", () => {
+void describe("temporary password repository and service integration", () => {
   // Verifies a new employee logs in with mustChangePassword true and GET /auth/me data says the same.
-  it("reports the temporary password at login and in the profile", async () => {
+  void it("reports the temporary password at login and in the profile", async () => {
     const employee = await createEmployee();
 
     const loggedIn = await authService.loginUser({ email: employee.email, password: temporaryPassword });
@@ -62,9 +62,9 @@ describe("temporary password repository and service integration", () => {
   });
 });
 
-describe("changePassword repository and service integration", () => {
+void describe("changePassword repository and service integration", () => {
   // Verifies a successful change saves a new hash and salt, clears the flag and only the new password works.
-  it("replaces the temporary password and clears the flag", async () => {
+  void it("replaces the temporary password and clears the flag", async () => {
     const employee = await createEmployee();
     const original = await findRowById(employee.id);
 
@@ -80,7 +80,7 @@ describe("changePassword repository and service integration", () => {
   });
 
   // Verifies hikers and wardens with a permanent password can change it too.
-  it("lets users with a permanent password change it", async () => {
+  void it("lets users with a permanent password change it", async () => {
     for (const role of ["hiker", "warden"]) {
       const user = await insertUser(role);
 
@@ -93,7 +93,7 @@ describe("changePassword repository and service integration", () => {
   });
 
   // Verifies a wrong current password or invalid new password leaves the stored row unchanged.
-  it("leaves the row unchanged when the change is rejected", async () => {
+  void it("leaves the row unchanged when the change is rejected", async () => {
     const employee = await createEmployee();
     const original = await findRowById(employee.id);
 
@@ -105,7 +105,7 @@ describe("changePassword repository and service integration", () => {
   });
 
   // Verifies unknown ids and temporary hikers (no password) get 401 NOT_AUTHENTICATED.
-  it("rejects accounts that have no credentials", async () => {
+  void it("rejects accounts that have no credentials", async () => {
     const { rows: [temporaryHiker] } = await pool.query(
       "INSERT INTO app_user (first_name, last_name, is_temporary) VALUES ('Temp', $1, true) RETURNING id",
       [TEMPORARY_HIKER_LAST_NAME],
@@ -118,7 +118,7 @@ describe("changePassword repository and service integration", () => {
   });
 
   // Verifies two concurrent changes with the same current password: only one wins and its password is stored.
-  it("accepts only one of two concurrent changes", async () => {
+  void it("accepts only one of two concurrent changes", async () => {
     const employee = await createEmployee();
     const candidates = ["FirstPassword1", "SecondPassword2"];
 
@@ -134,9 +134,9 @@ describe("changePassword repository and service integration", () => {
   });
 });
 
-describe("updatePassword repository", () => {
+void describe("updatePassword repository", () => {
   // Verifies the update is refused when the previous hash does not match the stored one.
-  it("does not update when the previous hash is stale", async () => {
+  void it("does not update when the previous hash is stale", async () => {
     const employee = await createEmployee();
     const original = await findRowById(employee.id);
     const { hash, salt } = hashPassword(newPassword);

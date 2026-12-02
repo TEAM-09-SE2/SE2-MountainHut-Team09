@@ -20,6 +20,7 @@ before(async () => {
     id, role: id === 1 ? "employee" : "warden", mustChangePassword: false,
   }));
   const app = express();
+  app.disable("x-powered-by");
   app.use(cookieParser());
   app.use("/api/v1/staff", staffRouter);
   // Other staff features may be registered after the employee-account router.
@@ -50,7 +51,7 @@ after(async () => {
   else process.env.JWT_SECRET = originalSecret;
 });
 
-it("allows employees and wardens to reach other staff routers registered later", async () => {
+void it("allows employees and wardens to reach other staff routers registered later", async () => {
   for (const id of [1, 2]) {
     const cookie = `token=${jwt.sign({ id }, secret)}`;
     for (const [path, method] of [["/hikers", "GET"], ["/reservations", "POST"], ["/reservations/1/cancel", "POST"]]) {

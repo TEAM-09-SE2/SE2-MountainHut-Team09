@@ -8,9 +8,9 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("authRepository.findCredentialsById", () => {
+void describe("authRepository.findCredentialsById", () => {
   // Verifies only hash and salt of a non-temporary account are read.
-  it("returns the hash and salt of a regular account", async () => {
+  void it("returns the hash and salt of a regular account", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [{ password_hash: "hash", salt: "salt" }] }));
 
     const result = await authRepository.findCredentialsById(7);
@@ -23,16 +23,16 @@ describe("authRepository.findCredentialsById", () => {
   });
 
   // Verifies null is returned when no row matches.
-  it("returns null when the account does not exist", async () => {
+  void it("returns null when the account does not exist", async () => {
     mock.method(pool, "query", async () => ({ rows: [] }));
 
     assert.equal(await authRepository.findCredentialsById(7), null);
   });
 });
 
-describe("authRepository.updatePassword", () => {
+void describe("authRepository.updatePassword", () => {
   // Verifies the update saves hash and salt, clears the flag and only matches the previous hash.
-  it("updates hash and salt, clears the flag and reports success", async () => {
+  void it("updates hash and salt, clears the flag and reports success", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rowCount: 1 }));
 
     const result = await authRepository.updatePassword(7, "old-hash", "new-hash", "new-salt");
@@ -45,16 +45,16 @@ describe("authRepository.updatePassword", () => {
   });
 
   // Verifies false is returned when the previous hash no longer matches.
-  it("reports failure when no row is updated", async () => {
+  void it("reports failure when no row is updated", async () => {
     mock.method(pool, "query", async () => ({ rowCount: 0 }));
 
     assert.equal(await authRepository.updatePassword(7, "old-hash", "new-hash", "new-salt"), false);
   });
 });
 
-describe("authRepository temporary password flag", () => {
+void describe("authRepository temporary password flag", () => {
   // Verifies login and session lookups both read must_change_password.
-  it("selects must_change_password in findUserByEmail and findUserById", async () => {
+  void it("selects must_change_password in findUserByEmail and findUserById", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [] }));
 
     assert.equal(await authRepository.findUserByEmail("employee@example.com"), null);

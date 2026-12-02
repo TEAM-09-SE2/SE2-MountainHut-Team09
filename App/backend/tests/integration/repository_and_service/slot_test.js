@@ -42,8 +42,8 @@ after(async () => {
   await pool.end();
 });
 
-describe("slots repository and service integration", () => {
-  it("persists a created slot and its tables in PostgreSQL", async () => {
+void describe("slots repository and service integration", () => {
+  void it("persists a created slot and its tables in PostgreSQL", async () => {
     const slot = await createSlot(
       {
         startAt: `${REPO_DATE}T12:00:00+01:00`,
@@ -64,7 +64,7 @@ describe("slots repository and service integration", () => {
     assert.equal(fetched.tables.length, 2);
   });
 
-  it("ensures freeSeats equals total seats for a newly created slot", async () => {
+  void it("ensures freeSeats equals total seats for a newly created slot", async () => {
     const slot = await createSlot(
       {
         startAt: `${REPO_DATE}T12:00:00+01:00`,
@@ -78,7 +78,7 @@ describe("slots repository and service integration", () => {
     assert.equal(fetched.tables[0].freeSeats, 6);
   });
 
-  it("copies tables from an existing slot using database transaction", async () => {
+  void it("copies tables from an existing slot using database transaction", async () => {
     const sourceSlot = await createSlot(
       {
         startAt: `${REPO_DATE}T12:00:00+01:00`,
@@ -101,7 +101,7 @@ describe("slots repository and service integration", () => {
     assert.equal(copiedSlot.tables[0].tableNumber, 1);
   });
 
-  it("allows creation of adjacent slots without triggering SLOT_OVERLAP", async () => {
+  void it("allows creation of adjacent slots without triggering SLOT_OVERLAP", async () => {
     await createSlot(
       {
         startAt: `${REPO_DATE}T12:00:00+01:00`,
@@ -123,7 +123,7 @@ describe("slots repository and service integration", () => {
     assert.ok(slotB.id);
   });
 
-  it("throws ConflictError when slot overlaps", async () => {
+  void it("throws ConflictError when slot overlaps", async () => {
     await createSlot(
       {
         startAt: `${REPO_DATE}T12:00:00+01:00`,
@@ -148,7 +148,7 @@ describe("slots repository and service integration", () => {
     );
   });
 
-  it("throws NotFoundError when source slot to copy from does not exist", async () => {
+  void it("throws NotFoundError when source slot to copy from does not exist", async () => {
     await assert.rejects(
       async () => {
         await copySlot(

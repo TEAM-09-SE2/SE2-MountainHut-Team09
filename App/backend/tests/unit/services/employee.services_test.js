@@ -9,8 +9,8 @@ afterEach(() => mock.reset());
 
 const input = { email: "employee@example.com", password: "Temporary123!", firstName: "Ada", lastName: "Lovelace" };
 
-describe("employee account service failures", () => {
-  it("maps a duplicate-email race to a conflict", async () => {
+void describe("employee account service failures", () => {
+  void it("maps a duplicate-email race to a conflict", async () => {
     mock.method(authRepository, "findUserByEmail", async () => null);
     mock.method(authRepository, "createUser", async () => {
       throw Object.assign(new Error("duplicate email"), { code: "23505" });
@@ -18,14 +18,14 @@ describe("employee account service failures", () => {
     await assert.rejects(staffService.createEmployee(input), { statusCode: 409, code: "EMAIL_ALREADY_USED" });
   });
 
-  it("propagates storage failures without reporting a successful creation", async () => {
+  void it("propagates storage failures without reporting a successful creation", async () => {
     const failure = new Error("database unavailable");
     mock.method(authRepository, "findUserByEmail", async () => null);
     mock.method(authRepository, "createUser", async () => { throw failure; });
     await assert.rejects(staffService.createEmployee(input), (error) => error === failure);
   });
 
-  it("keeps public registration restricted to hikers with permanent passwords", async () => {
+  void it("keeps public registration restricted to hikers with permanent passwords", async () => {
     mock.method(authRepository, "findUserByEmail", async () => null);
     const create = mock.method(authRepository, "createUser", async (user) => user);
     await authService.registerUser({ ...input, role: "warden", mustChangePassword: true });
@@ -35,8 +35,8 @@ describe("employee account service failures", () => {
   });
 });
 
-describe("password change service", () => {
-  it("changes the salt and hash together after checking the current password", async () => {
+void describe("password change service", () => {
+  void it("changes the salt and hash together after checking the current password", async () => {
     const original = hashPassword("Temporary123!");
     mock.method(authRepository, "findCredentialsById", async () => ({ password_hash: original.hash, salt: original.salt }));
     const update = mock.method(authRepository, "updatePassword", async () => true);
@@ -48,21 +48,21 @@ describe("password change service", () => {
     assert.equal(verifyPassword("Permanent123!", salt, hash), true);
   });
 
-  it("rejects users removed between authentication and password lookup", async () => {
+  void it("rejects users removed between authentication and password lookup", async () => {
     mock.method(authRepository, "findCredentialsById", async () => null);
     const update = mock.method(authRepository, "updatePassword");
     await assert.rejects(authService.changePassword(7, { currentPassword: "Temporary123!", newPassword: "Permanent123!" }), { statusCode: 401, code: "NOT_AUTHENTICATED" });
     assert.equal(update.mock.callCount(), 0);
   });
 
-  it("rejects a stale password when another request has already changed it", async () => {
+  void it("rejects a stale password when another request has already changed it", async () => {
     const { hash, salt } = hashPassword("Temporary123!");
     mock.method(authRepository, "findCredentialsById", async () => ({ password_hash: hash, salt }));
     mock.method(authRepository, "updatePassword", async () => false);
     await assert.rejects(authService.changePassword(7, { currentPassword: "Temporary123!", newPassword: "Permanent123!" }), { statusCode: 401, code: "INVALID_CREDENTIALS" });
   });
 
-  it("propagates failed writes instead of reporting that the password changed", async () => {
+  void it("propagates failed writes instead of reporting that the password changed", async () => {
     const { hash, salt } = hashPassword("Temporary123!");
     const failure = new Error("database unavailable");
     mock.method(authRepository, "findCredentialsById", async () => ({ password_hash: hash, salt }));

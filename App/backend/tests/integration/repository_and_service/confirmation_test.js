@@ -8,6 +8,7 @@ import emailSender from "../../../src/emails/emailSender.js";
 import { ConflictError, ErrorClass } from "../../../src/errors/ErrorClass.js";
 import confirmationEmailService from "../../../src/services/confirmationEmail.service.js";
 import reservationService from "../../../src/services/reservation.service.js";
+import { visibleText } from "../../helpers/emailText.js";
 
 const TEST_EMAIL_PATTERN = "confirmation-integration-%";
 const MISSING_RESERVATION_ID = 2147483647;
@@ -57,15 +58,6 @@ async function findReservation(id) {
   return rows[0];
 }
 
-function visibleText(html) {
-  return html
-    .replace(/<!--.*?-->/g, "")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function assertSavedNow(timestamp) {
   assert.ok(timestamp instanceof Date);
   assert.ok(Math.abs(timestamp.getTime() - Date.now()) < 60 * 1000);
@@ -88,9 +80,9 @@ after(async () => {
   }
 });
 
-describe("confirmation repository and service integration", () => {
+void describe("confirmation repository and service integration", () => {
   // Verifies getConfirmationData reads the hiker and the slot of a stored booking as one record, also for a party split over two tables.
-  it("returns the hiker, the party size and the slot of a booking from getConfirmationData", async () => {
+  void it("returns the hiker, the party size and the slot of a booking from getConfirmationData", async () => {
     const slot = await createSlot("2093-12-15T12:00:00+01:00", "2093-12-15T14:00:00+01:00", { 1: 4, 2: 2 });
     const reservationId = await insertReservation(hiker.id, slot, { 1: 4, 2: 1 });
 
@@ -108,7 +100,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies markConfirmationSent saves the current time on that booking only.
-  it("saves confirmation_sent_at on the given booking only", async () => {
+  void it("saves confirmation_sent_at on the given booking only", async () => {
     const slot = await createSlot("2093-12-16T12:00:00+01:00", "2093-12-16T13:00:00+01:00", { 1: 4 });
     const marked = await insertReservation(hiker.id, slot, { 1: 2 });
     const other = await insertReservation(hiker.id, slot, { 1: 1 });
@@ -120,7 +112,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies a stored booking is emailed once to its hiker with the details read from the database, and confirmation_sent_at is saved.
-  it("emails the hiker of a stored booking and saves confirmation_sent_at", async () => {
+  void it("emails the hiker of a stored booking and saves confirmation_sent_at", async () => {
     const slot = await createSlot("2093-12-17T12:00:00+01:00", "2093-12-17T14:00:00+01:00", { 1: 4, 2: 2 });
     const reservationId = await insertReservation(hiker.id, slot, { 1: 4, 2: 1 });
     const sendMock = mock.method(emailSender, "send", async () => {});
@@ -144,7 +136,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies slot times stored in the database are shown in the hut's time in summer (UTC+2) as well as in winter (UTC+1).
-  it("shows a summer slot from the database in the hut's summer time", async () => {
+  void it("shows a summer slot from the database in the hut's summer time", async () => {
     const slot = await createSlot("2093-07-20T12:00:00+02:00", "2093-07-20T13:30:00+02:00", { 1: 4 });
     const reservationId = await insertReservation(hiker.id, slot, { 1: 2 });
     const sendMock = mock.method(emailSender, "send", async () => {});
@@ -157,7 +149,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies an email that cannot be sent leaves confirmation_sent_at NULL, so the booking can be found as not confirmed by email.
-  it("keeps confirmation_sent_at NULL when the email cannot be sent", async () => {
+  void it("keeps confirmation_sent_at NULL when the email cannot be sent", async () => {
     const slot = await createSlot("2093-12-18T12:00:00+01:00", "2093-12-18T13:00:00+01:00", { 1: 4 });
     const reservationId = await insertReservation(hiker.id, slot, { 1: 2 });
     mock.method(emailSender, "send", async () => { throw new Error("connect ECONNREFUSED 127.0.0.1:1025"); });
@@ -170,7 +162,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies no email is sent for a reservation id that is not in the database.
-  it("sends no email for a reservation that does not exist", async () => {
+  void it("sends no email for a reservation that does not exist", async () => {
     const sendMock = mock.method(emailSender, "send", async () => {});
 
     const result = await confirmationEmailService.sendBookingConfirmation(MISSING_RESERVATION_ID);
@@ -180,7 +172,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies a new booking is emailed to the hiker who made it only once it is committed, and is returned with confirmationSent true.
-  it("emails a new booking after it is committed and returns confirmationSent true", async () => {
+  void it("emails a new booking after it is committed and returns confirmationSent true", async () => {
     const booker = await createHiker("Grace", "Hopper");
     const slot = await createSlot("2093-12-19T19:00:00+01:00", "2093-12-19T21:00:00+01:00", { 1: 4, 2: 2 });
     let visibleWhenSent;
@@ -205,7 +197,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies a new booking whose email fails stays saved with its seats, is returned with confirmationSent false and keeps confirmation_sent_at NULL.
-  it("keeps a new booking with confirmationSent false when its email cannot be sent", async () => {
+  void it("keeps a new booking with confirmationSent false when its email cannot be sent", async () => {
     const slot = await createSlot("2093-12-20T12:00:00+01:00", "2093-12-20T13:00:00+01:00", { 1: 4, 2: 2 });
     mock.method(emailSender, "send", async () => { throw new Error("connect ECONNREFUSED 127.0.0.1:1025"); });
     mock.method(console, "error", () => {});
@@ -220,7 +212,7 @@ describe("confirmation repository and service integration", () => {
   });
 
   // Verifies a booking refused for a full slot, a second booking in the same slot or a past slot sends no email.
-  it("sends no email when the booking is refused", async () => {
+  void it("sends no email when the booking is refused", async () => {
     const slot = await createSlot("2093-12-21T12:00:00+01:00", "2093-12-21T13:00:00+01:00", { 1: 4 });
     const pastSlot = await createSlot("2002-12-21T12:00:00+01:00", "2002-12-21T13:00:00+01:00", { 1: 4 });
     await insertReservation(hiker.id, slot, { 1: 1 });

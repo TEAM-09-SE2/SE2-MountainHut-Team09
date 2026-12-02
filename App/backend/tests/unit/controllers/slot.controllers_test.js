@@ -2,9 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createSlotController, getSlotByIdController } from "../../../src/controllers/slot.controllers.js";
 
-describe("slotController unit", () => {
-  describe("createSlotController validation", () => {
-    it("forwards error to next when body is missing or not an object", async () => {
+void describe("slotController unit", () => {
+  void describe("createSlotController validation", () => {
+    void it("forwards error to next when body is missing or not an object", async () => {
       const req = { body: null };
       let passedError = null;
 
@@ -16,7 +16,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when startAt or endAt has an invalid calendar date", async () => {
+    void it("forwards error to next when startAt or endAt has an invalid calendar date", async () => {
       const req = {
         body: {
           startAt: "2026-11-31T12:00:00+01:00", // November 31st does not exist
@@ -34,7 +34,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when endAt is before or equal to startAt", async () => {
+    void it("forwards error to next when endAt is before or equal to startAt", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T13:00:00+01:00",
@@ -52,7 +52,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when neither tables nor copyTablesFromSlotId is sent", async () => {
+    void it("forwards error to next when neither tables nor copyTablesFromSlotId is sent", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T12:00:00+01:00",
@@ -69,7 +69,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when both tables and copyTablesFromSlotId are sent", async () => {
+    void it("forwards error to next when both tables and copyTablesFromSlotId are sent", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T12:00:00+01:00",
@@ -88,7 +88,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when tables field is an empty array or not an array", async () => {
+    void it("forwards error to next when tables field is an empty array or not an array", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T12:00:00+01:00",
@@ -106,7 +106,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when table numbers or seats are decimal, non-positive, or overflow", async () => {
+    void it("forwards error to next when table numbers or seats are decimal, non-positive, or overflow", async () => {
       // Case 1: Decimal seats
       const reqDecimal = {
         body: {
@@ -138,7 +138,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when table numbers are duplicate", async () => {
+    void it("forwards error to next when table numbers are duplicate", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T12:00:00+01:00",
@@ -159,7 +159,7 @@ describe("slotController unit", () => {
       assert.equal(passedError.code, "INVALID_INPUT");
     });
 
-    it("forwards error to next when copyTablesFromSlotId is not a positive integer", async () => {
+    void it("forwards error to next when copyTablesFromSlotId is not a positive integer", async () => {
       const req = {
         body: {
           startAt: "2026-11-01T12:00:00+01:00",
@@ -178,8 +178,8 @@ describe("slotController unit", () => {
     });
   });
 
-  describe("getSlotByIdController validation", () => {
-    it("forwards error to next when slot id parameter is missing or not a positive integer", async () => {
+  void describe("getSlotByIdController validation", () => {
+    void it("forwards error to next when slot id parameter is missing or not a positive integer", async () => {
       const req = { params: { id: "abc" } };
       let passedError = null;
 

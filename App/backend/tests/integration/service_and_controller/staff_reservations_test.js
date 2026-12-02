@@ -17,7 +17,6 @@ const listedBooking = () => ({
   slot: { id: 7, startAt: "2099-12-15T11:00:00.000Z", endAt: "2099-12-15T12:00:00.000Z" },
   partySize: 4,
   status: "confirmed",
-  cancellable: true,
   createdAt: "2099-12-01T08:00:00.000Z",
   updatedAt: null,
   cancelledAt: null,
@@ -83,9 +82,9 @@ async function list(query = "", { cookie = loginCookie("employee") } = {}) {
   return { status: response.status, body: await response.json() };
 }
 
-describe("staff bookings list controller and service integration (MH-05)", () => {
+void describe("staff bookings list controller and service integration (MH-05)", () => {
   // Verifies employees and wardens get the list read by the repository, unchanged.
-  it("returns 200 with the bookings for employees and wardens", async () => {
+  void it("returns 200 with the bookings for employees and wardens", async () => {
     const repositoryMock = mock.method(reservationRepository, "getStaffReservations", async () => [listedBooking()]);
 
     for (const role of ["employee", "warden"]) {
@@ -98,7 +97,7 @@ describe("staff bookings list controller and service integration (MH-05)", () =>
   });
 
   // Verifies the query string reaches the repository as validated filters, with slotId as a number.
-  it("passes the query filters to the repository", async () => {
+  void it("passes the query filters to the repository", async () => {
     const repositoryMock = mock.method(reservationRepository, "getStaffReservations", async () => []);
 
     const { status, body } = await list("?date=2099-12-15&slotId=7&status=confirmed");
@@ -109,7 +108,7 @@ describe("staff bookings list controller and service integration (MH-05)", () =>
   });
 
   // Verifies the list is refused without login and for hikers, without reading the database.
-  it("answers 401 without login and 403 for hikers", async () => {
+  void it("answers 401 without login and 403 for hikers", async () => {
     const repositoryMock = mock.method(reservationRepository, "getStaffReservations", async () => []);
 
     const anonymous = await list("", { cookie: null });
@@ -123,7 +122,7 @@ describe("staff bookings list controller and service integration (MH-05)", () =>
   });
 
   // Verifies invalid filters answer 400 INVALID_INPUT through the error handler.
-  it("answers 400 INVALID_INPUT for invalid filters", async () => {
+  void it("answers 400 INVALID_INPUT for invalid filters", async () => {
     const repositoryMock = mock.method(reservationRepository, "getStaffReservations", async () => []);
 
     for (const query of ["?date=2099-02-30", "?slotId=abc", "?status=pending", "?slotId=7&slotId=8"]) {
@@ -136,7 +135,7 @@ describe("staff bookings list controller and service integration (MH-05)", () =>
   });
 
   // Verifies a database failure becomes a 500 instead of crashing the request.
-  it("answers 500 when the bookings cannot be read", async () => {
+  void it("answers 500 when the bookings cannot be read", async () => {
     mock.method(reservationRepository, "getStaffReservations", async () => { throw new Error("connection terminated"); });
     mock.method(console, "error", () => {});
 

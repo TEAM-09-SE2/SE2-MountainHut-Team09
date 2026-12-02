@@ -75,8 +75,8 @@ async function expectError(response, status, code) {
   assert.equal((await response.json()).error, code);
 }
 
-describe("employee account APIs end-to-end", () => {
-  it("creates an employee, enforces the first password change and unlocks the existing session", async (t) => {
+void describe("employee account APIs end-to-end", () => {
+  void it("creates an employee, enforces the first password change and unlocks the existing session", async (t) => {
     const warden = await createUser(t, "warden");
     const { cookie: wardenCookie } = await login(warden);
     const input = accountInput(t);
@@ -127,7 +127,7 @@ describe("employee account APIs end-to-end", () => {
     assert.equal((await login(employee, "Permanent123!")).user.mustChangePassword, false);
   });
 
-  it("allows only wardens to create and list employees", async (t) => {
+  void it("allows only wardens to create and list employees", async (t) => {
     for (const role of [null, "hiker", "employee"]) {
       const cookie = role ? (await login(await createUser(t, role))).cookie : undefined;
       const status = role ? 403 : 401;
@@ -138,7 +138,7 @@ describe("employee account APIs end-to-end", () => {
     }
   });
 
-  it("lists only employees with safe fields in last-name and first-name order", async (t) => {
+  void it("lists only employees with safe fields in last-name and first-name order", async (t) => {
     const warden = await createUser(t, "warden");
     const hiker = await createUser(t, "hiker");
     const { cookie } = await login(warden);
@@ -155,13 +155,13 @@ describe("employee account APIs end-to-end", () => {
     const selected = list.filter((user) => employees.some((employee) => employee.id === user.id));
     assert.deepEqual(selected.map((user) => user.id), [employees[2].id, employees[1].id, employees[0].id]);
     for (const user of selected) {
-      assert.deepEqual(Object.keys(user).sort(), ["id", "email", "firstName", "lastName", "phone", "mustChangePassword", "createdAt"].sort());
+      assert.deepEqual(Object.keys(user).sort((a, b) => a.localeCompare(b)), ["id", "email", "firstName", "lastName", "phone", "mustChangePassword", "createdAt"].sort((a, b) => a.localeCompare(b)));
       assert.equal(user.mustChangePassword, true);
       assert.ok(Number.isFinite(Date.parse(user.createdAt)));
     }
   });
 
-  it("validates employee fields and detects duplicate emails across all roles", async (t) => {
+  void it("validates employee fields and detects duplicate emails across all roles", async (t) => {
     const { cookie } = await login(await createUser(t, "warden"));
     const input = accountInput(t);
     const invalid = [
@@ -187,7 +187,7 @@ describe("employee account APIs end-to-end", () => {
   });
 
   for (const role of ["hiker", "employee", "warden"]) {
-    it(`lets a ${role} change only their own password and preserves state on invalid requests`, async (t) => {
+    void it(`lets a ${role} change only their own password and preserves state on invalid requests`, async (t) => {
       const account = await createUser(t, role, true);
       const other = await createUser(t, role);
       const { cookie } = await login(account);
@@ -212,7 +212,7 @@ describe("employee account APIs end-to-end", () => {
     });
   }
 
-  it("blocks all hiker reservation routes while a temporary password is active", async (t) => {
+  void it("blocks all hiker reservation routes while a temporary password is active", async (t) => {
     const account = await createUser(t, "hiker");
     const { cookie } = await login(account);
     // The same token must observe a password flag changed after login.
@@ -222,7 +222,7 @@ describe("employee account APIs end-to-end", () => {
     }
   });
 
-  it("rejects unauthenticated, expired, malformed and deleted-user sessions", async (t) => {
+  void it("rejects unauthenticated, expired, malformed and deleted-user sessions", async (t) => {
     const deleted = await createUser(t, "warden");
     const { cookie: deletedCookie } = await login(deleted);
     await pool.query("DELETE FROM app_user WHERE id = $1", [deleted.id]);
@@ -238,34 +238,34 @@ describe("employee account APIs end-to-end", () => {
     }
   });
 
-  it("uses the current database role rather than stale role claims", async (t) => {
+  void it("uses the current database role rather than stale role claims", async (t) => {
     const warden = await createUser(t, "warden");
     const { cookie } = await login(warden);
     await pool.query("UPDATE app_user SET role = 'hiker' WHERE id = $1", [warden.id]);
     await expectError(await request("/staff/employees", { cookie }), 403, "FORBIDDEN_ROLE");
   });
 
-  it("creates only one account for concurrent requests with the same email", async (t) => {
+  void it("creates only one account for concurrent requests with the same email", async (t) => {
     const { cookie } = await login(await createUser(t, "warden"));
     const body = accountInput(t);
     const responses = await Promise.all([
       request("/staff/employees", { method: "POST", cookie, body }),
       request("/staff/employees", { method: "POST", cookie, body }),
     ]);
-    assert.deepEqual(responses.map((response) => response.status).sort(), [201, 409]);
+    assert.deepEqual(responses.map((response) => response.status).sort((a, b) => a - b), [201, 409]);
     await expectError(responses.find((response) => response.status === 409), 409, "EMAIL_ALREADY_USED");
     const { rows } = await pool.query("SELECT count(*)::int AS count FROM app_user WHERE email = $1", [body.email]);
     assert.equal(rows[0].count, 1);
   });
 
-  it("accepts only one concurrent password change using the same current password", async (t) => {
+  void it("accepts only one concurrent password change using the same current password", async (t) => {
     const account = await createUser(t, "employee", true);
     const { cookie } = await login(account);
     const candidates = ["FirstPassword123!", "SecondPassword123!"];
     const responses = await Promise.all(candidates.map((newPassword) => request("/auth/password", {
       method: "PUT", cookie, body: { currentPassword: password, newPassword },
     })));
-    assert.deepEqual(responses.map((response) => response.status).sort(), [204, 401]);
+    assert.deepEqual(responses.map((response) => response.status).sort((a, b) => a - b), [204, 401]);
     await expectError(responses.find((response) => response.status === 401), 401, "INVALID_CREDENTIALS");
     const stored = await authRepository.findUserByEmail(account.email);
     const winningPassword = candidates[responses.findIndex((response) => response.status === 204)];
