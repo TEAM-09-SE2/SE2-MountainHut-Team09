@@ -16,4 +16,4 @@ Mountain Hut implements MH-01 through MH-08 and MH-10. The integration of staff 
 
 MH-09 (repeat a weekly schedule), MH-11 (view meal details), and MH-20 (register a hike) are planned. See the [API reference](api.md) and [database reference](database.md) for their design.
 
-See the [API reference](api.md) for request and response formats. The [latest validation](testing.md#latest-validation) records automated suites and browser checks from `dev`.
+See the [API reference](api.md) for request and response formats. The [latest validation](testing.md#latest-validation) records the automated suites and build for `mh10/feat/main`. The browser results are under [previous dev validation](testing.md#previous-dev-validation).

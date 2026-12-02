@@ -110,13 +110,12 @@ Employees cannot register through `POST /auth/register`. Only the warden creates
     "endAt": "2026-11-01T12:00:00.000Z",
     "totalSeats": 40,
     "freeSeats": 12,
-    "bookable": true,
-    "menu": "**Lunch**\n- Polenta with mushrooms\n- Apple strudel"
+    "bookable": true
   }
 ]
 ```
 
-`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. `menu` is the menu of the slot (written by staff in MH-10, shown to users in MH-11), `null` if staff have not defined it yet.
+`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. The public `menu` field is planned for [MH-11](#mh-11--view-meal-details).
 
 - **Errors:** `400 INVALID_DATE` if `date` is missing or invalid.
 
@@ -637,7 +636,7 @@ Both locks are released at commit or rollback. MH-02 takes only the advisory loc
 
 Staff (`employee` and `warden`) write the menu of each slot, so hikers know what the hut serves and when. A menu is free text with basic formatting. To save time, staff can start from a menu used before and change it; the change only affects the slot being edited.
 
-**Menu format:** Markdown, limited to bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). The backend stores the text as it is; the frontend renders only these elements and ignores raw HTML, so a menu cannot inject code into the page.
+The menu supports bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). The backend trims the text before saving it. The frontend renders the supported formatting and displays raw HTML as text.
 
 ```markdown
 **Dinner**
@@ -692,7 +691,7 @@ To reuse a menu, the frontend copies its text into the editor of the new slot; s
 
 No new endpoint. MH-11 adds the `menu` field to the public `GET /api/v1/slots?date=` (MH-01), so any user, logged in or not, sees the meal times and the menus of a day: for each slot it returns `startAt`, `endAt`, `menu` (written by staff in MH-10, `null` if not defined yet), `freeSeats` and `bookable`. So the user can choose a slot that suits the party, check it with `GET /api/v1/availability` (MH-04) and book it with `POST /api/v1/reservations` (MH-01). Adding this field is a backward-compatible change, so it stays in `/api/v1`.
 
-MH-11 depends on MH-10, which adds the `slot.menu` column.
+MH-11 reads the `slot.menu` column that staff update through MH-10.
 
 The frontend shows the menu with the same formatting rules as MH-10 (bold, italic, lists and sub-items, no raw HTML), and a "Menu not available yet" message when `menu` is `null`.
 
