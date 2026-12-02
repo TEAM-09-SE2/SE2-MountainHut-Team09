@@ -46,7 +46,7 @@ function menuRequest(path, { role, method = "GET", body, headers = {} } = {}) {
   return fetch(`${baseUrl}${path}`, { method, headers: requestHeaders, body });
 }
 
-it("lets employees and wardens save, remove and list menus", async ({ mock }) => {
+void it("lets employees and wardens save, remove and list menus", async ({ mock }) => {
   const menus = [{ menu: "Soup", lastSlot: { id: 7, startAt: "2097-05-10T10:00:00.000Z" } }];
   const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, menu) => ({ slotId, menu }));
   mock.method(slotRepository, "listMenus", async () => menus);
@@ -65,7 +65,7 @@ it("lets employees and wardens save, remove and list menus", async ({ mock }) =>
   assert.deepEqual(update.mock.calls.map((call) => call.arguments), [[7, "Soup"], [7, null], [7, "Soup"], [7, null]]);
 });
 
-it("requires staff authorization for both menu endpoints", async ({ mock }) => {
+void it("requires staff authorization for both menu endpoints", async ({ mock }) => {
   const update = mock.method(slotRepository, "updateSlotMenu", async () => ({ slotId: 7, menu: "Soup" }));
   const list = mock.method(slotRepository, "listMenus", async () => []);
 
@@ -81,7 +81,7 @@ it("requires staff authorization for both menu endpoints", async ({ mock }) => {
   assert.equal(list.mock.callCount(), 0);
 });
 
-it("returns the menu API errors for invalid, missing and started slots", async ({ mock }) => {
+void it("returns the menu API errors for invalid, missing and started slots", async ({ mock }) => {
   const update = mock.method(slotRepository, "updateSlotMenu", async (slotId) => slotId === 7 ? null : { started: true });
   const cases = [
     { id: "1.5", status: 400, error: "INVALID_INPUT" },
@@ -101,7 +101,7 @@ it("returns the menu API errors for invalid, missing and started slots", async (
   assert.deepEqual(update.mock.calls.map((call) => call.arguments), [[7, "Soup"], [8, "Soup"]]);
 });
 
-it("maps URL decoding and body parser failures to JSON errors", async ({ mock }) => {
+void it("maps URL decoding and body parser failures to JSON errors", async ({ mock }) => {
   const update = mock.method(slotRepository, "updateSlotMenu", async () => ({ slotId: 7, menu: "Soup" }));
   const cases = [
     { id: "%ZZ", status: 400, error: "INVALID_INPUT", message: /path parameter/ },
@@ -121,7 +121,7 @@ it("maps URL decoding and body parser failures to JSON errors", async ({ mock })
   assert.equal(update.mock.callCount(), 0);
 });
 
-it("accepts a gzip JSON body and returns 400 for a truncated gzip body", async ({ mock }) => {
+void it("accepts a gzip JSON body and returns 400 for a truncated gzip body", async ({ mock }) => {
   const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, menu) => ({ slotId, menu }));
   const body = gzipSync('{"menu":"Soup"}');
   const options = { role: "employee", method: "PUT", headers: { "content-encoding": "gzip" } };

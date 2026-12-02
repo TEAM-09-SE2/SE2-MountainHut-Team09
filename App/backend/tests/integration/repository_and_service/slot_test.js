@@ -164,7 +164,7 @@ void describe("slots repository and service integration", () => {
     );
   });
 
-  it("persists a menu change and clears it from slot details", async () => {
+  void it("persists a menu change and clears it from slot details", async () => {
     const slot = await createSlot({
       startAt: `${REPO_DATE}T12:00:00Z`,
       endAt: `${REPO_DATE}T13:00:00Z`,
@@ -177,7 +177,7 @@ void describe("slots repository and service integration", () => {
     assert.equal((await getSlotById(slot.id)).menu, null);
   });
 
-  it("keeps the menu once a slot has started even while it is still running", async () => {
+  void it("keeps the menu once a slot has started even while it is still running", async () => {
     const { rows: [{ id }] } = await pool.query(
       `INSERT INTO slot (start_at, end_at, created_by, menu)
        VALUES (now() - interval '1 hour', now() + interval '1 hour', $1, 'Soup')
@@ -190,7 +190,7 @@ void describe("slots repository and service integration", () => {
     assert.equal((await getSlotById(id)).menu, "Soup");
   });
 
-  it("lists distinct menu texts by latest slot time and omits slots without a menu", async () => {
+  void it("lists distinct menu texts by latest slot time and omits slots without a menu", async () => {
     const soup = `Soup ${randomUUID()}`;
     const fixtures = [
       { startAt: "2097-05-10T12:00:00.000Z", menu: soup.toLowerCase() },

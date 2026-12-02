@@ -119,8 +119,8 @@ void describe("slotService unit", () => {
     });
   });
 
-  describe("updateSlotMenu", () => {
-    it("trims surrounding whitespace and keeps the indentation inside the menu", async ({ mock }) => {
+  void describe("updateSlotMenu", () => {
+    void it("trims surrounding whitespace and keeps the indentation inside the menu", async ({ mock }) => {
       const menu = "- Soup\n  - with bread";
       const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, text) => ({ slotId, menu: text }));
 
@@ -128,7 +128,7 @@ void describe("slotService unit", () => {
       assert.deepEqual(update.mock.calls[0].arguments, [7, menu]);
     });
 
-    it("removes a menu for null or a whitespace-only string", async ({ mock }) => {
+    void it("removes a menu for null or a whitespace-only string", async ({ mock }) => {
       const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, menu) => ({ slotId, menu }));
 
       assert.deepEqual(await updateSlotMenu(7, null), { slotId: 7, menu: null });
@@ -136,7 +136,7 @@ void describe("slotService unit", () => {
       assert.deepEqual(update.mock.calls.map((call) => call.arguments), [[7, null], [7, null]]);
     });
 
-    it("allows 5,000 Unicode code points after trimming and rejects longer menus", async ({ mock }) => {
+    void it("allows 5,000 Unicode code points after trimming and rejects longer menus", async ({ mock }) => {
       const menu = "🍲".repeat(5000);
       const update = mock.method(slotRepository, "updateSlotMenu", async (slotId, text) => ({ slotId, menu: text }));
 
@@ -145,7 +145,7 @@ void describe("slotService unit", () => {
       assert.equal(update.mock.callCount(), 1);
     });
 
-    it("rejects missing values, non-strings, NUL and lone surrogates before writing", async ({ mock }) => {
+    void it("rejects missing values, non-strings, NUL and lone surrogates before writing", async ({ mock }) => {
       const update = mock.method(slotRepository, "updateSlotMenu");
 
       for (const menu of [undefined, 12, {}, "Soup\u0000", "Soup\uD800", "Soup\uDC00"]) {
@@ -154,7 +154,7 @@ void describe("slotService unit", () => {
       assert.equal(update.mock.callCount(), 0);
     });
 
-    it("reports a missing slot and a slot that has already started", async ({ mock }) => {
+    void it("reports a missing slot and a slot that has already started", async ({ mock }) => {
       mock.method(slotRepository, "updateSlotMenu", async (slotId) => slotId === 7 ? null : { started: true });
 
       await assert.rejects(updateSlotMenu(7, "Soup"), { statusCode: 404, code: "SLOT_NOT_FOUND" });
