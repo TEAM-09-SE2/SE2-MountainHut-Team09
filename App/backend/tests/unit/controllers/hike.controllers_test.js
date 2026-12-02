@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import hikeController from "../../../src/controllers/hike.controller.js";
 import hikeService from "../../../src/services/hike.service.js";
-import { UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
+import { ConflictError } from "../../../src/errors/ErrorClass.js";
 
 afterEach(() => {
   mock.reset();
@@ -64,7 +64,7 @@ void describe("hikeController.registerHike", () => {
 
   // Verifies a service error reaches the error handler and no response is sent.
   void it("propagates service errors without answering", async () => {
-    const failure = new UnprocessableEntityError("expectedReturnAt must be in the future.", "RETURN_IN_PAST");
+    const failure = new ConflictError("You already have an overlapping hike registered in this time window.", "OVERLAPPING_HIKE");
     mock.method(hikeService, "registerHike", async () => {
       throw failure;
     });

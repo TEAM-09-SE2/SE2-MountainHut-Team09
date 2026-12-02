@@ -55,13 +55,33 @@ void describe("findAllPredefinedHikes_unit", () => {
   });
 });
 
-void describe("createHike_unit", () => {
-  // Verifies the hike values are sent as parameters and the saved hike is returned.
-  void it("saves the hike and returns it", async () => {
-    const queryMock = mockQuery([{ departure_ok: true, return_ok: true, ...hikeRow }]);
+// Mocks a client whose insert statement returns the given row, or fails when failure is given.
+function mockClient(row, failure) {
+  const client = {
+    release: mock.fn(),
+    query: mock.fn(async (sql) => {
+      if (/INSERT INTO hike/.test(sql)) {
+        if (failure) throw failure;
+        return { rows: [row] };
+      }
+      return { rows: [] };
+    }),
+  };
+  mock.method(pool, "connect", async () => client);
+  return client;
+}
 
-    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: true, returnOk: true, hike: mappedHike });
-    assert.deepEqual(queryMock.mock.calls[0].arguments[1], [
+const statements = (client) => client.query.mock.calls.map((call) => call.arguments[0].trim().split(/\s+/)[0]);
+
+void describe("createHike_unit", () => {
+  // Verifies the hike is saved in a transaction after the hiker's lock, with the values as parameters, and returned.
+  void it("locks the hiker, saves the hike and returns it", async () => {
+    const client = mockClient({ departure_ok: true, no_overlap: true, ...hikeRow });
+
+    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: true, noOverlap: true, hike: mappedHike });
+    assert.deepEqual(statements(client), ["BEGIN", "SELECT", "WITH", "COMMIT"]);
+    assert.deepEqual(client.query.mock.calls[1].arguments[1], [4]);
+    assert.deepEqual(client.query.mock.calls[2].arguments[1], [
       4,
       "Monviso summit",
       "Via the Chiaretto lake",
@@ -69,13 +89,24 @@ void describe("createHike_unit", () => {
       "2099-11-01T06:00:00.000Z",
       "2099-11-01T16:00:00.000Z",
     ]);
+    assert.equal(client.release.mock.callCount(), 1);
   });
 
-  // Verifies no hike is returned when a time check fails, together with the failed check.
-  void it("returns hike null when a time check fails", async () => {
-    mockQuery([{ departure_ok: false, return_ok: true, id: null }]);
+  // Verifies no hike is returned when a check fails, together with the result of the checks.
+  void it("returns hike null when a check fails", async () => {
+    mockClient({ departure_ok: true, no_overlap: false, id: null });
 
-    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: false, returnOk: true, hike: null });
+    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: true, noOverlap: false, hike: null });
+  });
+
+  // Verifies a database error rolls the transaction back, releases the client and is passed on.
+  void it("rolls back and releases the client on a database error", async () => {
+    const failure = new Error("database unavailable");
+    const client = mockClient(null, failure);
+
+    await assert.rejects(hikeRepository.createHike(newHike), (error) => error === failure);
+    assert.deepEqual(statements(client), ["BEGIN", "SELECT", "WITH", "ROLLBACK"]);
+    assert.equal(client.release.mock.callCount(), 1);
   });
 });
 

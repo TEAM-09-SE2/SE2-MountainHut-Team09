@@ -99,7 +99,7 @@ void describe("GET /api/v1/predefined-hikes", () => {
 void describe("POST /api/v1/hikes", () => {
   // Verifies a valid hike is registered for the logged-in hiker and answered with 201.
   void it("answers 201 with the registered hike", async () => {
-    const createMock = mock.method(hikeRepository, "createHike", async () => ({ departureOk: true, returnOk: true, hike: savedHike }));
+    const createMock = mock.method(hikeRepository, "createHike", async () => ({ departureOk: true, noOverlap: true, hike: savedHike }));
 
     const response = await request("POST", "/hikes", hikerCookie, hikeBody);
 
@@ -120,14 +120,24 @@ void describe("POST /api/v1/hikes", () => {
     assert.equal(createMock.mock.callCount(), 0);
   });
 
-  // Verifies a failed time rule is answered with 422 and its code.
-  void it("answers 422 when a time rule fails", async () => {
-    mock.method(hikeRepository, "createHike", async () => ({ departureOk: true, returnOk: false, hike: null }));
+  // Verifies a departure in the past is answered with 422 DEPARTURE_IN_PAST.
+  void it("answers 422 DEPARTURE_IN_PAST for a departure in the past", async () => {
+    mock.method(hikeRepository, "createHike", async () => ({ departureOk: false, noOverlap: true, hike: null }));
 
     const response = await request("POST", "/hikes", hikerCookie, hikeBody);
 
     assert.equal(response.status, 422);
-    assert.equal(response.body.error, "RETURN_IN_PAST");
+    assert.equal(response.body.error, "DEPARTURE_IN_PAST");
+  });
+
+  // Verifies an overlapping hike is answered with 409 OVERLAPPING_HIKE.
+  void it("answers 409 OVERLAPPING_HIKE for an overlapping hike", async () => {
+    mock.method(hikeRepository, "createHike", async () => ({ departureOk: true, noOverlap: false, hike: null }));
+
+    const response = await request("POST", "/hikes", hikerCookie, hikeBody);
+
+    assert.equal(response.status, 409);
+    assert.equal(response.body.error, "OVERLAPPING_HIKE");
   });
 });
 

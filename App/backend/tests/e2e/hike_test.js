@@ -20,8 +20,16 @@ let baseUrl;
 let ada;
 let grace;
 let giulia;
+let nextStart = 24;
 
 const inHours = (hours) => new Date(Date.now() + hours * HOUR).toISOString();
+
+// Returns a new future time window, after all the ones given before, so hikes of the same hiker never overlap by chance.
+function nextWindow(length = 8) {
+  const start = nextStart;
+  nextStart += length + 2;
+  return { departureAt: inHours(start), expectedReturnAt: inHours(start + length) };
+}
 
 async function purgeTestData() {
   await pool.query(
@@ -62,8 +70,7 @@ const storedHikeCount = async (hikerId) =>
 const validHike = (overrides = {}) => ({
   destination: "Monviso summit",
   route: "Via the lake",
-  departureAt: inHours(24),
-  expectedReturnAt: inHours(32),
+  ...nextWindow(),
   ...overrides,
 });
 
@@ -149,8 +156,7 @@ void describe("POST /api/v1/hikes end-to-end", () => {
       destination: template.destination,
       route: template.route,
       passagePoints: [...template.passagePoints, "Quintino Sella hut"],
-      departureAt: inHours(24),
-      expectedReturnAt: inHours(32),
+      ...nextWindow(),
     };
 
     const response = await request("POST", "/hikes", ada, body);
@@ -166,14 +172,21 @@ void describe("POST /api/v1/hikes end-to-end", () => {
     await assertRefused(validHike({ route: "" }), 400, "INVALID_INPUT");
   });
 
-  // Verifies a departure more than 24 hours ago is refused with 422 and nothing is stored.
-  void it("answers 422 DEPARTURE_TOO_OLD for a departure more than 24 hours ago", async () => {
-    await assertRefused(validHike({ departureAt: inHours(-30), expectedReturnAt: inHours(2) }), 422, "DEPARTURE_TOO_OLD");
+  // Verifies a hike that has already started is refused with 422 and nothing is stored.
+  void it("answers 422 DEPARTURE_IN_PAST for a departure in the past", async () => {
+    await assertRefused(validHike({ departureAt: inHours(-1), expectedReturnAt: inHours(2) }), 422, "DEPARTURE_IN_PAST");
   });
 
-  // Verifies a return in the past is refused with 422 and nothing is stored.
-  void it("answers 422 RETURN_IN_PAST for a return in the past", async () => {
-    await assertRefused(validHike({ departureAt: inHours(-3), expectedReturnAt: inHours(-1) }), 422, "RETURN_IN_PAST");
+  // Verifies a hike that overlaps another hike of the same hiker is refused with 409 and nothing is stored.
+  void it("answers 409 OVERLAPPING_HIKE for an overlapping hike", async () => {
+    const first = nextWindow();
+    assert.equal((await request("POST", "/hikes", ada, validHike(first))).status, 201);
+    const before = await storedHikeCount(ada.id);
+
+    const response = await request("POST", "/hikes", ada, validHike({ departureAt: first.departureAt, expectedReturnAt: inHours(nextStart + 50) }));
+
+    assertError(response, 409, "OVERLAPPING_HIKE");
+    assert.equal(await storedHikeCount(ada.id), before);
   });
 
   // Verifies the API requires a login.
