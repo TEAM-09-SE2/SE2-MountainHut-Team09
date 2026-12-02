@@ -32,7 +32,7 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | MH-06 | [Change a booking](stories_detail/MH-06-change-a-booking.md) | Implemented for the booking owner |
 | MH-07 | [Reserve for a hiker](stories_detail/MH-07-reserve-for-a-hiker.md) | Staff booking, temporary passwords for full accounts, and email password recovery |
 | MH-08 | [Cancel a booking](stories_detail/MH-08-cancel-a-booking.md) | Hiker and staff cancellation with seat release and email outcomes |
-| MH-10 | [Define menus](api.md#mh-10--define-menus) | Staff API for editing and reusing slot menus |
+| MH-10 | [Define menus](stories_detail/MH-10-define-menus.md) | Staff menus page and API: write, reuse, and remove slot menus until the slot starts |
 
 ### Planned for sprint 3
 
@@ -41,7 +41,6 @@ These stories are designed in the API and database references, but not implement
 | Story | Design | Availability on this branch |
 | --- | --- | --- |
 | MH-09 | [Repeat a weekly schedule](api.md#mh-09--repeat-a-weekly-schedule) | Not implemented |
-| MH-10 | [Define menus](api.md#mh-10--define-menus) | Staff interface planned |
 | MH-11 | [View meal details](api.md#mh-11--view-meal-details) | Planned |
 | MH-20 | [Register a hike](api.md#mh-20--register-a-hike) | Not implemented |
 

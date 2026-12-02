@@ -17,6 +17,7 @@ import ChangeBooking from "./pages/ChangeBooking";
 import StaffEmployees from "./pages/StaffEmployees";
 import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
+import StaffMenus from "./pages/StaffMenus";
 
 export default function App() {
   return (
@@ -84,6 +85,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["employee", "warden"]}>
                   <StaffBookings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/menus"
+              element={
+                <ProtectedRoute allowedRoles={["employee", "warden"]}>
+                  <StaffMenus />
                 </ProtectedRoute>
               }
             />
