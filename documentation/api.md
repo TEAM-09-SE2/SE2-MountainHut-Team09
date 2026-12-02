@@ -761,8 +761,7 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 - **Errors:**
   - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON.
   - `422 DEPARTURE_IN_PAST`: `departureAt` is not in the future (the hike has already started).
-  - `422 RETURN_IN_PAST`: `expectedReturnAt` is not in the future.
-  - `422 OVERLAPPING_HIKE`: the hiker already has another hike whose `[departureAt, expectedReturnAt)` interval overlaps with the requested one.
+  - `409 OVERLAPPING_HIKE`: the hiker already has another hike whose `[departureAt, expectedReturnAt)` interval overlaps with the requested one.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
   - `403 FORBIDDEN_ROLE`: user is not a `hiker`.
 

@@ -1,12 +1,12 @@
 import hikeRepository from "../database/hike.repository.js";
 import {
   BadRequestError,
+  ConflictError,
   UnprocessableEntityError,
 } from "../errors/ErrorClass.js";
 
 const ERROR_INVALID_INPUT = "INVALID_INPUT";
 const ERROR_DEPARTURE_IN_PAST = "DEPARTURE_IN_PAST";
-const ERROR_RETURN_IN_PAST = "RETURN_IN_PAST";
 const ERROR_OVERLAPPING_HIKE = "OVERLAPPING_HIKE";
 
 const NUL_CHAR = "\u0000";
@@ -153,11 +153,10 @@ async function getPredefinedHikes() {
 async function registerHike(hikerId, input) {
   const normalized = validateAndNormalizeHikeInput(input);
 
-  const { departureOk, returnOk, noOverlap, hike } =
-    await hikeRepository.createHike({
-      hikerId,
-      ...normalized,
-    });
+  const { departureOk, noOverlap, hike } = await hikeRepository.createHike({
+    hikerId,
+    ...normalized,
+  });
 
   if (!departureOk) {
     throw new UnprocessableEntityError(
@@ -166,15 +165,8 @@ async function registerHike(hikerId, input) {
     );
   }
 
-  if (!returnOk) {
-    throw new UnprocessableEntityError(
-      "expectedReturnAt must be in the future.",
-      ERROR_RETURN_IN_PAST,
-    );
-  }
-
   if (!noOverlap) {
-    throw new UnprocessableEntityError(
+    throw new ConflictError(
       "You already have an overlapping hike registered in this time window.",
       ERROR_OVERLAPPING_HIKE,
     );
