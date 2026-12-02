@@ -23,3 +23,6 @@ export const getSlotsByDate = (date) => request(`/slots?date=${date}`);
 export const getSlot = (id) => request(`/slots/${id}`);
 export const createSlot = (payload) =>
   request("/slots", { method: "POST", body: JSON.stringify(payload) });
+//MH-09: copy the slots of a week (with their tables) into one or more following weeks
+export const copyWeek = (payload) =>
+  request("/slots/copy-week", { method: "POST", body: JSON.stringify(payload) });
