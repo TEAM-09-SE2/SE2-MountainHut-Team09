@@ -7,10 +7,28 @@ const FIND_PREDEFINED_HIKES_QUERY = `
 `;
 
 const CREATE_HIKE_QUERY = `
-  INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
-  SELECT $1, $2, $3, $4::text[], $5::timestamptz, $6::timestamptz
-  WHERE $6::timestamptz > now()
-  RETURNING id, destination, route, passage_points, departure_at, expected_return_at, created_at
+  WITH checks AS (
+    SELECT $5::timestamptz >= now() - interval '24 hours' AS departure_ok,
+           $6::timestamptz > now()                        AS return_ok
+  ),
+  inserted AS (
+    INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
+    SELECT $1, $2, $3, $4::text[], $5::timestamptz, $6::timestamptz
+    FROM checks
+    WHERE departure_ok AND return_ok
+    RETURNING id, destination, route, passage_points, departure_at, expected_return_at, created_at
+  )
+  SELECT c.departure_ok,
+         c.return_ok,
+         i.id,
+         i.destination,
+         i.route,
+         i.passage_points,
+         i.departure_at,
+         i.expected_return_at,
+         i.created_at
+  FROM checks c
+  LEFT JOIN inserted i ON true
 `;
 
 const FIND_HIKES_BY_HIKER_QUERY = `
@@ -47,7 +65,7 @@ async function findAllPredefinedHikes() {
   return rows.map(mapPredefinedHike);
 }
 
-// MH-20: register a hike only if expected_return_at is in the future (DB clock)
+// MH-20: register a hike only if departure_at >= now() - 24h and expected_return_at > now() (DB clock)
 async function createHike({
   hikerId,
   destination,
@@ -65,11 +83,12 @@ async function createHike({
     expectedReturnAt,
   ]);
 
-  if (rows.length === 0) {
-    return null;
-  }
-
-  return mapHike(rows[0]);
+  const row = rows[0];
+  return {
+    departureOk: row.departure_ok,
+    returnOk: row.return_ok,
+    hike: row.id === null ? null : mapHike(row),
+  };
 }
 
 // MH-20: list all hikes registered by a specific hiker, latest departure first

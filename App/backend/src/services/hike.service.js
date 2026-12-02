@@ -13,7 +13,6 @@ const MAX_DESTINATION_LENGTH = 200;
 const MAX_ROUTE_LENGTH = 1000;
 const MAX_PASSAGE_POINTS = 20;
 const MAX_PASSAGE_POINT_LENGTH = 100;
-const MAX_PAST_DEPARTURE_MS = 24 * 60 * 60 * 1000;
 
 const ISO_WITH_OFFSET_REGEX =
   /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
@@ -139,7 +138,6 @@ function validateAndNormalizeHikeInput(input) {
     destination,
     route,
     passagePoints,
-    departureMs: parsedDeparture.getTime(),
     departureAt: parsedDeparture.toISOString(),
     expectedReturnAt: parsedExpectedReturn.toISOString(),
   };
@@ -152,28 +150,28 @@ async function getPredefinedHikes() {
 
 // MH-20: validate and register a planned hike for the logged-in hiker
 async function registerHike(hikerId, input) {
-  const { departureMs, ...normalized } = validateAndNormalizeHikeInput(input);
+  const normalized = validateAndNormalizeHikeInput(input);
 
-  if (departureMs < Date.now() - MAX_PAST_DEPARTURE_MS) {
+  const { departureOk, returnOk, hike } = await hikeRepository.createHike({
+    hikerId,
+    ...normalized,
+  });
+
+  if (!departureOk) {
     throw new UnprocessableEntityError(
       "departureAt cannot be more than 24 hours in the past.",
       ERROR_DEPARTURE_TOO_OLD,
     );
   }
 
-  const created = await hikeRepository.createHike({
-    hikerId,
-    ...normalized,
-  });
-
-  if (!created) {
+  if (!returnOk) {
     throw new UnprocessableEntityError(
       "expectedReturnAt must be in the future.",
       ERROR_RETURN_IN_PAST,
     );
   }
 
-  return created;
+  return hike;
 }
 
 // MH-20: list hikes registered by the logged-in hiker
