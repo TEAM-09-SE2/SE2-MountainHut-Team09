@@ -292,8 +292,7 @@ describe("MH-10 menu editing with the real API client", () => {
     expect(history).toHaveBeenCalledTimes(2);
   });
 
-  // PR #57: change to it(...) when the pending date/save fix lands.
-  it.fails("keeps the selected slot's menu when a date change overlaps a save", async () => {
+  it("defers a date change until the save finishes and loads the new slot's menu", async () => {
     let finishSave;
     const pendingSave = new Promise((resolve) => { finishSave = resolve; });
     const fetchMock = fakeApi({ routes: { "PUT /slots/1/menu": () => pendingSave } });
@@ -307,19 +306,14 @@ describe("MH-10 menu editing with the real API client", () => {
     expect(writes(fetchMock)).toHaveLength(1);
 
     await act(() => vi.advanceTimersByTimeAsync(600));
-    const dialog = screen.queryByRole("alertdialog", { name: "Leave without saving?" });
-    if (dialog) {
-      await act(async () => {
-        fireEvent.click(within(dialog).getByRole("button", { name: "Discard changes" }));
-      });
-    }
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(new URLSearchParams(window.location.search).get("slot")).toBe("1");
+    expect(fetchMock).not.toHaveBeenCalledWith(`${API}/slots?date=${NEXT_DATE}`, expect.anything());
 
     await act(async () => finishSave(Response.json({ slotId: 1, menu: "Draft stew" })));
     await act(() => vi.advanceTimersByTimeAsync(600));
 
-    const { search } = window.location;
-    const openSlot = new URLSearchParams(search).get("slot");
-    expect(screen.getByRole("textbox", { name: "Menu text" }))
-      .toHaveValue(openSlot === "3" ? "Polenta" : "Draft stew");
+    expect(new URLSearchParams(window.location.search).get("slot")).toBe("3");
+    expect(screen.getByRole("textbox", { name: "Menu text" })).toHaveValue("Polenta");
   });
 });
