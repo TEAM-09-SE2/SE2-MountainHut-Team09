@@ -126,8 +126,9 @@ export default function SlotCapacity() {
   const [copySlots, setCopySlots] = useState([]);
   const [copySource, setCopySource] = useState("");
 
-  // Two activities on the same day/week (MH-02 and MH-09), kept in the URL (?mode=copy)
-  // so StaffHome can open the right one and the browser back button works
+  // Two activities on the same day/week (MH-02 and MH-09). The tab is kept in the URL (?mode=copy), so StaffHome
+  // can open the right one and a reload keeps it. Switching tabs replaces the URL instead of adding a history
+  // entry: it is a change of view, not a navigation, so the browser Back button leaves the page (e.g. to StaffHome)
   const [searchParams, setSearchParams] = useSearchParams();
   const mode = searchParams.get("mode") === "copy" ? "copy" : "day";
   const changeMode = (next) => setSearchParams(next === "copy" ? { mode: "copy" } : {}, { replace: true });
