@@ -32,6 +32,7 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | MH-06 | [Change a booking](stories_detail/MH-06-change-a-booking.md) | Implemented for the booking owner |
 | MH-07 | [Reserve for a hiker](stories_detail/MH-07-reserve-for-a-hiker.md) | Staff booking, temporary passwords for full accounts, and email password recovery |
 | MH-08 | [Cancel a booking](stories_detail/MH-08-cancel-a-booking.md) | Hiker cancellation with seat release and email outcomes |
+| MH-20 | [Register a hike](stories_detail/MH-20-register-a-hike.md) | Hikers register planned hikes, typed or from a predefined hike, and see their own hikes |
 
 ### Planned for sprint 3
 
@@ -42,7 +43,6 @@ These stories are designed in the API and database references, but not implement
 | MH-09 | [Repeat a weekly schedule](api.md#mh-09--repeat-a-weekly-schedule) | Not implemented |
 | MH-10 | [Define menus](api.md#mh-10--define-menus) | Not implemented |
 | MH-11 | [View meal details](api.md#mh-11--view-meal-details) | Not implemented; depends on MH-10 |
-| MH-20 | [Register a hike](api.md#mh-20--register-a-hike) | Not implemented |
 
 The other stories from MH-12 onwards are product requirements, not implemented capabilities. Prototype frames and schema fields alone do not establish that an application flow is available.
 
