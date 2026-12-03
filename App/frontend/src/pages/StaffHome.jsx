@@ -6,6 +6,7 @@ import {
   Users,
   UserPlus,
   ClipboardList,
+  Clock,
   Copy,
 } from "lucide-react";
 import Navbar from "../components/common/Navbar";
@@ -56,6 +57,7 @@ export default function StaffHome() {
             onClick={() => navigate("/staff/slots")}
             className="cursor-pointer mt-3 w-full py-3 px-4 bg-white border border-slate-300 hover:border-emerald-600 text-slate-800 font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
           >
+            <Clock className="w-4 h-4" />
             <span>Define time slots</span>
             <ArrowRight className="w-4 h-4" />
           </button>
