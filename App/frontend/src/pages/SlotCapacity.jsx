@@ -18,6 +18,12 @@ import Toast from "../components/Toast";
 import Navbar from "../components/common/Navbar";
 import BackToHomeLink from "../components/common/BackToHomeLink";
 import { getSlotsByDate, getSlot, createSlot } from "../api";
+import { useSearchParams } from "react-router-dom";
+import RepeatWeekPanel from "../components/slots/RepeatWeekPanel";
+import SlotModeTabs, { SLOT_MODE_PANEL_ID, slotModeTabId } from "../components/slots/SlotModeTabs";
+import { addDays, mondayOf } from "../utils/weeks";
+import { todayAtHut } from "../utils/bookingFormat";
+import WeekNavigator from "../components/slots/WeekNavigator";
 
 // --- Helpers ---
 const formatTime = (iso) =>
@@ -119,6 +125,17 @@ export default function SlotCapacity() {
   const [copyDate, setCopyDate] = useState("2026-11-01");
   const [copySlots, setCopySlots] = useState([]);
   const [copySource, setCopySource] = useState("");
+
+  // Two activities on the same day/week (MH-02 and MH-09). The tab is kept in the URL (?mode=copy), so StaffHome
+  // can open the right one and a reload keeps it. Switching tabs replaces the URL instead of adding a history
+  // entry: it is a change of view, not a navigation, so the browser Back button leaves the page (e.g. to StaffHome)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const mode = searchParams.get("mode") === "copy" ? "copy" : "day";
+  const changeMode = (next) => setSearchParams(next === "copy" ? { mode: "copy" } : {}, { replace: true });
+
+  // "Copy a week" can only fill weeks that start after today: the first one is next week
+  const thisMonday = mondayOf(todayAtHut());
+  const firstFillableWeek = addDays(thisMonday, 7);
 
   const handleAction = (message) => {
     setToastConfig({ visible: true, message });
@@ -244,6 +261,11 @@ export default function SlotCapacity() {
     setCopyDate(d);
   };
 
+  // Opening "Copy a week" on a week that has already started: start from the first week that can be filled
+  useEffect(() => {
+    if (mode === "copy" && mondayOf(date) < firstFillableWeek) changeDate(firstFillableWeek);
+  }, [mode]);
+
   // --- Step 2 ---
   const addSlot = () => {
     const lastEnd = slots.reduce(
@@ -358,37 +380,83 @@ export default function SlotCapacity() {
             <h1 className="text-4xl font-extrabold tracking-tight text-slate-900 mb-2">
               Slot capacity
             </h1>
-            <p className="text-slate-600">
-              Choose a day, define its time slots, then set the tables available in each slot.
+            <p className="text-slate-600 mb-6">
+              Define the time slots and tables of a day, or fill a whole week by copying another one.
             </p>
+            <SlotModeTabs mode={mode} onChange={changeMode} />
           </div>
         </section>
 
         <section className="pb-20 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-            {/* --- Step 1: day --- */}
-            <StepCard
-              step={1}
-              title="Choose the day"
-              subtitle="The time slots and tables below refer to this day."
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                <label className="block sm:w-64">
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase mb-1">
-                    <Calendar className="w-3.5 h-3.5" /> Date
-                  </span>
-                  <input
-                    type="date"
-                    value={date}
-                    onChange={(e) => e.target.value && changeDate(e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-                <p className="text-lg font-semibold text-emerald-700 sm:mt-5">
-                  {formatDate(date)}
-                </p>
-              </div>
-            </StepCard>
+          <div
+            id={SLOT_MODE_PANEL_ID}
+            role="tabpanel"
+            aria-labelledby={slotModeTabId(mode)}
+            className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
+          >
+            {/* --- Step 1 of "Copy a week": the week to fill, chosen among the weeks that can be filled --- */}
+            {mode === "copy" && (
+              <StepCard
+                step={1}
+                title="Choose the week to fill"
+                subtitle="Use the arrows, or open the list to jump further. Only weeks that have not started yet can be filled."
+              >
+                <WeekNavigator
+                  id="week-to-fill"
+                  label="Week to fill"
+                  monday={mondayOf(date)}
+                  firstMonday={firstFillableWeek}
+                  thisMonday={thisMonday}
+                  onChange={changeDate}
+                />
+              </StepCard>
+            )}
+
+            {/* --- Step 1 of "Edit a day": the day --- */}
+            {mode === "day" && (
+              <StepCard
+                step={1}
+                title="Choose the day"
+                subtitle="The time slots and tables below refer to this day."
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                  <label className="block sm:w-64">
+                    <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase mb-1">
+                      <Calendar className="w-3.5 h-3.5" /> Date
+                    </span>
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => e.target.value && changeDate(e.target.value)}
+                      className={inputClass}
+                    />
+                  </label>
+                  <p className="text-lg font-semibold text-emerald-700 sm:mt-5">
+                    {formatDate(date)}
+                  </p>
+                </div>
+              </StepCard>
+            )}
+
+            {/* --- Copy a week (MH-09) --- */}
+            {mode === "copy" && (
+              <StepCard
+                step={2}
+                title="Copy from another week"
+                subtitle="Choose the week to copy, check what changes, then confirm."
+              >
+                <RepeatWeekPanel
+                  date={date}
+                  // The selected day is in the filled week: its new slots are ready in "Edit a day"
+                  onCopied={() => void loadSavedSlots(date)}
+                  onSelectDay={changeDate}
+                  onClose={() => changeMode("day")}
+                />
+              </StepCard>
+            )}
+
+            {mode === "day" && (
+              <>
 
             {/* --- Step 2: time slots of the day --- */}
             <StepCard
@@ -720,6 +788,8 @@ export default function SlotCapacity() {
                 </div>
               </aside>
             </div>
+              </>
+            )}
           </div>
         </section>
       </main>
