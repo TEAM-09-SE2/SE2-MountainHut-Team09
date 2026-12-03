@@ -3,11 +3,12 @@ import { AlertCircle, ArrowRight, X } from "lucide-react";
 import Checkbox from "../common/Checkbox";
 import FieldError from "./FieldError";
 import WeeksStepper from "./WeeksStepper";
+import WeekNavigator from "./WeekNavigator";
 import { SourcePreview, TargetPreview } from "./WeekPreviews";
 import { DoneStep, ReviewStep, StepIndicator } from "./CopyWeekSteps";
 import { copyWeekErrorMessage } from "./copyWeekErrors";
 import { findProblems, isBooked } from "./copyWeekProblems";
-import { fieldClass, headingClass, primaryButton, secondaryButton } from "./copyWeekStyles";
+import { headingClass, primaryButton, secondaryButton } from "./copyWeekStyles";
 import { useWeeksPreview } from "../../hooks/useWeeksPreview";
 import { copyWeek } from "../../api";
 import { todayAtHut } from "../../utils/bookingFormat";
@@ -18,15 +19,15 @@ import {
   formatShortDay,
   formatWeekRange,
   mondayOf,
-  relativeWeekName,
   targetIncludesSource,
 } from "../../utils/weeks";
 
 //MH-09, inside the slot capacity page: fill the week of the selected day (and optionally the
 //following ones) with the time slots and tables of another week.
-//Weeks offered as source: the last 12 weeks and the next 12, around today
-const PAST_SOURCE_WEEKS = 12;
-const FUTURE_SOURCE_WEEKS = 12;
+//Weeks offered as source: from 52 weeks before today to 52 after. The API puts no limit on the source week
+//(its 12 is the number of weeks filled per request); since the week to fill is at most 52 weeks ahead, this range
+//always contains the week before it, the same week one year earlier, and this week.
+const SOURCE_WEEKS_AROUND_TODAY = 52;
 
 //`date` is the day selected in the page: its week is the first one to fill.
 //onCopied runs after a successful copy; onSelectDay selects another day in the page; onClose leaves the copy.
@@ -38,10 +39,9 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
   const firstFillableWeek = addDays(thisMonday, 7);
   const targetStarted = targetWeek < firstFillableWeek;
 
-  const sources = consecutiveMondays(
-    addDays(thisMonday, -7 * PAST_SOURCE_WEEKS),
-    PAST_SOURCE_WEEKS + FUTURE_SOURCE_WEEKS + 1,
-  ).filter((monday) => monday !== targetWeek);
+  const firstSourceWeek = addDays(thisMonday, -7 * SOURCE_WEEKS_AROUND_TODAY);
+  const sourceWeekCount = 2 * SOURCE_WEEKS_AROUND_TODAY + 1;
+  const sources = consecutiveMondays(firstSourceWeek, sourceWeekCount);
   //By default the week before the one to fill, the usual "same as last week"
   const defaultSource = () => {
     const previous = addDays(targetWeek, -7);
@@ -224,23 +224,19 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
           >
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="repeat-source-week" className="block text-sm font-semibold text-slate-700 mb-1.5">
-                  Copy from the week
-                </label>
-                <select
+                {/* 105 weeks are too many for a plain list: same navigator as step 1, arrows plus a list to jump */}
+                <WeekNavigator
                   id="repeat-source-week"
-                  value={sourceWeek}
-                  onChange={(event) => changeSource(event.target.value)}
-                  aria-invalid={Boolean(sourceError)}
-                  aria-describedby={sourceError ? "repeat-source-error" : undefined}
-                  className={fieldClass(sourceError)}
-                >
-                  {sources.map((monday) => (
-                    <option key={monday} value={monday}>
-                      {formatWeekRange(monday)} ({relativeWeekName(monday, thisMonday)})
-                    </option>
-                  ))}
-                </select>
+                  label="Copy from the week"
+                  labelClassName="block text-sm font-semibold text-slate-700 mb-1.5"
+                  monday={sourceWeek}
+                  firstMonday={firstSourceWeek}
+                  count={sourceWeekCount}
+                  thisMonday={thisMonday}
+                  onChange={changeSource}
+                  error={sourceError}
+                  errorId="repeat-source-error"
+                />
                 <FieldError id="repeat-source-error" alert={apiError?.field === "source"} ref={apiError?.field === "source" ? errorRef : undefined}>
                   {sourceError}
                 </FieldError>

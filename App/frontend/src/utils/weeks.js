@@ -69,3 +69,19 @@ export const formatShortDay = (date) =>
     month: "short",
     timeZone: "UTC",
   });
+
+//Month a week belongs to: the month of its Thursday, so the one with most of its days (as in ISO weeks).
+//"31 May – 6 Jun 2027" belongs to June 2027.
+export const weekMonth = (monday) =>
+  toUtcDate(addDays(monday, 3)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
+//Consecutive weeks grouped by month, in order: [{ month: "June 2027", weeks: [monday, ...] }, ...]
+export const groupWeeksByMonth = (mondays) => {
+  const groups = [];
+  for (const monday of mondays) {
+    const month = weekMonth(monday);
+    if (groups.at(-1)?.month !== month) groups.push({ month, weeks: [] });
+    groups.at(-1).weeks.push(monday);
+  }
+  return groups;
+};
