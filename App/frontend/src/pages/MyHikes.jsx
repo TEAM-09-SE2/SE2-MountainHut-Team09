@@ -67,7 +67,7 @@ export default function MyHikes() {
   }, [setUser]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   return (

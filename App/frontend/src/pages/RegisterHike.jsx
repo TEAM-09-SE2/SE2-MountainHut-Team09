@@ -170,7 +170,7 @@ export default function RegisterHike() {
   }, [handleAuthError]);
 
   useEffect(() => {
-    loadPredefined();
+    void loadPredefined();
   }, [loadPredefined]);
 
   useEffect(() => {
@@ -217,7 +217,9 @@ export default function RegisterHike() {
     }
   };
 
-  const leave = () => navigate("/my-hikes");
+  const leave = () => {
+    void navigate("/my-hikes");
+  };
   const handleCancel = () => {
     if (isHikeFormDirty(values)) setPending({ kind: "discard" });
     else leave();
