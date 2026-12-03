@@ -1,6 +1,7 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle } from "lucide-react";
+import useModalDialog from "../../hooks/useModalDialog";
 
 //Modal question before something that would throw away what the hiker typed.
 //The focus starts on the safe choice and stays in the dialog; Escape or a click outside cancels.
@@ -10,44 +11,7 @@ export default function ConfirmDialog({ title, description, confirmLabel, cancel
   const panelRef = useRef(null);
   const cancelRef = useRef(null);
 
-  useEffect(() => {
-    const opener = document.activeElement;
-    const appRoot = document.getElementById("root");
-    const { overflow } = document.body.style;
-
-    //The page behind can't be scrolled, clicked or reached with Tab or a screen reader
-    document.body.style.overflow = "hidden";
-    appRoot?.setAttribute("inert", "");
-    cancelRef.current?.focus();
-
-    return () => {
-      appRoot?.removeAttribute("inert");
-      document.body.style.overflow = overflow;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
-
-  const handleKeyDown = (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onCancel();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    //Tab and Shift+Tab go round the dialog's own buttons
-    const focusable = [...panelRef.current.querySelectorAll("button:not([disabled])")];
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const inside = panelRef.current.contains(document.activeElement);
-    if (event.shiftKey && (!inside || document.activeElement === first)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  const handleKeyDown = useModalDialog({ panelRef, initialFocusRef: cancelRef, onEscape: onCancel });
 
   return createPortal(
     <div
