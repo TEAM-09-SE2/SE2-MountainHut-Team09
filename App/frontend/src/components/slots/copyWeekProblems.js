@@ -12,7 +12,7 @@ export const isBooked = (slot) =>
 //" · booked" or " · cancelled booking", next to a booked slot in the preview
 export const bookingNote = (slot) => {
   if (!isBooked(slot)) return "";
-  return slot.bookings && slot.bookings.confirmed === 0 ? " · cancelled booking" : " · booked";
+  return slot.bookings?.confirmed === 0 ? " · cancelled booking" : " · booked";
 };
 
 function bookedSlotsMessage(bookedSlots) {
@@ -53,8 +53,11 @@ export function findProblems({
     [!weeksValid, "Enter the number of weeks to fill."],
     [sourceIncluded || sourceEmpty, "Choose a week to copy from that has time slots and is not one of the weeks to fill."],
     [bookedSlots.length > 0, "The weeks to fill contain booked time slots."],
-    //The same choices would get the same answer: the button waits for a change (network and server errors can be retried)
-    [Boolean(apiError?.field), "Change your choices to try again."],
+    //An API error about the choices (e.g. SLOT_OVERLAP with a slot outside the weeks to fill, which the preview
+    //cannot see): the same choices would get the same answer, so the button waits for a change. apiError is reset
+    //by every change. General errors (network, 5xx) have no field and can be retried.
+    [apiError?.field === "target", "Choose other weeks to fill: the copy failed for these."],
+    [apiError?.field === "source", "Choose another week to copy from: the copy failed for this one."],
     [previewFailed, "Could not load the weeks: use “Try again” in the preview."],
     [loading, "Loading the weeks..."],
   ];
