@@ -277,13 +277,14 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
                 checked={copyMenus}
                 onChange={(event) => setCopyMenus(event.target.checked)}
                 disabled={noMenusToCopy}
-                describedBy="repeat-copy-menus-hint"
+                describedBy={noMenusToCopy ? "repeat-copy-menus-hint" : undefined}
               />
-              <p id="repeat-copy-menus-hint" className="mt-1 ml-6 text-xs text-slate-500">
-                {noMenusToCopy
-                  ? "Not available: the week to copy from has no menus."
-                  : "Off by default, because menus often change from week to week."}
-              </p>
+              {/* Only when the option is disabled, to say why */}
+              {noMenusToCopy && (
+                <p id="repeat-copy-menus-hint" className="mt-1 ml-6 text-xs text-slate-500">
+                  Not available: the week to copy from has no menus.
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col items-stretch sm:items-end gap-2">
