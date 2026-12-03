@@ -3,14 +3,23 @@ import { MAX_COPY_WEEKS, formatShortDay } from "../../utils/weeks";
 import { ERROR_MESSAGES } from "./copyWeekErrors";
 
 export const slotLabel = (date, slot) => `${formatShortDay(date)} ${formatTimeRange(slot.startAt, slot.endAt)}`;
-//GET /slots only shows confirmed bookings, as seats taken: cancelled ones are checked by the API at the end
-export const isBooked = (slot) => slot.freeSeats < slot.totalSeats;
+//A slot is booked if it has at least one booking of any status: the API refuses to replace it even when
+//the booking was cancelled, because cancelled bookings are kept as history (MH-08).
+//`bookings` comes from GET /reservations; freeSeats only counts confirmed bookings, so it is a fallback.
+export const isBooked = (slot) =>
+  slot.bookings ? slot.bookings.confirmed + slot.bookings.cancelled > 0 : slot.freeSeats < slot.totalSeats;
+
+//" · booked" or " · cancelled booking", next to a booked slot in the preview
+export const bookingNote = (slot) => {
+  if (!isBooked(slot)) return "";
+  return slot.bookings && slot.bookings.confirmed === 0 ? " · cancelled booking" : " · booked";
+};
 
 function bookedSlotsMessage(bookedSlots) {
   const listed = bookedSlots.slice(0, 3).map(({ date, slot }) => slotLabel(date, slot)).join(", ");
   const more = bookedSlots.length > 3 ? " and others" : "";
   const subject = bookedSlots.length === 1 ? "has bookings, so its week" : "have bookings, so their weeks";
-  return `${listed}${more} already ${subject} cannot be replaced. Fill fewer weeks or another week.`;
+  return `${listed}${more} already ${subject} cannot be replaced (cancelled bookings count too: they are kept as history). Fill fewer weeks or another week.`;
 }
 
 //Problems found before confirming, each next to the part of the form it refers to,
@@ -44,6 +53,8 @@ export function findProblems({
     [!weeksValid, "Enter the number of weeks to fill."],
     [sourceIncluded || sourceEmpty, "Choose a week to copy from that has time slots and is not one of the weeks to fill."],
     [bookedSlots.length > 0, "The weeks to fill contain booked time slots."],
+    //The same choices would get the same answer: the button waits for a change (network and server errors can be retried)
+    [Boolean(apiError?.field), "Change your choices to try again."],
     [previewFailed, "Could not load the weeks: use “Try again” in the preview."],
     [loading, "Loading the weeks..."],
   ];

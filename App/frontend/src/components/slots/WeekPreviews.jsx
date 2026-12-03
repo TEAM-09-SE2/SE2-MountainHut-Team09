@@ -3,7 +3,7 @@ import { Loader2, RefreshCcw, UtensilsCrossed } from "lucide-react";
 import MenuMarkdown from "../menu/MenuMarkdown";
 import FieldError from "./FieldError";
 import { cardClass, plural } from "./copyWeekStyles";
-import { isBooked, slotLabel } from "./copyWeekProblems";
+import { bookingNote, isBooked, slotLabel } from "./copyWeekProblems";
 import { formatTimeRange } from "../../utils/bookingFormat";
 import { formatShortDay, formatWeekRange } from "../../utils/weeks";
 
@@ -131,7 +131,7 @@ export function TargetPreview({ preview, onRetry, error, errorRef }) {
                     {slots.map(({ date, slot }) => (
                       <li key={slot.id} className={isBooked(slot) ? "text-red-700 font-medium" : undefined}>
                         {slotLabel(date, slot)}
-                        {isBooked(slot) ? " · booked" : ""}
+                        {bookingNote(slot)}
                         {slot.menu ? " · has a menu" : ""}
                       </li>
                     ))}

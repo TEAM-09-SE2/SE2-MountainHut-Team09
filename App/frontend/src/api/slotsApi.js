@@ -1,5 +1,6 @@
 import { ApiError } from "./ApiError";
 import { API_ORIGIN } from "./apiOrigin";
+import { fetchStaffReservations } from "../services/reservationApi";
 
 const API_BASE_URL = `${API_ORIGIN}/api/v1`;
 
@@ -26,3 +27,5 @@ export const createSlot = (payload) =>
 //MH-09: copy the slots of a week (with their tables) into one or more following weeks
 export const copyWeek = (payload) =>
   request("/slots/copy-week", { method: "POST", body: JSON.stringify(payload) });
+//MH-09: bookings of every status (cancelled ones too) of the slots that start on a day, staff only (MH-05 endpoint)
+export const getReservationsByDate = (date) => fetchStaffReservations({ date });

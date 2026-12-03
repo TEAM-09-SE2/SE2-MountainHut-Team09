@@ -65,7 +65,10 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
   const targetMondays = weeksValid ? consecutiveMondays(targetWeek, weeks) : [];
 
   const [sourcePreview, reloadSource, retrySource] = useWeeksPreview([sourceWeek], true);
-  const [targetPreview, reloadTarget, retryTarget] = useWeeksPreview(targetMondays, !targetStarted && weeksValid);
+  //The weeks to fill also need their bookings of every status: a cancelled booking blocks the copy too
+  const [targetPreview, reloadTarget, retryTarget] = useWeeksPreview(targetMondays, !targetStarted && weeksValid, {
+    withBookings: true,
+  });
 
   //A day of another week was selected in the page: that week is now the one to fill
   useEffect(() => {

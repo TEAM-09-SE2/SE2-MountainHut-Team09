@@ -86,7 +86,6 @@ export function ReviewStep({
             {plural(lostMenuCount, "menu", "menus")} of the replaced time slots will be deleted with them.
           </li>
         )}
-        <li>If a cancelled booking is found in the weeks to fill, the whole copy stops and nothing is changed.</li>
       </ul>
 
       <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4">

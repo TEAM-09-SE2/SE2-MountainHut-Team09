@@ -174,3 +174,9 @@ export async function copyWeek({ sourceWeekStart, targetWeekStart, weeks = 1, co
   createdSlots.sort((a, b) => new Date(a.startAt) - new Date(b.startAt));
   return { createdSlots, replacedSlots: replaced.length };
 }
+
+// GET /api/v1/reservations?date= (MH-05): the mock has no bookings
+export async function getReservationsByDate() {
+  await delay();
+  return [];
+}
