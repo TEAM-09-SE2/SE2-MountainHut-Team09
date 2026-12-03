@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowRight, X } from "lucide-react";
+import { AlertCircle, ArrowRight } from "lucide-react";
 import Checkbox from "../common/Checkbox";
 import FieldError from "./FieldError";
 import WeeksStepper from "./WeeksStepper";
@@ -30,9 +30,9 @@ import {
 const SOURCE_WEEKS_AROUND_TODAY = 52;
 
 //`date` is the day selected in the page: its week is the first one to fill.
+//Content of the "Copy a week" tab of the slot capacity page.
 //onCopied runs after a successful copy; onSelectDay selects another day in the page; onClose leaves the copy.
-//`embedded`: shown as the content of a page section (the "Copy a week" tab), without its own box and close button.
-export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, embedded = false }) {
+export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose }) {
   const targetWeek = mondayOf(date);
   const thisMonday = mondayOf(todayAtHut());
   //The API fills only weeks that start after today: the first one is next week
@@ -77,13 +77,15 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
     setSourceWeek(defaultSource());
   }, [targetWeek]);
 
-  //Move the focus to the title of each step. A standalone panel also takes the focus when it opens;
-  //inside the "Copy a week" tab the focus stays on the tab, as the WAI-ARIA tabs pattern expects
+  //Move the focus to the title of each step. Not when the panel opens: the focus stays on the
+  //"Copy a week" tab, as the WAI-ARIA tabs pattern expects
   const firstRender = useRef(true);
   useEffect(() => {
-    const skip = embedded && firstRender.current;
-    firstRender.current = false;
-    if (!skip) headingRef.current?.focus();
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    headingRef.current?.focus();
   }, [step]);
 
   useEffect(() => {
@@ -157,20 +159,8 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
   };
 
   return (
-    <div className={embedded ? undefined : "mt-6 bg-slate-50 border border-slate-200 rounded-2xl p-5"}>
-      <div className="flex justify-between items-start gap-4">
-        <StepIndicator current={step} />
-        {!embedded && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close fill this week"
-            className="cursor-pointer text-slate-400 hover:text-slate-700 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        )}
-      </div>
+    <div>
+      <StepIndicator current={step} />
 
       {step === "choose" && (
         <div className="space-y-5">
@@ -331,7 +321,6 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
           result={result}
           targetMondays={targetMondays}
           onClose={onClose}
-          closeLabel={embedded ? "Edit the days of this week" : "Done"}
         />
       )}
     </div>

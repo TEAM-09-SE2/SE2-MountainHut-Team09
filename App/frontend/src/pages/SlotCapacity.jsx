@@ -446,7 +446,6 @@ export default function SlotCapacity() {
                 subtitle="Choose the week to copy, check what changes, then confirm."
               >
                 <RepeatWeekPanel
-                  embedded
                   date={date}
                   // The selected day is in the filled week: its new slots are ready in "Edit a day"
                   onCopied={() => void loadSavedSlots(date)}

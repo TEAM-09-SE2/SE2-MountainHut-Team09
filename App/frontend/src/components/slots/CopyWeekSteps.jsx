@@ -109,7 +109,7 @@ export function ReviewStep({
   );
 }
 
-export function DoneStep({ headingRef, result, targetMondays, onClose, closeLabel }) {
+export function DoneStep({ headingRef, result, targetMondays, onClose }) {
   const replaced =
     result.replacedSlots === 0
       ? "No existing slot was replaced."
@@ -141,7 +141,7 @@ export function DoneStep({ headingRef, result, targetMondays, onClose, closeLabe
       </output>
       <div className="flex justify-end">
         <button type="button" onClick={onClose} className={primaryButton}>
-          {closeLabel}
+          Edit the days of this week
         </button>
       </div>
     </div>
