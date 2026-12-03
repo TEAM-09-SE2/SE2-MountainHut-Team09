@@ -109,7 +109,7 @@ export function ReviewStep({
   );
 }
 
-export function DoneStep({ headingRef, result, targetMondays, onClose }) {
+export function DoneStep({ headingRef, result, targetMondays, onClose, onAgain }) {
   const replaced =
     result.replacedSlots === 0
       ? "No existing slot was replaced."
@@ -139,7 +139,11 @@ export function DoneStep({ headingRef, result, targetMondays, onClose }) {
           The new time slots can still be changed one by one, in “Edit a day”.
         </p>
       </output>
-      <div className="flex justify-end">
+      <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+        {/* Back to the choices, with the week after the ones just filled as the next week to fill */}
+        <button type="button" onClick={onAgain} className={secondaryButton}>
+          Copy another week
+        </button>
         <button type="button" onClick={onClose} className={primaryButton}>
           Edit the days of this week
         </button>

@@ -3,7 +3,7 @@ import { AlertCircle, ArrowRight } from "lucide-react";
 import Checkbox from "../common/Checkbox";
 import FieldError from "./FieldError";
 import WeeksStepper from "./WeeksStepper";
-import WeekNavigator from "./WeekNavigator";
+import WeekNavigator, { DEFAULT_WEEKS_OFFERED } from "./WeekNavigator";
 import { SourcePreview, TargetPreview } from "./WeekPreviews";
 import { DoneStep, ReviewStep, StepIndicator } from "./CopyWeekSteps";
 import { copyWeekErrorMessage } from "./copyWeekErrors";
@@ -37,6 +37,8 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose }
   const thisMonday = mondayOf(todayAtHut());
   //The API fills only weeks that start after today: the first one is next week
   const firstFillableWeek = addDays(thisMonday, 7);
+  //Last week offered by the "Week to fill" navigator of step 1
+  const lastFillableWeek = addDays(firstFillableWeek, 7 * (DEFAULT_WEEKS_OFFERED - 1));
   const targetStarted = targetWeek < firstFillableWeek;
 
   const firstSourceWeek = addDays(thisMonday, -7 * SOURCE_WEEKS_AROUND_TODAY);
@@ -156,6 +158,16 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose }
     } finally {
       setSaving(false);
     }
+  };
+
+  //"Copy another week": the next week to fill is the one after the weeks just filled, so staff can go on
+  //filling forward and don't copy again onto the same weeks. Changing the week to fill resets the choices.
+  const copyAnotherWeek = () => {
+    const nextWeek = addDays(targetMondays.at(-1), 7);
+    setResult(null);
+    //Back to the choices in any case: the page may keep the same week (e.g. unsaved slots the user wants to keep)
+    setStep("choose");
+    if (nextWeek <= lastFillableWeek) onSelectDay(nextWeek);
   };
 
   return (
@@ -321,6 +333,7 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose }
           result={result}
           targetMondays={targetMondays}
           onClose={onClose}
+          onAgain={copyAnotherWeek}
         />
       )}
     </div>

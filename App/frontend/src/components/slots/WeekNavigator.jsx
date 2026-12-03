@@ -5,6 +5,9 @@ import { addDays, consecutiveMondays, formatWeekRange, groupWeeksByMonth, relati
 const arrowButton =
   "cursor-pointer w-11 h-11 flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:border-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
 
+//Weeks offered by default: about one year from the first one
+export const DEFAULT_WEEKS_OFFERED = 52;
+
 const defaultLabelClass = "block text-xs font-semibold text-slate-500 uppercase mb-1";
 
 //‹ 14 – 20 Dec 2026 (in 2 weeks) ›  The arrows move one week; the menu in the middle jumps further.
@@ -17,7 +20,7 @@ export default function WeekNavigator({
   firstMonday,
   thisMonday,
   onChange,
-  count = 52,
+  count = DEFAULT_WEEKS_OFFERED,
   error = null,
   errorId,
   labelClassName = defaultLabelClass,
