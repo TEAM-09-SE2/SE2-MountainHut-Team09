@@ -64,8 +64,8 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
   const weeksValid = Number.isInteger(weeks) && weeks >= 1 && weeks <= MAX_COPY_WEEKS;
   const targetMondays = weeksValid ? consecutiveMondays(targetWeek, weeks) : [];
 
-  const [sourcePreview, reloadSource] = useWeeksPreview([sourceWeek], true);
-  const [targetPreview, reloadTarget] = useWeeksPreview(targetMondays, !targetStarted && weeksValid);
+  const [sourcePreview, reloadSource, retrySource] = useWeeksPreview([sourceWeek], true);
+  const [targetPreview, reloadTarget, retryTarget] = useWeeksPreview(targetMondays, !targetStarted && weeksValid);
 
   //A day of another week was selected in the page: that week is now the one to fill
   useEffect(() => {
@@ -140,6 +140,9 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
       setApiError(null);
       setStep("done");
       onCopied?.(response);
+      //The filled weeks have changed on the server: the cached previews are out of date
+      void reloadSource();
+      void reloadTarget();
     } catch (error) {
       //Nothing was changed: go back to the choices, keep them and explain what to fix
       setStep("choose");
@@ -256,12 +259,12 @@ export default function RepeatWeekPanel({ date, onCopied, onSelectDay, onClose, 
                   slotCount={slotCount}
                   menuCount={menuCount}
                   copyMenus={copyMenus}
-                  onRetry={() => void reloadSource()}
+                  onRetry={() => void retrySource()}
                 />
                 <ArrowRight className="hidden md:block w-5 h-5 text-slate-400 mt-8" aria-hidden="true" />
                 <TargetPreview
                   preview={targetPreview}
-                  onRetry={() => void reloadTarget()}
+                  onRetry={() => void retryTarget()}
                   error={targetError}
                   errorRef={apiError?.field === "target" ? errorRef : undefined}
                 />
