@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { MAX_PASSAGE_POINTS, MAX_PASSAGE_POINT_LENGTH } from "../../utils/hikeFormat";
 
-//Optional intermediate passage points, in the order of the route
+//Optional intermediate passage points, in the order of the route.
+//`onChange(points, removedIndex)` gets the index of a removed point, `onBlur(index)` the point left.
 export default function PassagePointsEditor({ points, errors = [], listError, onChange, onBlur, disabled }) {
   const listRef = useRef(null);
   //Index of the input to focus after an add or a remove
@@ -18,7 +19,7 @@ export default function PassagePointsEditor({ points, errors = [], listError, on
 
   const update = (index, value) => onChange(points.map((p, i) => (i === index ? value : p)));
   const remove = (index) => {
-    onChange(points.filter((_, i) => i !== index));
+    onChange(points.filter((_, i) => i !== index), index);
     setFocusIndex(Math.min(index, points.length - 2));
   };
   const add = () => {
@@ -55,7 +56,7 @@ export default function PassagePointsEditor({ points, errors = [], listError, on
                     type="text"
                     value={point}
                     onChange={(e) => update(index, e.target.value)}
-                    onBlur={onBlur}
+                    onBlur={() => onBlur(index)}
                     disabled={disabled}
                     placeholder="e.g. Viso Mozzo"
                     aria-invalid={Boolean(error)}

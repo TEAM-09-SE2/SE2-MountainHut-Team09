@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, CheckCircle2, Loader2, Mountain } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, Loader2, Mountain } from "lucide-react";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import InputField from "../components/common/InputField";
@@ -67,6 +67,17 @@ function TextArea({ id, label, value, onChange, onBlur, error, disabled, helperT
 }
 
 
+//Registering helps the staff but is not a safety service: said next to "Register" and on the confirmation
+function SafetyNote({ className = "" }) {
+  return (
+    <p className={`flex items-start gap-2 text-xs text-slate-500 ${className}`}>
+      <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+      Registering your hike helps the hut staff understand your itinerary. It does not guarantee your
+      safety and does not replace official rescue procedures.
+    </p>
+  );
+}
+
 //The confirmation shows the hike as the API saved it
 function HikeRegistered({ hike, onRegisterAnother }) {
   const titleRef = useRef(null);
@@ -118,6 +129,7 @@ function HikeRegistered({ hike, onRegisterAnother }) {
             Register another hike
           </button>
         </div>
+        <SafetyNote className="mt-5" />
       </section>
     </div>
   );
@@ -132,6 +144,8 @@ export default function RegisterHike() {
   //Errors are shown for a field once the hiker left it, and for all of them after "Register"
   const [touched, setTouched] = useState({});
   const [submitAttempted, setSubmitAttempted] = useState(false);
+  //One flag per passage point: a point added later starts without an error, even after "Register"
+  const [touchedPoints, setTouchedPoints] = useState([]);
   //Errors returned by the API, cleared as soon as the field changes
   const [serverErrors, setServerErrors] = useState({});
   const [formError, setFormError] = useState("");
@@ -186,7 +200,9 @@ export default function RegisterHike() {
   const clientErrors = validateHikeForm(values);
   const shown = (field) => submitAttempted || touched[field];
   const errorFor = (field) => serverErrors[field] || (shown(field) ? clientErrors[field] : undefined);
-  const pointErrors = shown("passagePoints") ? clientErrors.passagePoints ?? [] : [];
+  const pointErrors = (clientErrors.passagePoints ?? []).map((error, index) =>
+    touchedPoints[index] ? error : null,
+  );
 
   const change = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }));
@@ -202,8 +218,20 @@ export default function RegisterHike() {
   };
   const touch = (field) => () => setTouched((current) => ({ ...current, [field]: true }));
 
+  const changePoints = (points, removedIndex) => {
+    change("passagePoints", points);
+    setTouchedPoints((current) =>
+      removedIndex === undefined
+        ? points.map((_, index) => current[index] ?? false)
+        : current.filter((_, index) => index !== removedIndex),
+    );
+  };
+  const touchPoint = (index) =>
+    setTouchedPoints((current) => current.map((flag, i) => (i === index ? true : flag)));
+
   const fillFromPredefined = (hike) => {
     setValues((current) => applyPredefinedHike(current, hike));
+    setTouchedPoints([]);
     setServerErrors({});
     setFormError("");
     setPending(null);
@@ -230,6 +258,7 @@ export default function RegisterHike() {
     if (submittingRef.current) return;
 
     setSubmitAttempted(true);
+    setTouchedPoints(values.passagePoints.map(() => true));
     setFormError("");
     setServerErrors({});
     const errors = validateHikeForm(values);
@@ -263,6 +292,7 @@ export default function RegisterHike() {
   const registerAnother = () => {
     setValues(EMPTY_HIKE_FORM);
     setTouched({});
+    setTouchedPoints([]);
     setSubmitAttempted(false);
     setServerErrors({});
     setFormError("");
@@ -354,9 +384,9 @@ export default function RegisterHike() {
                 <PassagePointsEditor
                   points={values.passagePoints}
                   errors={pointErrors}
-                  listError={serverErrors.passagePointsList || (shown("passagePoints") ? clientErrors.passagePointsList : "")}
-                  onChange={(points) => change("passagePoints", points)}
-                  onBlur={touch("passagePoints")}
+                  listError={serverErrors.passagePointsList || (submitAttempted ? clientErrors.passagePointsList : "")}
+                  onChange={changePoints}
+                  onBlur={touchPoint}
                   disabled={submitting}
                 />
 
@@ -416,6 +446,7 @@ export default function RegisterHike() {
                     {submitting ? "Registering…" : "Register hike"}
                   </button>
                 </div>
+                <SafetyNote className="mt-4 sm:justify-end sm:text-right" />
               </form>
 
               <div className="space-y-6">
