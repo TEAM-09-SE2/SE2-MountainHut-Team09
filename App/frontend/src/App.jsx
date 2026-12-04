@@ -15,9 +15,12 @@ import CheckAvailability from "./pages/CheckAvailability";
 import MealDetails from "./pages/MealDetails";
 import MyBookings from "./pages/MyBookings";
 import ChangeBooking from "./pages/ChangeBooking";
+import MyHikes from "./pages/MyHikes";
+import RegisterHike from "./pages/RegisterHike";
 import StaffEmployees from "./pages/StaffEmployees";
 import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
+import StaffMenus from "./pages/StaffMenus";
 
 export default function App() {
   return (
@@ -65,6 +68,22 @@ export default function App() {
               }
             />
             <Route
+              path="/my-hikes"
+              element={
+                <ProtectedRoute allowedRoles={["hiker"]}>
+                  <MyHikes />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-hikes/new"
+              element={
+                <ProtectedRoute allowedRoles={["hiker"]}>
+                  <RegisterHike />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/staff/slots"
               element={
                 <ProtectedRoute allowedRoles={["employee", "warden"]}>
@@ -85,6 +104,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["employee", "warden"]}>
                   <StaffBookings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/menus"
+              element={
+                <ProtectedRoute allowedRoles={["employee", "warden"]}>
+                  <StaffMenus />
                 </ProtectedRoute>
               }
             />

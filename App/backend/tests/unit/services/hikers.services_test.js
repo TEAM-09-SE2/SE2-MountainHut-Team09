@@ -8,8 +8,8 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("hikers service unit tests (MH-07)", () => {
-  it("delegates searchHikers to hikersRepository and returns matching hikers", async () => {
+void describe("hikers service unit tests (MH-07)", () => {
+  void it("delegates searchHikers to hikersRepository and returns matching hikers", async () => {
     const matches = [
       { id: 4, firstName: "Anna", lastName: "Neri", email: "anna@example.com", isTemporary: false },
       { id: 9, firstName: "Luca", lastName: "Neri", email: null, isTemporary: true },
@@ -22,7 +22,7 @@ describe("hikers service unit tests (MH-07)", () => {
     assert.deepEqual(repoMock.mock.calls[0].arguments, ["Neri"]);
   });
 
-  it("propagates repository errors", async () => {
+  void it("propagates repository errors", async () => {
     mock.method(hikersRepository, "searchHikers", async () => {
       throw new Error("database unavailable");
     });

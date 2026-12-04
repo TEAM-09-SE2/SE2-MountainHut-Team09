@@ -85,8 +85,8 @@ async function request(path, { method = "GET", body, cookie = loginCookie() } = 
   });
 }
 
-describe("MH-06 reservation endpoints", () => {
-  it("returns the current hiker's reservations and passes the hiker id to the service", async () => {
+void describe("MH-06 reservation endpoints", () => {
+  void it("returns the current hiker's reservations and passes the hiker id to the service", async () => {
     const getReservationsMock = mock.method(
       reservationService,
       "getMyReservations",
@@ -100,7 +100,7 @@ describe("MH-06 reservation endpoints", () => {
     assert.deepEqual(getReservationsMock.mock.calls[0].arguments, [12]);
   });
 
-  it("requires an authenticated hiker for both reservation endpoints", async () => {
+  void it("requires an authenticated hiker for both reservation endpoints", async () => {
     const getReservationsMock = mock.method(
       reservationService,
       "getMyReservations",
@@ -129,7 +129,7 @@ describe("MH-06 reservation endpoints", () => {
     assert.equal(changeBookingMock.mock.callCount(), 0);
   });
 
-  it("changes a booking and returns the service result", async () => {
+  void it("changes a booking and returns the service result", async () => {
     const changeBookingMock = mock.method(
       reservationService,
       "changeBooking",
@@ -162,7 +162,7 @@ describe("MH-06 reservation endpoints", () => {
     ]);
   });
 
-  it("maps booking ownership, timing, and availability errors to API responses", async () => {
+  void it("maps booking ownership, timing, and availability errors to API responses", async () => {
     const changeBookingMock = mock.method(
       reservationService,
       "changeBooking",
@@ -189,7 +189,7 @@ describe("MH-06 reservation endpoints", () => {
     }
   });
 
-  it("rejects invalid reservation ids and incomplete or malformed changes", async () => {
+  void it("rejects invalid reservation ids and incomplete or malformed changes", async () => {
     const changeBookingMock = mock.method(
       reservationService,
       "changeBooking",

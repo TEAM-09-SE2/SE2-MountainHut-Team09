@@ -109,9 +109,9 @@ beforeEach(async () => {
   await clearCtrlSlots();
 });
 
-describe("slots controller and service integration", () => {
-  describe("POST /api/v1/slots", () => {
-    it("returns 201 with created slot for authenticated staff user", async () => {
+void describe("slots controller and service integration", () => {
+  void describe("POST /api/v1/slots", () => {
+    void it("returns 201 with created slot for authenticated staff user", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -129,7 +129,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.totalSeats, 4);
     });
 
-    it("returns 401 NOT_AUTHENTICATED when request has no token cookie", async () => {
+    void it("returns 401 NOT_AUTHENTICATED when request has no token cookie", async () => {
       const response = await fetch(baseUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -145,7 +145,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.error, "NOT_AUTHENTICATED");
     });
 
-    it("returns 403 FORBIDDEN_ROLE when user has hiker role", async () => {
+    void it("returns 403 FORBIDDEN_ROLE when user has hiker role", async () => {
       const hikerCookie = createAuthCookie("hiker");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -162,7 +162,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.error, "FORBIDDEN_ROLE");
     });
 
-    it("returns 400 INVALID_INPUT if input validation fails", async () => {
+    void it("returns 400 INVALID_INPUT if input validation fails", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -180,8 +180,8 @@ describe("slots controller and service integration", () => {
     });
   });
 
-  describe("GET /api/v1/slots/:id", () => {
-    it("returns 404 SLOT_NOT_FOUND when requesting non-existent slot", async () => {
+  void describe("GET /api/v1/slots/:id", () => {
+    void it("returns 404 SLOT_NOT_FOUND when requesting non-existent slot", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(`${baseUrl}/999999`, {
         headers: { cookie: employeeCookie },

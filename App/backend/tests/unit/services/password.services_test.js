@@ -29,9 +29,9 @@ async function assertServiceError(promise, ErrorType, statusCode, code, message)
   });
 }
 
-describe("changePassword_unit", () => {
+void describe("changePassword_unit", () => {
   // Verifies a correct current password leads to a new hash with a new salt, guarded by the previous hash.
-  it("stores a new hash and salt when the current password is correct", async () => {
+  void it("stores a new hash and salt when the current password is correct", async () => {
     const { credentials, findCredentialsByIdMock } = mockStoredCredentials();
     const updatePasswordMock = mock.method(authRepository, "updatePassword", async () => true);
 
@@ -50,7 +50,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies a new password of exactly 8 characters is accepted.
-  it("accepts a new password of exactly 8 characters", async () => {
+  void it("accepts a new password of exactly 8 characters", async () => {
     mockStoredCredentials();
     const updatePasswordMock = mock.method(authRepository, "updatePassword", async () => true);
 
@@ -60,7 +60,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies missing, non-string, short or unchanged passwords give 400 INVALID_INPUT without touching the repository.
-  it("rejects invalid current or new passwords", async () => {
+  void it("rejects invalid current or new passwords", async () => {
     const findCredentialsByIdMock = mock.method(authRepository, "findCredentialsById");
     const updatePasswordMock = mock.method(authRepository, "updatePassword");
     const invalidBodies = [
@@ -88,7 +88,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies an account that no longer has credentials gives 401 NOT_AUTHENTICATED.
-  it("rejects a user whose credentials cannot be found", async () => {
+  void it("rejects a user whose credentials cannot be found", async () => {
     mock.method(authRepository, "findCredentialsById", async () => null);
     const updatePasswordMock = mock.method(authRepository, "updatePassword");
 
@@ -98,7 +98,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies a wrong current password gives 401 INVALID_CREDENTIALS and nothing is saved.
-  it("rejects a wrong current password", async () => {
+  void it("rejects a wrong current password", async () => {
     mockStoredCredentials();
     const updatePasswordMock = mock.method(authRepository, "updatePassword");
 
@@ -111,7 +111,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies a password already changed by a concurrent request gives 401 INVALID_CREDENTIALS.
-  it("rejects the change when the stored hash changed in the meantime", async () => {
+  void it("rejects the change when the stored hash changed in the meantime", async () => {
     mockStoredCredentials();
     mock.method(authRepository, "updatePassword", async () => false);
 
@@ -122,7 +122,7 @@ describe("changePassword_unit", () => {
   });
 
   // Verifies repository errors are passed on unchanged.
-  it("propagates repository errors", async () => {
+  void it("propagates repository errors", async () => {
     const failure = new Error("database unavailable");
     mock.method(authRepository, "findCredentialsById", async () => { throw failure; });
 
@@ -136,9 +136,9 @@ describe("changePassword_unit", () => {
   });
 });
 
-describe("loginUser_unit (temporary password)", () => {
+void describe("loginUser_unit (temporary password)", () => {
   // Verifies the login result tells the frontend whether the password must be changed.
-  it("returns mustChangePassword from the stored account", async () => {
+  void it("returns mustChangePassword from the stored account", async () => {
     const { hash, salt } = hashPassword(currentPassword);
 
     for (const mustChangePassword of [true, false]) {
@@ -154,9 +154,9 @@ describe("loginUser_unit (temporary password)", () => {
   });
 });
 
-describe("getCurrentUser_unit (temporary password)", () => {
+void describe("getCurrentUser_unit (temporary password)", () => {
   // Verifies GET /auth/me data includes the temporary password flag.
-  it("returns mustChangePassword from the stored account", async () => {
+  void it("returns mustChangePassword from the stored account", async () => {
     mock.method(authRepository, "findUserById", async () => ({
       id: 7, email: "employee@example.com", firstName: "Ada", lastName: "Lovelace", phone: null,
       emergencyContactName: null, emergencyContactPhone: null, notes: null, role: "employee", mustChangePassword: true,

@@ -132,8 +132,8 @@ async function sendRequest(path = "", { method = "GET", body, cookie } = {}) {
   });
 }
 
-describe("slots end-to-end", () => {
-  it("completes full creation, retrieval, and copying cycle", async () => {
+void describe("slots end-to-end", () => {
+  void it("completes full creation, retrieval, and copying cycle", async () => {
     const employeeCookie = createAuthCookie("employee");
 
     const startAt = `${E2E_DATE_CYCLE}T12:00:00+01:00`;
@@ -181,7 +181,7 @@ describe("slots end-to-end", () => {
     assert.ok(copiedSlot.id);
   });
 
-  it("handles validation, overlap and missing slot errors", async () => {
+  void it("handles validation, overlap and missing slot errors", async () => {
     const employeeCookie = createAuthCookie("employee");
 
     const invalidDatesRes = await sendRequest("", {
@@ -213,7 +213,7 @@ describe("slots end-to-end", () => {
     assert.equal(overlapRes.status, 409);
   });
 
-  it("rejects unauthenticated and non-staff requests", async () => {
+  void it("rejects unauthenticated and non-staff requests", async () => {
     const hikerCookie = createAuthCookie("hiker");
 
     const noAuthRes = await sendRequest("", {

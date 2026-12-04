@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { AlertCircle, Loader2, XCircle } from "lucide-react";
+import useModalDialog from "../../hooks/useModalDialog";
 import {
   bookingReference,
   formatLongDate,
@@ -68,30 +69,10 @@ export default function CancelBookingDialog({
 
   useEffect(() => {
     mountedRef.current = true;
-    const opener = document.activeElement;
-    const appRoot = document.getElementById("root");
-    const { overflow, paddingRight } = document.body.style;
-    const scrollbarWidth =
-      window.innerWidth - document.documentElement.clientWidth;
-
-    //The page behind can't be scrolled, clicked or reached with Tab or a screen reader
-    document.body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-    }
-    appRoot?.setAttribute("inert", "");
-    keepRef.current?.focus();
-
     return () => {
       mountedRef.current = false;
-      appRoot?.removeAttribute("inert");
-      document.body.style.overflow = overflow;
-      document.body.style.paddingRight = paddingRight;
-      //Back to the "Cancel" button, or to the page title when the button is gone
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-      else returnFocusRef?.current?.focus();
     };
-  }, [returnFocusRef]);
+  }, []);
 
   //After an error the focus goes back to the first button ("Keep booking" or "Close")
   useEffect(() => {
@@ -120,38 +101,19 @@ export default function CancelBookingDialog({
     if (!busy) onClose();
   };
 
-  const handleKeyDown = (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-      return;
-    }
-    if (event.key !== "Tab") return;
-
-    //Tab and Shift+Tab go round the dialog's own buttons and links
-    const focusable = [
-      ...panelRef.current.querySelectorAll("a[href], button:not([disabled])"),
-    ];
-    if (focusable.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const inside = panelRef.current.contains(document.activeElement);
-    if (event.shiftKey && (!inside || document.activeElement === first)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  //Focus back to the "Cancel" button, or to the page title when the button is gone
+  const handleKeyDown = useModalDialog({
+    panelRef,
+    initialFocusRef: keepRef,
+    returnFocusRef,
+    onEscape: close,
+  });
 
   const final = Boolean(error?.final);
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) close();

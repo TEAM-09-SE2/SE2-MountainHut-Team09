@@ -157,8 +157,8 @@ async function sendRequest(path, { method = "GET", body, cookie } = {}) {
   });
 }
 
-describe("reservation end-to-end", () => {
-  it("lists only the hiker's active and upcoming bookings with requirements and changeability", async (t) => {
+void describe("reservation end-to-end", () => {
+  void it("lists only the hiker's active and upcoming bookings with requirements and changeability", async (t) => {
     const fixture = { userIds: [], slotIds: [] };
     t.after(() => cleanup(fixture));
     const owner = await createUser(fixture);
@@ -243,7 +243,7 @@ describe("reservation end-to-end", () => {
     assert.equal(listed.some((reservation) => reservation.slot.id === otherBooking.id), false);
   });
 
-  it("changes a booking, replaces its requirements and sends the update email", async (t) => {
+  void it("changes a booking, replaces its requirements and sends the update email", async (t) => {
     const fixture = { userIds: [], slotIds: [] };
     t.after(() => cleanup(fixture));
     const owner = await createUser(fixture);
@@ -322,7 +322,7 @@ describe("reservation end-to-end", () => {
     assert.match(messages[0].text, /updated/i);
   });
 
-  it("protects booking ownership and refuses cancelled, late, duplicate, or over-capacity changes", async (t) => {
+  void it("protects booking ownership and refuses cancelled, late, duplicate, or over-capacity changes", async (t) => {
     const fixture = { userIds: [], slotIds: [] };
     t.after(() => cleanup(fixture));
     const owner = await createUser(fixture);

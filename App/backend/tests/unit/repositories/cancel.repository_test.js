@@ -7,9 +7,9 @@ function mockClient(rows) {
   return { query: mock.fn(async () => ({ rows })) };
 }
 
-describe("getBookingForCancel_unit (MH-08)", () => {
+void describe("getBookingForCancel_unit (MH-08)", () => {
   // Verifies the booking is read on the transaction's client and its row is locked.
-  it("locks the booking row on the given client", async () => {
+  void it("locks the booking row on the given client", async () => {
     const client = mockClient([]);
 
     await reservationRepository.getBookingForCancel(client, 31, 12);
@@ -19,7 +19,7 @@ describe("getBookingForCancel_unit (MH-08)", () => {
   });
 
   // Verifies the booking id and the hiker id are passed as parameters.
-  it("passes the booking id and the hiker id as parameters", async () => {
+  void it("passes the booking id and the hiker id as parameters", async () => {
     const client = mockClient([]);
 
     await reservationRepository.getBookingForCancel(client, 31, 12);
@@ -28,7 +28,7 @@ describe("getBookingForCancel_unit (MH-08)", () => {
   });
 
   // Verifies the lookup always filters by the hiker, so a booking of another hiker is never found.
-  it("always looks the booking up among the hiker's own bookings", async () => {
+  void it("always looks the booking up among the hiker's own bookings", async () => {
     const client = mockClient([]);
 
     await reservationRepository.getBookingForCancel(client, 31, 12);
@@ -39,7 +39,7 @@ describe("getBookingForCancel_unit (MH-08)", () => {
   });
 
   // Verifies the locked booking is returned with its status and the start and end of its slot.
-  it("returns the booking with the start and end of its slot", async () => {
+  void it("returns the booking with the start and end of its slot", async () => {
     const row = {
       id: 31,
       hiker_id: 12,
@@ -57,14 +57,14 @@ describe("getBookingForCancel_unit (MH-08)", () => {
   });
 
   // Verifies nothing is returned when the booking does not exist or belongs to another hiker.
-  it("returns undefined when no booking is found", async () => {
+  void it("returns undefined when no booking is found", async () => {
     assert.equal(await reservationRepository.getBookingForCancel(mockClient([]), 31, 13), undefined);
   });
 });
 
-describe("cancelReservation_unit (MH-08)", () => {
+void describe("cancelReservation_unit (MH-08)", () => {
   // Verifies the booking is marked as cancelled with the time and the canceller, and no row is deleted.
-  it("marks the booking as cancelled without deleting anything", async () => {
+  void it("marks the booking as cancelled without deleting anything", async () => {
     const client = mockClient([{ cancelled_at: new Date(), id: 12, first_name: "Ada", last_name: "Lovelace", role: "hiker" }]);
 
     await reservationRepository.cancelReservation(client, 31, 12);
@@ -79,7 +79,7 @@ describe("cancelReservation_unit (MH-08)", () => {
   });
 
   // Verifies the cancellation time and the canceller's id, name and role are returned.
-  it("returns the cancellation time and who cancelled", async () => {
+  void it("returns the cancellation time and who cancelled", async () => {
     const row = { cancelled_at: new Date("2099-12-10T09:30:00.000Z"), id: 3, first_name: "Giulia", last_name: "Bianchi", role: "employee" };
 
     const result = await reservationRepository.cancelReservation(mockClient([row]), 31, 3);

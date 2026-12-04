@@ -1,0 +1,192 @@
+import { HUT_TIME_ZONE, formatLongDate, formatTime } from "./bookingFormat";
+
+//Same limits as the API
+export const MAX_DESTINATION_LENGTH = 200;
+export const MAX_ROUTE_LENGTH = 1000;
+export const MAX_PASSAGE_POINTS = 20;
+export const MAX_PASSAGE_POINT_LENGTH = 100;
+
+export const EMPTY_HIKE_FORM = {
+  destination: "",
+  route: "",
+  passagePoints: [],
+  departureAt: "",
+  expectedReturnAt: "",
+};
+
+//The API counts characters, not UTF-16 units, after trimming
+export const charCount = (value) => [...String(value ?? "").trim()].length;
+
+const DATE_TIME_INPUT_REGEX = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
+
+const hutPartsFormatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: HUT_TIME_ZONE,
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
+//Minutes between hut time and UTC at the given instant (+60 in winter, +120 in summer)
+const hutOffsetMinutes = (date) => {
+  const parts = Object.fromEntries(
+    hutPartsFormatter.formatToParts(date).map(({ type, value }) => [type, Number(value)]),
+  );
+  const asUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+  const instant = Math.floor(date.getTime() / 1000) * 1000;
+  return Math.round((asUtc - instant) / 60000);
+};
+
+const formatOffset = (minutes) => {
+  const sign = minutes < 0 ? "-" : "+";
+  const abs = Math.abs(minutes);
+  const hours = String(Math.floor(abs / 60)).padStart(2, "0");
+  const mins = String(abs % 60).padStart(2, "0");
+  return `${sign}${hours}:${mins}`;
+};
+
+/**
+ * The value of a datetime-local input ("2026-11-01T07:00") read as hut time (Europe/Rome),
+ * as ISO 8601 with its offset ("2026-11-01T07:00:00+01:00"). Null if the value is not valid.
+ */
+export const hutDateTimeToIso = (value) => {
+  const match = DATE_TIME_INPUT_REGEX.exec(String(value ?? ""));
+  if (!match) return null;
+
+  const [, year, month, day, hour, minute, second = "00"] = match;
+  const wallUtc = Date.UTC(+year, +month - 1, +day, +hour, +minute, +second);
+  const check = new Date(wallUtc);
+  if (
+    check.getUTCFullYear() !== +year ||
+    check.getUTCMonth() !== +month - 1 ||
+    check.getUTCDate() !== +day ||
+    +hour > 23 ||
+    +minute > 59 ||
+    +second > 59
+  ) {
+    return null;
+  }
+
+  //The offset depends on the instant itself: a second pass gets it right around DST changes
+  let offset = hutOffsetMinutes(new Date(wallUtc));
+  offset = hutOffsetMinutes(new Date(wallUtc - offset * 60000));
+
+  return `${year}-${month}-${day}T${hour}:${minute}:${second}${formatOffset(offset)}`;
+};
+
+//An API date (UTC) as the value of a datetime-local input, in hut time
+export const isoToHutDateTimeInput = (isoString) => {
+  const parts = Object.fromEntries(
+    hutPartsFormatter.formatToParts(new Date(isoString)).map(({ type, value }) => [type, value]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;
+};
+
+//"Sunday 1 November 2026, 07:00", in hut time
+export const formatHikeDateTime = (isoString) =>
+  `${formatLongDate(isoString)}, ${formatTime(isoString)}`;
+
+const validateText = (value, label, maxLength) => {
+  const count = charCount(value);
+  if (count === 0) return `${label} is required.`;
+  if (count > maxLength) return `${label} can have at most ${maxLength} characters.`;
+  if (String(value).includes("\u0000")) return `${label} contains characters that are not allowed.`;
+  return null;
+};
+
+/**
+ * Same rules as POST /api/v1/hikes. Returns the errors by field (only the fields with an error);
+ * `passagePoints` is a list with one message (or null) per point.
+ * @param {typeof EMPTY_HIKE_FORM} values
+ * @param {Date} [now]
+ */
+export const validateHikeForm = (values, now = new Date()) => {
+  const errors = {};
+
+  const destination = validateText(values.destination, "Destination", MAX_DESTINATION_LENGTH);
+  if (destination) errors.destination = destination;
+
+  const route = validateText(values.route, "Route description", MAX_ROUTE_LENGTH);
+  if (route) errors.route = route;
+
+  const pointErrors = values.passagePoints.map((point) => {
+    if (charCount(point) === 0) return "Enter the passage point or remove it.";
+    return validateText(point, "A passage point", MAX_PASSAGE_POINT_LENGTH);
+  });
+  if (pointErrors.some(Boolean)) errors.passagePoints = pointErrors;
+  if (values.passagePoints.length > MAX_PASSAGE_POINTS) {
+    errors.passagePointsList = `You can add at most ${MAX_PASSAGE_POINTS} passage points.`;
+  }
+
+  let departure = null;
+  if (!values.departureAt) {
+    errors.departureAt = "Enter the planned departure date and time.";
+  } else {
+    const iso = hutDateTimeToIso(values.departureAt);
+    if (!iso) {
+      errors.departureAt = "Enter a valid departure date and time.";
+    } else {
+      departure = new Date(iso);
+      //A hike must be registered before it starts
+      if (departure.getTime() <= now.getTime()) {
+        errors.departureAt = "The departure must be in the future.";
+      }
+    }
+  }
+
+  if (!values.expectedReturnAt) {
+    errors.expectedReturnAt = "Enter the expected return date and time.";
+  } else {
+    const iso = hutDateTimeToIso(values.expectedReturnAt);
+    if (!iso) {
+      errors.expectedReturnAt = "Enter a valid return date and time.";
+    } else {
+      const expectedReturn = new Date(iso);
+      if (departure && expectedReturn.getTime() <= departure.getTime()) {
+        errors.expectedReturnAt = "The expected return must be after the departure.";
+      } else if (expectedReturn.getTime() <= now.getTime()) {
+        errors.expectedReturnAt = "The expected return must be in the future.";
+      }
+    }
+  }
+
+  return errors;
+};
+
+//The body of POST /api/v1/hikes: trimmed text, times with the hut offset
+export const toHikePayload = (values) => ({
+  destination: values.destination.trim(),
+  route: values.route.trim(),
+  passagePoints: values.passagePoints.map((point) => point.trim()),
+  departureAt: hutDateTimeToIso(values.departureAt),
+  expectedReturnAt: hutDateTimeToIso(values.expectedReturnAt),
+});
+
+//A predefined hike copied into the form: the times stay as the hiker entered them
+export const applyPredefinedHike = (values, predefined) => ({
+  ...values,
+  destination: predefined.destination,
+  route: predefined.route,
+  passagePoints: [...(predefined.passagePoints ?? [])].slice(0, MAX_PASSAGE_POINTS),
+});
+
+//True when the form holds something the hiker would lose
+export const isHikeFormDirty = (values) =>
+  Boolean(
+    values.destination.trim() ||
+      values.route.trim() ||
+      values.passagePoints.length > 0 ||
+      values.departureAt ||
+      values.expectedReturnAt,
+  );
+
+//Where a hike is with respect to now, for the "My hikes" list
+export const hikeStatus = (hike, now = new Date()) => {
+  const time = now.getTime();
+  if (new Date(hike.departureAt).getTime() > time) return "upcoming";
+  if (new Date(hike.expectedReturnAt).getTime() > time) return "in-progress";
+  return "past";
+};

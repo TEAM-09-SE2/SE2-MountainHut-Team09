@@ -9,8 +9,8 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("hikers and staffReservations repositories unit tests (MH-07)", () => {
-  it("hikersRepository.searchHikers escapes LIKE wildcards and maps rows to camelCase", async () => {
+void describe("hikers and staffReservations repositories unit tests (MH-07)", () => {
+  void it("hikersRepository.searchHikers escapes LIKE wildcards and maps rows to camelCase", async () => {
     const queryMock = mock.method(pool, "query", async () => ({
       rows: [
         {
@@ -41,7 +41,7 @@ describe("hikers and staffReservations repositories unit tests (MH-07)", () => {
     ]);
   });
 
-  it("staffReservationsRepository.findHikerById and findStaffMemberById return row or null", async () => {
+  void it("staffReservationsRepository.findHikerById and findStaffMemberById return row or null", async () => {
     const client = {
       async query(sql, [id]) {
         if (id === 1) {
@@ -64,7 +64,7 @@ describe("hikers and staffReservations repositories unit tests (MH-07)", () => {
     assert.equal(await staffReservationsRepository.findStaffMemberById(client, 99), null);
   });
 
-  it("staffReservationsRepository.insertHiker sets must_change_password inversely to isTemporary", async () => {
+  void it("staffReservationsRepository.insertHiker sets must_change_password inversely to isTemporary", async () => {
     const capturedParams = [];
     const client = {
       async query(_sql, params) {
@@ -112,7 +112,7 @@ describe("hikers and staffReservations repositories unit tests (MH-07)", () => {
     assert.equal(capturedParams[1][10], true);
   });
 
-  it("staffReservationsRepository.insertStaffReservation returns the new reservation id", async () => {
+  void it("staffReservationsRepository.insertStaffReservation returns the new reservation id", async () => {
     const client = {
       async query(_sql, params) {
         assert.deepEqual(params, [4, 7, 3, 2]);

@@ -65,9 +65,9 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("staffReservations service unit tests (MH-07)", () => {
-  describe("hiker payload validation (before opening a DB connection)", () => {
-    it("rejects non-object temporaryHiker or newHiker payloads with 400 INVALID_INPUT", async () => {
+void describe("staffReservations service unit tests (MH-07)", () => {
+  void describe("hiker payload validation (before opening a DB connection)", () => {
+    void it("rejects non-object temporaryHiker or newHiker payloads with 400 INVALID_INPUT", async () => {
       const connectMock = mock.method(pool, "connect", async () => createFakeClient());
 
       for (const badPayload of [null, [], "Luca", 42]) {
@@ -97,7 +97,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(connectMock.mock.callCount(), 0);
     });
 
-    it("rejects unsupported fields in temporaryHiker or newHiker", async () => {
+    void it("rejects unsupported fields in temporaryHiker or newHiker", async () => {
       const connectMock = mock.method(pool, "connect", async () => createFakeClient());
 
       await assert.rejects(
@@ -130,7 +130,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(connectMock.mock.callCount(), 0);
     });
 
-    it("validates required firstName and lastName length (1..100 chars)", async () => {
+    void it("validates required firstName and lastName length (1..100 chars)", async () => {
       const connectMock = mock.method(pool, "connect", async () => createFakeClient());
       const longName = "A".repeat(101);
 
@@ -159,7 +159,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(connectMock.mock.callCount(), 0);
     });
 
-    it("validates phone numbers (digits only, max 10 characters)", async () => {
+    void it("validates phone numbers (digits only, max 10 characters)", async () => {
       const connectMock = mock.method(pool, "connect", async () => createFakeClient());
 
       for (const phone of [3331234567, "+393331234", "333-1234", "12345678901"]) {
@@ -178,7 +178,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(connectMock.mock.callCount(), 0);
     });
 
-    it("validates full hiker email, emergency contact pairing/lengths, and notes length", async () => {
+    void it("validates full hiker email, emergency contact pairing/lengths, and notes length", async () => {
       const connectMock = mock.method(pool, "connect", async () => createFakeClient());
       const baseHiker = {
         email: "anna@example.com",
@@ -214,8 +214,8 @@ describe("staffReservations service unit tests (MH-07)", () => {
     });
   });
 
-  describe("transactional error handling and rollback", () => {
-    it("rolls back with 401 NOT_AUTHENTICATED when staff member does not exist", async () => {
+  void describe("transactional error handling and rollback", () => {
+    void it("rolls back with 401 NOT_AUTHENTICATED when staff member does not exist", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
       mock.method(staffReservationsRepository, "findStaffMemberById", async () => null);
@@ -235,7 +235,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("rolls back with 404 HIKER_NOT_FOUND when hikerId does not match a hiker", async () => {
+    void it("rolls back with 404 HIKER_NOT_FOUND when hikerId does not match a hiker", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
       mock.method(staffReservationsRepository, "findHikerById", async () => null);
@@ -255,7 +255,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("rolls back with 404 SLOT_NOT_FOUND when slot does not exist", async () => {
+    void it("rolls back with 404 SLOT_NOT_FOUND when slot does not exist", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
       mock.method(slotRepository, "lockSlotById", async () => null);
@@ -275,7 +275,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("rolls back with 422 SLOT_STARTED when the slot has already started", async () => {
+    void it("rolls back with 422 SLOT_STARTED when the slot has already started", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client, {
         slot: { id: 7, start_at: "2020-01-01T11:00:00.000Z", started: true },
@@ -296,7 +296,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("rolls back with 409 ALREADY_BOOKED when existing hiker already has a reservation in that slot", async () => {
+    void it("rolls back with 409 ALREADY_BOOKED when existing hiker already has a reservation in that slot", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
       mock.method(staffReservationsRepository, "findHikerById", async () => ({
@@ -324,7 +324,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("rolls back with 409 NOT_ENOUGH_SEATS when table assignment cannot fit the party", async () => {
+    void it("rolls back with 409 NOT_ENOUGH_SEATS when table assignment cannot fit the party", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client, { assignedTables: null });
 
@@ -343,7 +343,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(client.released, true);
     });
 
-    it("maps unique email violation (23505) on insertHiker to 409 EMAIL_ALREADY_USED", async () => {
+    void it("maps unique email violation (23505) on insertHiker to 409 EMAIL_ALREADY_USED", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
       mock.method(staffReservationsRepository, "insertHiker", async () => {
@@ -373,8 +373,8 @@ describe("staffReservations service unit tests (MH-07)", () => {
     });
   });
 
-  describe("successful staff reservations", () => {
-    it("books for an existing registered hiker with requirements and sends confirmation email", async () => {
+  void describe("successful staff reservations", () => {
+    void it("books for an existing registered hiker with requirements and sends confirmation email", async () => {
       const client = createFakeClient();
       const savedRequirements = [
         { id: 12, peopleCount: 1, hasAllergies: true, description: "Gluten free" },
@@ -431,7 +431,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       });
     });
 
-    it("creates a temporary hiker without credentials or confirmation email", async () => {
+    void it("creates a temporary hiker without credentials or confirmation email", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client);
 
@@ -474,7 +474,7 @@ describe("staffReservations service unit tests (MH-07)", () => {
       assert.equal(result.hiker.isTemporary, true);
     });
 
-    it("creates a new full hiker account with hashed credentials and a 12-char temporaryPassword", async () => {
+    void it("creates a new full hiker account with hashed credentials and a 12-char temporaryPassword", async () => {
       const client = createFakeClient();
       setupHappyPathMocks(client, { emailSent: false });
 

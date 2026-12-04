@@ -2,7 +2,7 @@
 
 This directory contains the React/Vite frontend, Express API, PostgreSQL schema, and design prototype. Docker is optional for local development. The release is a single Docker image: see [Run the release with Docker](../README.md#run-the-release-with-docker), and the [Docker release guide](../documentation/docker-release.md) to build or publish it.
 
-The application includes MH-01 through MH-08. See the [implementation status](../documentation/implementation-status.md).
+The application includes MH-01 through MH-08 and MH-20. See the [implementation status](../documentation/implementation-status.md).
 
 ## Directory map
 
@@ -58,5 +58,6 @@ From `App/frontend`, run `npm.cmd test` and `npm.cmd run build`. From `App/backe
 - [MH-06 - Change a booking](../documentation/stories_detail/MH-06-change-a-booking.md)
 - [MH-07 - Reserve for a hiker](../documentation/stories_detail/MH-07-reserve-for-a-hiker.md)
 - [MH-08 - Cancel a booking](../documentation/stories_detail/MH-08-cancel-a-booking.md)
+- [MH-20 - Register a hike](../documentation/stories_detail/MH-20-register-a-hike.md)
 - [Testing](../documentation/testing.md)
 - [Docker release guide](../documentation/docker-release.md)
