@@ -91,6 +91,12 @@ MH-07 accepts exactly one of `hikerId`, `newHiker`, or `temporaryHiker` in a sta
 
 `POST /api/v1/auth/password-reset/request` returns `202` for valid email input whether or not an account exists. Existing users receive a 24-hour token through SMTP, stored only as a SHA-256 hash. `POST /api/v1/auth/password-reset/confirm` atomically replaces credentials, clears the flag, and consumes the presented token plus other still-valid tokens for that user. Account locks serialize token creation and reset confirmation. Email failure is logged without revealing account existence in the normal request response.
 
+## Hike registration (MH-20)
+
+Logged-in hikers list the predefined hikes with `GET /api/v1/predefined-hikes`, register a hike with `POST /api/v1/hikes` and list their own hikes with `GET /api/v1/me/hikes`. The departure must be in the future and the hike must not overlap another hike of the same hiker. A per-hiker advisory lock makes these checks and the insert run one at a time for each hiker. See the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike).
+
+The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database without seed data has none. A development database created from an older `schema.sql` may lack the `hike` and `predefined_hike` tables, or their `CHECK` constraints on `destination` and `route`. Recreate it from the current `schema.sql` and `seed.sql` if its data can be lost.
+
 ## Story implementation guides
 
 - [MH-01 - Book a table](../../documentation/stories_detail/MH-01-book-a-table.md)
@@ -101,4 +107,5 @@ MH-07 accepts exactly one of `hikerId`, `newHiker`, or `temporaryHiker` in a sta
 - [MH-06 - Change a booking](../../documentation/stories_detail/MH-06-change-a-booking.md)
 - [MH-07 - Reserve for a hiker](../../documentation/stories_detail/MH-07-reserve-for-a-hiker.md)
 - [MH-08 - Cancel a booking](../../documentation/stories_detail/MH-08-cancel-a-booking.md)
+- [MH-20 - Register a hike](../../documentation/stories_detail/MH-20-register-a-hike.md)
 - [Complete documentation index](../../documentation/README.md)

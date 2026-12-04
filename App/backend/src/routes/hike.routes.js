@@ -1,0 +1,33 @@
+import express from "express";
+import hikeController from "../controllers/hike.controller.js";
+import { requireAuth } from "../middlewares/auth.js";
+import { requireRole } from "../middlewares/requireRole.js";
+
+const ROLE_HIKER = "hiker";
+const hikeRouter = express.Router();
+
+// MH-20: list predefined hike templates (logged-in hikers only)
+hikeRouter.get(
+  "/predefined-hikes",
+  requireAuth,
+  requireRole(ROLE_HIKER),
+  hikeController.getPredefinedHikes,
+);
+
+// MH-20: register a planned hike before departure (logged-in hikers only)
+hikeRouter.post(
+  "/hikes",
+  requireAuth,
+  requireRole(ROLE_HIKER),
+  hikeController.registerHike,
+);
+
+// MH-20: list hikes registered by the logged-in hiker
+hikeRouter.get(
+  "/me/hikes",
+  requireAuth,
+  requireRole(ROLE_HIKER),
+  hikeController.getMyHikes,
+);
+
+export default hikeRouter;
