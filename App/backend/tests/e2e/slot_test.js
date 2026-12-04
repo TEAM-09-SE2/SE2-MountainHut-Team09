@@ -230,7 +230,7 @@ void describe("slots end-to-end", () => {
     assert.equal(forbiddenRes.status, 403);
   });
 
-  it("exposes slot meal details publicly (with menu, null menu, and empty day) for visitors and hikers (MH-11)", async () => {
+  void it("exposes slot meal details publicly (with menu, null menu, and empty day) for visitors and hikers (MH-11)", async () => {
     const E2E_DATE_MENU = "2098-05-12";
     const employeeCookie = createAuthCookie("employee");
     const hikerCookie = createAuthCookie("hiker");

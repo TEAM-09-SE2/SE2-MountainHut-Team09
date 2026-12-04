@@ -90,7 +90,7 @@ export default function ChangePasswordPage() {
 
   const handleSignOut = async () => {
     await logout();
-    navigate("/login", { replace: true });
+    void navigate("/login", { replace: true });
   };
 
   const fieldError = (name) => (formik.touched[name] ? formik.errors[name] : "");

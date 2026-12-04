@@ -192,7 +192,7 @@ function MealSlotCard({ slot, date }) {
             </div>
           ) : (
             <p className="rounded-xl bg-slate-50 border border-dashed border-slate-200 px-4 py-3 text-sm italic text-slate-500">
-              Menu not yet available
+              Menu not available yet
             </p>
           )}
         </div>
@@ -440,7 +440,7 @@ export default function MealDetails() {
                     <li className="flex items-center gap-2.5">
                       <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
                       <span>
-                        <strong>Few seats left:</strong> 5 or fewer seats remaining
+                        <strong>Few seats left:</strong> {FEW_SEATS_THRESHOLD} or fewer seats remaining
                       </span>
                     </li>
                     <li className="flex items-center gap-2.5">

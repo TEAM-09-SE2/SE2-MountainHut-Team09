@@ -11,7 +11,7 @@ As an employee, I want to specify the menus for the defined slots, so that hiker
 
 Employees and the warden write the menu of each meal slot defined in [MH-02](MH-02-define-slot-capacity.md). A menu is free text with basic formatting. To save time, staff can start from a menu written before, change it and save it for another slot.
 
-Showing the menus to hikers and visitors is [MH-11](../api.md#mh-11--view-meal-details). Copying the menus together with a weekly schedule is the `copyMenus` option of [MH-09](../api.md#mh-09--repeat-a-weekly-schedule).
+Showing the menus to hikers and visitors is [MH-11](MH-11-view-meal-details.md). Copying the menus together with a weekly schedule is the `copyMenus` option of [MH-09](../api.md#mh-09--repeat-a-weekly-schedule).
 
 ## Rules
 
@@ -58,8 +58,8 @@ The **Menus** page (`/staff/menus`) is reached from the staff home page ("Define
 - **Changing day during a write.** A pending day change waits until the save or removal finishes and any open dialog closes. If a failed write leaves changes in the editor, the page asks for confirmation before changing the day. Write responses apply to the slot that was saved or cleared.
 - **Started slots:** a slot that has started is read-only and shows its menu. If it starts while staff are editing (browser timer or `422 SLOT_STARTED`), the page explains why the menu was not saved and keeps the text so it can be copied.
 - **Errors:** a failed save or removal keeps the text in the editor. A network or server error says that the menu was not saved, and "Save menu" stays available to try again. `400` says that the text is too long or contains characters that cannot be saved; `401` says that the menu was not saved and offers a login link; `403` says that only staff can manage menus; `404` says that the slot no longer exists and offers "Reload day".
-- **Loading a day:** the page reads the slots of the day with `GET /api/v1/slots?date=`, then the menu of each slot with `GET /api/v1/slots/:id`, because the public list has no `menu` yet. If one of these requests fails, the whole day shows an error with "Retry", except for `401`, which offers a login link, and `403`. Once MH-11 adds `menu` to the public list, the page can use that single request.
-- **No HTML:** the menu is rendered with React text nodes only, never as HTML. Anything other than the formatting above is shown as typed, so a menu cannot inject code into the page. MH-11 can reuse the same renderer.
+- **Loading a day:** the page reads the slots of the day with `GET /api/v1/slots?date=`, then the menu of each slot with `GET /api/v1/slots/:id`. If one of these requests fails, the whole day shows an error with "Retry", except for `401`, which offers a login link, and `403`. Now that MH-11 returns `menu` in the public list, the page could use that single request.
+- **No HTML:** the menu is rendered with React text nodes only, never as HTML. Anything other than the formatting above is shown as typed, so a menu cannot inject code into the page. MH-11 uses the same renderer.
 
 ## Implementation
 

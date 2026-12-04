@@ -193,8 +193,8 @@ void describe("slots controller and service integration", () => {
     });
   });
 
-  describe("GET /api/v1/slots (MH-11)", () => {
-    it("returns 200 with menu field for each slot and 400 INVALID_DATE on bad query", async () => {
+  void describe("GET /api/v1/slots (MH-11)", () => {
+    void it("returns 200 with menu field for each slot and 400 INVALID_DATE on bad query", async () => {
       const slotRes = await pool.query(
         `INSERT INTO slot (start_at, end_at, created_by, menu)
          VALUES ($1, $2, $3, $4)

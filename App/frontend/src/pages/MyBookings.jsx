@@ -178,7 +178,7 @@ export default function MyBookings() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const reloadQuietly = useCallback(() => load({ silent: true }), [load]);

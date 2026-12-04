@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import slotController from "../../../src/controllers/slot.controller.js";
 import slotRepository from "../../../src/database/slot.repository.js";
 
-describe("slotController.getSlotsByDate unit (MH-11)", () => {
-  it("returns slots with their menu field (string or null) for a valid date", async (t) => {
+void describe("slotController.getSlotsByDate unit (MH-11)", () => {
+  void it("returns slots with their menu field (string or null) for a valid date", async (t) => {
     const expectedSlots = [
       {
         id: 1,
@@ -45,7 +45,7 @@ describe("slotController.getSlotsByDate unit (MH-11)", () => {
     assert.equal(jsonPayload[1].menu, null);
   });
 
-  it("throws BadRequestError (INVALID_DATE) when date is missing, malformed, or non-existent", async (t) => {
+  void it("throws BadRequestError (INVALID_DATE) when date is missing, malformed, or non-existent", async (t) => {
     const findMock = t.mock.method(slotRepository, "findSlotsByDate", async () => []);
 
     for (const badDate of [undefined, "", "15-06-2026", "2026-02-30"]) {

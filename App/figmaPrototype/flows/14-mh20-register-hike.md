@@ -1,20 +1,20 @@
-# 14 - MH-20 Registra un'escursione
+# 14 - MH-20 Register a hike
 
-Task di design assegnato: **MH-187**, sotto la storia **MH-167** sulla board. La proposta tecnica nel repository identifica la funzionalità come **MH-20**: l'associazione è basata sui rispettivi titoli, da confermare con il team. Attore: escursionista autenticato.
+Design task: **MH-187**, under story **MH-167** on the board. The technical proposal in the repository calls the feature **MH-20**; the two are matched by their titles, which the team should confirm. Actor: a logged-in hiker.
 
-## Schermate e percorso
+## Screens and flow
 
-1. L'escursionista accede e apre [Registra un'escursione](../exports/screens/FirstDesignPrototype/31-RegistraEscursione.svg). L'ingresso **Le mie escursioni** nella navigazione apre l'elenco delle escursioni registrate, da cui si avvia la registrazione.
-2. Può compilare destinazione e descrizione del percorso e aggiungere punti di passaggio nell'ordine previsto, oppure scegliere tra i [percorsi proposti](../exports/screens/FirstDesignPrototype/33-PercorsiProposti.svg). Inserisce poi data e ora di partenza prevista e di rientro previsto, nell'ora del rifugio (Europe/Rome). I nomi delle schermate sono dati di esempio: l'elenco reale è fisso e fornito con l'applicazione (issue 57). Nell'applicazione i percorsi proposti sono in un pannello accanto al modulo (sotto, su mobile), non in una schermata separata.
-3. La scelta di un percorso proposto precompila una copia modificabile di destinazione, descrizione e punti di passaggio, mantenendo data e ora già inserite; non registra automaticamente e non modifica il modello. Se il modulo contiene già modifiche, chiedere conferma prima di sostituirle. L'utente può anche tornare al modulo senza scegliere.
-4. **Registra escursione** salva il percorso dell'utente autenticato. Solo dopo risposta positiva mostrare la [conferma](../exports/screens/FirstDesignPrototype/35-EscursioneRegistrata.svg) con il riepilogo dei dati effettivamente salvati.
-5. **Annulla** torna all'ingresso senza salvare, con conferma se il modulo è stato modificato.
+1. The hiker logs in and opens [Register a hike](../exports/screens/FirstDesignPrototype/31-RegistraEscursione.svg). The **My hikes** entry in the navigation opens the list of registered hikes, from which a new registration starts.
+2. The hiker enters the destination and the route description and adds passage points in the planned order, or chooses one of the [proposed hikes](../exports/screens/FirstDesignPrototype/33-PercorsiProposti.svg). Then they enter the planned departure and expected return, date and time, in hut time (Europe/Rome). The names in the screens are sample data: the real list is fixed and shipped with the application (issue 57). In the application the proposed hikes are in a panel next to the form (below it on mobile), not in a separate screen.
+3. Choosing a proposed hike fills the form with an editable copy of the destination, description and passage points, and keeps the date and time already entered. It never registers the hike and never changes the proposed hike. If the form already has changes, the page asks before replacing them. The user can also return to the form without choosing.
+4. **Register hike** saves the hike for the logged-in user. The [confirmation](../exports/screens/FirstDesignPrototype/35-EscursioneRegistrata.svg) with a summary of the saved data appears only after a successful response.
+5. **Cancel** returns to the start without saving, asking for confirmation if the form was changed.
 
-## Stati e vincoli
+## States and constraints
 
-- Destinazione, descrizione, partenza e rientro sono obbligatori; punti di passaggio facoltativi. Destinazione fino a 200 caratteri, descrizione fino a 1.000, massimo 20 punti da 100 caratteri ciascuno, non vuoti. Mostrare gli errori accanto ai campi, preservando i dati inseriti.
-- Il catalogo può essere vuoto o non raggiungibile: distinguere i due stati e consentire la compilazione manuale. Un errore di salvataggio mantiene il modulo e offre una nuova prova; evitare invii duplicati durante il caricamento. Se l'escursione si sovrappone a un'altra già registrata, indicarlo mantenendo i dati inseriti.
-- In assenza di accesso, indirizzare al login senza far credere che l'escursione sia stata salvata. Gli errori e le etichette sono testuali e accessibili da tastiera; su mobile i pannelli passano in colonna.
-- La registrazione aiuta lo staff a comprendere l'itinerario ma non garantisce sicurezza e non sostituisce le procedure di soccorso. Il rientro previsto deve seguire la partenza (issue 51). Non c'è una scadenza per registrare, ma la partenza deve essere nel futuro, e un'escursione non può sovrapporsi a un'altra dello stesso escursionista (issue 62). Il monitoraggio dei rientri e le notifiche non fanno parte di MH-20.
+- Destination, description, departure and return are required; passage points are optional. The destination has at most 200 characters and the description at most 1,000; there are at most 20 passage points of up to 100 characters each, none of them empty. Errors appear next to the fields and the data entered is kept.
+- The list of proposed hikes can be empty or unreachable: the two states are shown differently, and the form can still be filled in by hand. A failed save keeps the form and offers a retry; duplicate submissions are prevented while saving. If the hike overlaps another registered hike, the page says so and keeps the data entered.
+- Without a login, the user is sent to the login page and never led to believe that the hike was saved. Errors and labels are text and keyboard accessible; on mobile the panels stack in one column.
+- Registering a hike helps staff understand the route, but it does not guarantee safety and does not replace rescue procedures. The expected return must follow the departure (issue 51). There is no deadline for registering, but the departure must be in the future, and a hike cannot overlap another hike of the same hiker (issue 62). Monitoring returns and sending notifications are not part of MH-20.
 
-Campi, limiti e regole sono definiti nel [contratto API di MH-20](../../../documentation/api.md#mh-20--register-a-hike) e nella [guida della storia](../../../documentation/stories_detail/MH-20-register-a-hike.md). Le schermate 31, 33 e 35 sono precedenti alla issue 51 e non mostrano data e ora di partenza e rientro.
+Fields, limits and rules are defined in the [MH-20 API contract](../../../documentation/api.md#mh-20--register-a-hike) and in the [story guide](../../../documentation/stories_detail/MH-20-register-a-hike.md). Screens 31, 33 and 35 predate issue 51 and do not show the departure and return dates and times.

@@ -343,8 +343,8 @@ void describe("slot repository copySlot unit (MH-09 lock order)", () => {
   });
 });
 
-describe("slotRepository.findSlotsByDate unit (MH-11)", () => {
-  it("maps s.menu directly for each slot and preserves null when undefined", async (t) => {
+void describe("slotRepository.findSlotsByDate unit (MH-11)", () => {
+  void it("maps s.menu directly for each slot and preserves null when undefined", async (t) => {
     const queryMock = t.mock.method(pool, "query", async () => ({
       rows: [
         {

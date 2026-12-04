@@ -34,15 +34,8 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | MH-08 | [Cancel a booking](stories_detail/MH-08-cancel-a-booking.md) | Hiker cancellation with seat release and email outcomes |
 | MH-09 | [Repeat a weekly schedule](stories_detail/MH-09-repeat-a-weekly-schedule.md) | Staff copy-week flow and API to repeat a week's meal slots across 1 to 12 future weeks, optionally copying menus |
 | MH-10 | [Define menus](stories_detail/MH-10-define-menus.md) | Staff menus page and API for writing, reusing, and removing slot menus until the slot starts |
+| MH-11 | [View meal details](stories_detail/MH-11-view-meal-details.md) | Public meals page with the slots of a day, their seats and their menus; `menu` in the public slot list |
 | MH-20 | [Register a hike](stories_detail/MH-20-register-a-hike.md) | Hikers register planned hikes, typed or from a predefined hike, and see their own hikes |
-
-### Planned for sprint 3
-
-These stories are designed in the API and database references, but not implemented yet. Their technical guides will be written together with the implementation.
-
-| Story | Design | Availability on this branch |
-| --- | --- | --- |
-| MH-11 | [View meal details](api.md#mh-11--view-meal-details) | Not implemented |
 
 The other stories from MH-12 onwards are product requirements, not implemented capabilities. Prototype frames and schema fields alone do not establish that an application flow is available.
 

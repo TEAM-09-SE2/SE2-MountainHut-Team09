@@ -247,7 +247,7 @@ export default function StaffBookings() {
   }, [date, slotId, status]);
 
   useEffect(() => {
-    loadBookings();
+    void loadBookings();
   }, [loadBookings]);
 
   const handleDateChange = (value) => {

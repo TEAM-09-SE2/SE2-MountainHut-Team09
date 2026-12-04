@@ -1,6 +1,6 @@
 # Design Prototype (Figma-style)
 
-This folder contains design flow documents and static screen exports. The technical flow notes are mainly in English; several screen walkthroughs and exported frames are in Italian. These artifacts describe intended interactions, not proof that every flow is implemented. See the [implementation status](../../documentation/implementation-status.md) and [frontend guide](../frontend/README.md) for the current branch behavior.
+This folder contains design flow documents and static screen exports. The flow documents are in English; the exported screen frames are in Italian, so their file names and labels are Italian. These artifacts describe intended interactions, not proof that every flow is implemented. See the [implementation status](../../documentation/implementation-status.md) and [frontend guide](../frontend/README.md) for the current branch behavior.
 
 ## Core screens
 
@@ -22,14 +22,14 @@ This folder contains design flow documents and static screen exports. The techni
 - [MH-07 Password recovery](./flows/09-mh07-password-recovery.md)
 - [10 - MH-08 Cancel booking](./flows/10-mh08-cancel-booking.md)
 
-## Sprint 3 design proposals
+## Sprint 3 flows
 
 - [11 - MH-09 Repeat a weekly schedule (MH-180)](./flows/11-mh09-repeat-weekly-schedule.md)
 - [12 - MH-10 Define menus (MH-182)](./flows/12-mh10-define-menus.md)
 - [13 - MH-11 View meal details (MH-185)](./flows/13-mh11-view-meal-details.md)
 - [14 - MH-20 Register a hike (board MH-167 / task MH-187)](./flows/14-mh20-register-hike.md)
 
-These are static design proposals, not an interactive Figma prototype. Flow 14 (MH-20, register a hike) is implemented; its rules are in the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike), and screens 31, 33 and 35 predate the departure and return times. The rules of the other proposals come from the separate `origin/docs/api-db-mh09-mh10-mh11-mh20` proposal and should be confirmed with the team. Other MH-09 through MH-19 topics remain product requirements.
+These are static designs, not an interactive Figma prototype. All four sprint 3 flows are implemented; their behavior is described in the story guides for [MH-09](../../documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md), [MH-10](../../documentation/stories_detail/MH-10-define-menus.md), [MH-11](../../documentation/stories_detail/MH-11-view-meal-details.md) and [MH-20](../../documentation/stories_detail/MH-20-register-a-hike.md). Screens 31, 33 and 35 of MH-20 predate the departure and return times. Other MH-12 through MH-19 topics remain product requirements.
 
 MH-07 uses single-use recovery links valid for **24 hours**. Staff see a new full account's temporary password once. The hiker changes it at first login. MH-08 frames show booking cancellation.
 
