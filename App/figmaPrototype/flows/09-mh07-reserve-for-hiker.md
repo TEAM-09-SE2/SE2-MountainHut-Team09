@@ -1,19 +1,19 @@
-# 09 - MH-07 Prenotazione per un ospite
+# 09 - MH-07 Reserve for a hiker
 
-## Schermate
+## Screens
 
-- [Scelta ospite e ingresso rapido](../exports/screens/FirstDesignPrototype/16-PrenotaPerOspite.svg)
-- [Ricerca ospite esistente](../exports/screens/FirstDesignPrototype/25-RicercaOspite.svg)
-- [Nuovo account e email già utilizzata](../exports/screens/FirstDesignPrototype/17-NuovoAccountOspite.svg)
-- [Riepilogo staff](../exports/screens/FirstDesignPrototype/18-RiepilogoStaff.svg)
-- [Esito staff](../exports/screens/FirstDesignPrototype/19-EsitoPrenotazioneStaff.svg)
-- [Lista staff](../exports/screens/FirstDesignPrototype/12-PrenotazioniStaff.svg)
-- [Recupero password](../exports/screens/FirstDesignPrototype/20-RecuperoPassword.svg), [nuova password](../exports/screens/FirstDesignPrototype/21-NuovaPassword.svg), [conferma](../exports/screens/FirstDesignPrototype/27-PasswordAggiornata.svg)
+- [Guest choice and quick entry](../exports/screens/FirstDesignPrototype/16-PrenotaPerOspite.svg)
+- [Search for an existing guest](../exports/screens/FirstDesignPrototype/25-RicercaOspite.svg)
+- [New account and email already in use](../exports/screens/FirstDesignPrototype/17-NuovoAccountOspite.svg)
+- [Staff summary](../exports/screens/FirstDesignPrototype/18-RiepilogoStaff.svg)
+- [Staff result](../exports/screens/FirstDesignPrototype/19-EsitoPrenotazioneStaff.svg)
+- [Staff list](../exports/screens/FirstDesignPrototype/12-PrenotazioniStaff.svg)
+- [Password recovery](../exports/screens/FirstDesignPrototype/20-RecuperoPassword.svg), [new password](../exports/screens/FirstDesignPrototype/21-NuovaPassword.svg), [confirmation](../exports/screens/FirstDesignPrototype/27-PasswordAggiornata.svg)
 
-Lo staff parte dall'ingresso rapido per un ospite temporaneo oppure cerca un ospite esistente o crea un account completo. Nome e cognome sono obbligatori; il temporaneo non ha email né accesso. Per un account completo, l'email è obbligatoria e un'email già utilizzata suggerisce la ricerca dell'ospite esistente.
+Staff start from quick entry for a temporary guest, or search for an existing guest, or create a full account. First and last name are required; a temporary guest has no email and cannot log in. A full account needs an email, and an email that is already in use suggests searching for the existing guest.
 
-Il percorso prosegue con data, turno, gruppo, esigenze e riepilogo. La prenotazione staff è possibile fino all'inizio del turno, in presenza di posti. Lo staff vede chi l'ha inserita e gli ospiti temporanei. Dopo la conferma, il temporaneo non riceve email; per un nuovo account la password temporanea è mostrata una sola volta allo staff, che deve comunicarla all'ospite. Non è inviata per email e va cambiata al primo accesso.
+The flow continues with the date, slot, party, requirements and summary. Staff can book until the slot starts, as long as there are seats. Staff see who entered each booking and which guests are temporary. After confirmation, a temporary guest receives no email. For a new account, the temporary password is shown to staff only once, and staff must give it to the guest. It is not sent by email and must be changed at the first login.
 
-Il recupero password presenta lo stesso messaggio per una richiesta valida, senza rivelare se l'account esiste. Il link è monouso e valido 24 ore; uno scaduto o non valido permette di richiederne un altro. Il successo della richiesta non garantisce la consegna dell'email.
+Password recovery shows the same message for every valid request, so it does not reveal whether the account exists. The link can be used once and is valid for 24 hours; an expired or invalid link lets the user request a new one. A successful request does not guarantee that the email is delivered.
 
-Dopo il primo accesso con la password temporanea, l?escursionista deve cambiarla. Consulta lo [stato dell?implementazione](../../../documentation/implementation-status.md).
+After the first login with the temporary password, the hiker must change it. See the [implementation status](../../../documentation/implementation-status.md).

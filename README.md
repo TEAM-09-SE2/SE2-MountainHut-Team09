@@ -39,11 +39,12 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-06 | Change a booking | A hiker sees their current and upcoming bookings and changes the slot, party size or requirements up to 48 hours before the slot; seats are reassigned and an update email is sent. |
 | MH-07 | Reserve for a hiker | Staff book for an existing hiker, a new full account, or a temporary guest. A new full account changes its temporary password at first sign-in. Email recovery links can be used once and expire after 24 hours. |
 | MH-08 | Cancel a booking | Hikers cancel their own bookings until the slot ends; staff see the cancellations but cannot cancel. Cancellation releases seats and sends an email when the hiker has an email address. |
+| MH-09 | Repeat a weekly schedule | Staff copy the meal slots and tables of one week into 1 to 12 future weeks, optionally with their menus. Target weeks with bookings are never replaced. |
 | MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
 | MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
 
-MH-09 (repeat a weekly schedule) is planned for sprint 3: its API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but it is not implemented yet. The other stories remain product requirements.
+The other stories remain product requirements.
 
 See [context.md](context.md) for the full domain description and terminology.
 

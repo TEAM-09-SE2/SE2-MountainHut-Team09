@@ -6,14 +6,14 @@ Commands below start at the repository root unless a working directory is shown.
 
 ### MH-11
 
-The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The source revision was `dev` at `89bf5f4`, which contains MH-11, plus the MH-11 frontend tests from `mh11/feat/main` at `43b69c6` and the review fixes.
+The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The automated checks ran on `mh11/fix/review` at `17465db`, which merges `dev` at `9327854` (including MH-09) into the MH-11 review commit `b7d4bc3`. The browser check ran on `b7d4bc3`; the merge did not change the MH-11 page.
 
 | Check | Result |
 | --- | --- |
-| Frontend unit and integration tests | 424 passed in 55 files with `--maxWorkers=2`; 41 of them are MH-11 tests |
+| Frontend unit and integration tests | 450 passed in 64 files with `--maxWorkers=2`; 41 of them are MH-11 tests |
 | Frontend production build | Passed |
-| Backend unit, integration, and end-to-end tests | 735 passed with zero failures or skips in an isolated PostgreSQL schema |
-| Coverage | Frontend 92% of lines, with `MealDetails.jsx` at 100%; backend 97.66% of lines |
+| Backend unit, integration, and end-to-end tests | 857 passed with zero failures or skips in an isolated PostgreSQL schema |
+| Coverage | Frontend 92% of lines, with `MealDetails.jsx` at 100%; backend 97.78% of lines; 93.5% overall in SonarQube |
 | Static analysis | A local SonarQube Community scan with `sonar-project.properties` and both coverage reports passed the quality gate with no bugs and no code smells. Its 29 remaining findings are the fixed passwords of test accounts in the backend tests. |
 | MH-11 browser check | The scenario below passed in headless Chrome against Vite, Express, and PostgreSQL with the development seed |
 | Frontend lint | Unavailable. ESLint 10 found no `eslint.config.js`. |
