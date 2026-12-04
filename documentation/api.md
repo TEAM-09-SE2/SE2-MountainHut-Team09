@@ -25,11 +25,13 @@ See the [testing guide](testing.md) for verification commands. Use future slot d
 
 | HTTP code                 | When it is used                                       |
 | ------------------------- | ----------------------------------------------------- |
-| 400 Bad Request           | Missing or invalid parameters                         |
+| 400 Bad Request           | Missing or invalid parameters, malformed JSON, invalid URL path encoding, or a request body that cannot be decompressed |
 | 401 Unauthorized          | Login required and the user is not logged in          |
 | 403 Forbidden             | Wrong role, or the temporary password must be changed first |
 | 404 Not Found             | Slot, booking or hiker does not exist, or no slots in the week to copy |
 | 409 Conflict              | Not enough seats or conflict with existing data (e.g. booking cancelled) |
+| 413 Payload Too Large     | Request body exceeds the JSON parser limit (`PAYLOAD_TOO_LARGE`) |
+| 415 Unsupported Media Type | Unsupported request charset or content encoding (`UNSUPPORTED_MEDIA_TYPE`) |
 | 422 Unprocessable Entity  | Forbidden by a business rule (e.g. less than 2 hours to book, less than 48 hours to change) |
 | 500 Internal Server Error | Unexpected server or database error                   |
 
@@ -108,13 +110,12 @@ Employees cannot register through `POST /auth/register`. Only the warden creates
     "endAt": "2026-11-01T12:00:00.000Z",
     "totalSeats": 40,
     "freeSeats": 12,
-    "bookable": true,
-    "menu": "**Lunch**\n- Polenta with mushrooms\n- Apple strudel"
+    "bookable": true
   }
 ]
 ```
 
-`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. `menu` is the menu of the slot (written by staff in MH-10, shown to users in MH-11), `null` if staff have not defined it yet.
+`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. The public `menu` field is planned for [MH-11](#mh-11--view-meal-details).
 
 - **Errors:** `400 INVALID_DATE` if `date` is missing or invalid.
 
@@ -635,7 +636,7 @@ Both locks are released at commit or rollback. MH-02 takes only the advisory loc
 
 Staff (`employee` and `warden`) write the menu of each slot, so hikers know what the hut serves and when. A menu is free text with basic formatting. To save time, staff can start from a menu used before and change it; the change only affects the slot being edited.
 
-**Menu format:** Markdown, limited to bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). The backend stores the text as it is; the frontend renders only these elements and ignores raw HTML, so a menu cannot inject code into the page.
+The menu supports bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). `\*` shows a literal asterisk. The backend trims the text before saving it and does not check the formatting. The frontend renders the supported formatting and shows anything else, raw HTML included, as plain text.
 
 ```markdown
 **Dinner**
@@ -651,7 +652,7 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 
 - **Type:** PUT, staff only.
 - **Parameters (path):** slot `id`.
-- **Parameters (body):** `menu`: string or `null`. The backend first trims the text (removes spaces and new lines at the start and at the end; the indentation of the lines inside is kept, so sub-items still work), then checks the constraints on the trimmed text: at most 5000 characters. The trimmed text is what is saved. `null`, or a string that is empty after trimming, removes the menu.
+- **Parameters (body):** `menu` accepts a string or `null`. The backend trims leading and trailing whitespace, keeps indentation inside the menu, and saves the resulting text. The limit is 5,000 Unicode code points after trimming. A `null` value or a string that is empty after trimming removes the menu.
 
 ```json
 {
@@ -659,19 +660,20 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 }
 ```
 
-- **Returns:** `200` with `{ slotId, menu }`.
-- **Rule:** the menu can be set or changed only until the slot starts. Once the meal has started, the menu stays as hikers saw it when they chose the slot, and the menu of a past meal stays as it was served.
+- **Returns:** `200` with `{ slotId, menu }`, where `menu` is the saved text after trimming, or `null` when the menu was removed. Removing the menu of a slot that has none also returns `200`.
+- **Rule:** the menu can be set, changed or removed only until the slot starts, checked against the database clock. Once the meal has started, the menu stays as hikers saw it when they chose the slot, and the menu of a past meal stays as it was served.
 - **Errors:**
-  - `400 INVALID_INPUT`: `id` not a positive integer, `menu` missing, not a string or `null`, longer than 5000 characters after trimming, or the body is not valid JSON.
-  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff).
+  - `400 INVALID_INPUT` applies if `id` is not a whole number made only of digits from 1 to 2147483647, if `menu` is missing or has a value other than a string or `null`, or if the trimmed menu exceeds 5,000 Unicode code points or contains a NUL (`\u0000`) or invalid Unicode such as an unpaired surrogate. It also applies if the body cannot be decompressed or parsed as JSON. An invalid `id` is reported before an invalid `menu`.
+  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
   - `404 SLOT_NOT_FOUND`: the slot does not exist.
-  - `422 SLOT_STARTED`: the slot has already started (same code as MH-07).
+  - `413 PAYLOAD_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`: see [API conventions](#1-api-conventions).
+  - `422 SLOT_STARTED`: the slot has already started (same code as MH-07). This applies to removals too.
 
 #### `GET /api/v1/staff/menus`
 
 - **Type:** GET, staff only. Lists previous menus to reuse.
 - **Parameters:** none.
-- **Returns:** `200` with all the different menus defined so far, past slots included, ordered by the start of the last slot that used them, newest first. Empty list if no menu has been defined yet.
+- **Returns:** `200` with all the different menus defined so far, past and future slots included, ordered by the start of the last slot that uses them, newest first. `lastSlot` is the slot with the latest start among those with that menu; when two of them start at the same time, it is the one with the higher `id`. A menu that no slot uses anymore is no longer listed. Empty list if no menu has been defined yet. The list is not paginated.
 
 ```json
 [
@@ -682,15 +684,15 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 ]
 ```
 
-To reuse a menu, the frontend copies its text into the editor of the new slot; staff can change it and save it with `PUT /api/v1/slots/:id/menu`. Two menus are the same only if their text is exactly the same.
+To reuse a menu, the frontend copies its text into the editor of the new slot; staff can change it and save it with `PUT /api/v1/slots/:id/menu`. Two menus are the same only if their text is exactly the same: menus that differ only by case, spaces or accents are listed separately.
 
-- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE`.
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
 
 ### MH-11 — View meal details
 
 No new endpoint. MH-11 adds the `menu` field to the public `GET /api/v1/slots?date=` (MH-01), so any user, logged in or not, sees the meal times and the menus of a day: for each slot it returns `startAt`, `endAt`, `menu` (written by staff in MH-10, `null` if not defined yet), `freeSeats` and `bookable`. So the user can choose a slot that suits the party, check it with `GET /api/v1/availability` (MH-04) and book it with `POST /api/v1/reservations` (MH-01). Adding this field is a backward-compatible change, so it stays in `/api/v1`.
 
-MH-11 depends on MH-10, which adds the `slot.menu` column.
+MH-11 reads the `slot.menu` column that staff update through MH-10.
 
 The frontend shows the menu with the same formatting rules as MH-10 (bold, italic, lists and sub-items, no raw HTML), and a "Menu not available yet" message when `menu` is `null`.
 

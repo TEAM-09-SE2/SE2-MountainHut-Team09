@@ -4,6 +4,8 @@ Commands below start at the repository root unless a working directory is shown.
 
 ## Latest validation
 
+### MH-20
+
 The MH-20 integration was checked on **3 December 2026** on macOS with Node.js 24.16.0, npm 11.13.0, and local PostgreSQL 17.4. The source revision was `mh20/feat/main` at `bac2527`, which contains all of `dev` up to `a8ac0d5`.
 
 | Check | Result |
@@ -33,6 +35,27 @@ To reproduce the automated checks, run these commands after installing the depen
 | --- | --- |
 | `App/frontend` | `npm run test:coverage -- --maxWorkers=2`, then `npm run build` |
 | `App/backend` | `npm run test:isolated -- --test-concurrency=1 --test-timeout=30000 'tests/**/*_test.js'` |
+
+### MH-10
+
+The MH-10 integration was checked on **2 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17. The source revision was `mh10/feat/main` at `c1a8d3c`.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 314 passed in 42 files with `--maxWorkers=2` |
+| Frontend production build | Passed after a clean dependency install |
+| Backend unit, integration, and end-to-end tests | 674 passed with zero failures or skips in an isolated PostgreSQL schema |
+
+The full backend run used `6236a17`. The follow-up on `c1a8d3c` passed 194 backend tests covering MH-10 and slot behavior after the test files adopted the `node:test` promise convention used on `dev`. The frontend source and tests were identical across those revisions.
+
+The first frontend coverage run reached the 5-second timeout in an MH-05 party requirements test. The complete rerun with two workers passed. The MH-10 frontend tests exercise the real app and API client with mocked HTTP. The MH-10 backend end-to-end tests exercise Express with PostgreSQL.
+
+To reproduce the validation, run the commands below from the indicated directories after installing the dependencies.
+
+| Directory | Commands |
+| --- | --- |
+| `App/frontend` | `npm.cmd run test:coverage -- --maxWorkers=2`, then `npm.cmd run build` |
+| `App/backend` | `npm.cmd run test:isolated -- --test-concurrency=1 --test-timeout=30000 'tests/**/*_test.js'` |
 
 ## Previous dev validation
 

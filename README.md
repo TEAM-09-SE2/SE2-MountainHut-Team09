@@ -6,7 +6,7 @@
   <p><strong>React 18</strong> · <strong>Vite 8</strong> · <strong>Express 5</strong> · <strong>PostgreSQL</strong></p>
 </div>
 
-The application includes MH-01 through MH-08 and MH-20 (register a hike), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
+The application includes MH-01 through MH-08, MH-10 (define menus) and MH-20 (register a hike), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
 
 Developed by Team 09 as the semester project for the **Software Engineering II** course at Politecnico di Torino.
 
@@ -39,9 +39,10 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-06 | Change a booking | A hiker sees their current and upcoming bookings and changes the slot, party size or requirements up to 48 hours before the slot; seats are reassigned and an update email is sent. |
 | MH-07 | Reserve for a hiker | Staff book for an existing hiker, a new full account, or a temporary guest. A new full account changes its temporary password at first sign-in. Email recovery links can be used once and expire after 24 hours. |
 | MH-08 | Cancel a booking | Hikers cancel their own bookings until the slot ends; staff see the cancellations but cannot cancel. Cancellation releases seats and sends an email when the hiker has an email address. |
+| MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
 
-MH-09 (repeat a weekly schedule), MH-10 (define menus) and MH-11 (view meal details) are planned for sprint 3: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
+MH-09 (repeat a weekly schedule) and MH-11 (view meal details) are planned for sprint 3: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
 
 See [context.md](context.md) for the full domain description and terminology.
 
@@ -57,6 +58,7 @@ See [context.md](context.md) for the full domain description and terminology.
 | MH-06 - Change a booking | [Change rules, seat reassignment, concurrency, and pages](documentation/stories_detail/MH-06-change-a-booking.md) |
 | MH-07 - Reserve for a hiker | [Staff booking, temporary guests, full accounts, and password recovery](documentation/stories_detail/MH-07-reserve-for-a-hiker.md) |
 | MH-08 - Cancel a booking | [Cancel a booking](documentation/stories_detail/MH-08-cancel-a-booking.md) |
+| MH-10 - Define menus | [Menu rules, reuse, and the staff menus page](documentation/stories_detail/MH-10-define-menus.md) |
 | MH-20 - Register a hike | [Hike rules, predefined hikes, overlap check, and pages](documentation/stories_detail/MH-20-register-a-hike.md) |
 
 ## Architecture

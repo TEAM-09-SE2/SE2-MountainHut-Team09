@@ -77,6 +77,7 @@ flowchart LR
         cStaffBookings["Staff bookings"]
         cStaff["Staff slot page"]
         cStaffReserve["Staff reservation wizard"]
+        cStaffMenus["Staff menus page"]
         cHikes["My hikes and register a hike pages"]
         cRecovery["Forgot and reset password pages"]
         cAvailability["Availability page"]
@@ -86,6 +87,7 @@ flowchart LR
         cBrowser --> cStaffBookings
         cBrowser --> cStaff
         cBrowser --> cStaffReserve
+        cBrowser --> cStaffMenus
         cBrowser --> cHikes
         cBrowser --> cRecovery
         cBrowser --> cAvailability
@@ -94,6 +96,7 @@ flowchart LR
         cStaffBookings --> cAuthContext
         cStaff --> cAuthContext
         cStaffReserve --> cAuthContext
+        cStaffMenus --> cAuthContext
         cHikes --> cAuthContext
     end
     subgraph HttpLayer["HTTP API"]
@@ -102,7 +105,7 @@ flowchart LR
         cSlotRoutes["Slot routes"]
         cReservationRoutes["Reservation routes"]
         cAvailabilityRoutes["Availability routes"]
-        cStaffRoutes["Staff hiker and reservation routes"]
+        cStaffRoutes["Staff hiker, reservation and menu routes"]
         cHikeRoutes["Hike routes"]
         cMiddleware["Auth and role middleware"]
         cAuthController["Auth controller"]
@@ -174,6 +177,8 @@ flowchart LR
     cStaff -->|"manages slots"| cSlotRoutes
     cAvailability -->|"checks seats"| cAvailabilityRoutes
     cStaffReserve -->|"searches hikers and books"| cStaffRoutes
+    cStaffMenus -->|"reads and saves slot menus"| cSlotRoutes
+    cStaffMenus -->|"lists previous menus"| cStaffRoutes
     cRecovery -->|"requests or confirms a reset"| cAuthRoutes
     cHikes -->|"registers and lists own hikes"| cHikeRoutes
     cAuthController --> cAuthService

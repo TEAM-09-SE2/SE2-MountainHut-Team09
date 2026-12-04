@@ -77,6 +77,8 @@ A meal service time slot. Start time and duration are free, and the same meal ca
 | `created_at` | `TIMESTAMPTZ` | NOT NULL, default `now()`           | Creation date               |
 | `menu`       | `VARCHAR(5000)` |                                   | Menu of the slot in Markdown (MH-10); NULL if not defined yet |
 
+The API stores the menu trimmed and never as an empty string: an empty menu is NULL. PostgreSQL counts the `VARCHAR(5000)` length in characters, so it matches the API limit of 5,000 Unicode code points.
+
 Each slot has its own copy of the menu (MH-10). Copying a week (MH-09) leaves `menu` NULL in the new slots, unless staff ask to copy the menus too. Reusing a previous menu copies its text into the new slot, so changing it later does not affect the slots that used it before. Previous menus are read from the `menu` column of the other slots, so no separate menu table is needed.
 
 ### 1.3 `slot_table`
@@ -224,6 +226,7 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 - MH-01 and MH-07 lock a slot before checking confirmed duplicates and reading free seats. MH-07 creates the new hiker, reservation, seats, and requirements in the same transaction; a failure rolls all of them back.
 - MH-06 locks the owned booking and involved slots in ascending ID order. Moving a booking deletes its old seat rows before changing `slot_id`, then inserts the new allocation to satisfy the composite foreign keys.
 - MH-09 first takes the slot-creation advisory lock of MH-02, so it never runs together with a slot creation or another copy, then locks the slots of the target weeks, checks that they have no reservations, deletes them and creates the copies in one transaction. MH-01 and MH-07 take the same slot-row lock, so a booking cannot be made on a slot while it is being replaced. A slot belongs to the week in which it starts.
+- MH-10 locks the slot row with `SELECT ... FOR UPDATE`, the same lock as MH-01 and MH-07, so a menu save waits for a booking on that slot to finish. After the lock it updates `menu` only if `start_at > clock_timestamp()`, so a save that waited past the start of the slot is refused. The list of previous menus groups the slots with `DISTINCT ON (menu COLLATE "C")`, so two menus are the same only if their bytes are equal.
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
 - Confirmation/update email sends happen after booking transactions commit and release their clients. SMTP failure does not roll back a reservation.
 - MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass.
