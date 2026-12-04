@@ -29,7 +29,9 @@ function fakeApi({ role = "employee", routes = {} } = {}) {
     const path = String(url).slice(API.length);
     const method = options.method ?? "GET";
     const route = `${method} ${path}`;
-    if (routes[route]) return routes[route](options);
+    // An override that returns nothing falls back to the default answer below
+    const override = await routes[route]?.(options);
+    if (override !== undefined) return override;
     if (route === "GET /auth/me") {
       return role
         ? Response.json({ id: 12, role, firstName: "Ada", mustChangePassword: false })
@@ -259,7 +261,9 @@ describe("MH-10 menu editing with the real API client", () => {
   });
 
   it.each([
+    [400, "VALIDATION_ERROR", /menu was not saved: it is longer than 5,000 characters/],
     [401, "NOT_AUTHENTICATED", /session has expired/],
+    [403, "FORBIDDEN", /Only employees and the warden can manage menus/],
     [422, "SLOT_STARTED", /changes were not saved/],
     [500, "SERVER_ERROR", /something went wrong/i],
   ])("preserves the draft when a write returns %i", async (status, code, message) => {
@@ -273,7 +277,101 @@ describe("MH-10 menu editing with the real API client", () => {
     expect(editor).toHaveValue("Draft stew");
     if (status === 401) expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
     if (status === 422) expect(editor).toHaveAttribute("readonly");
-    if (status === 500) expect(button("Save menu")).toBeEnabled();
+    if ([400, 403, 500].includes(status)) expect(button("Save menu")).toBeEnabled();
+    if (status !== 500) expect(screen.queryByRole("button", { name: /Retry|Reload day/ })).not.toBeInTheDocument();
+  });
+
+  it("offers Reload day when the slot was deleted, then shows the current slots", async () => {
+    const dayLists = [[{ id: 1 }, { id: 2 }], [{ id: 2 }]];
+    const fetchMock = fakeApi({
+      routes: {
+        [`GET /slots?date=${DATE}`]: () => Response.json(dayLists.shift()),
+        "PUT /slots/1/menu": () => error(404, "SLOT_NOT_FOUND"),
+      },
+    });
+    const user = openApp();
+    const editor = await menuEditor();
+    fireEvent.change(editor, { target: { value: "Draft stew" } });
+
+    await user.click(button("Save menu"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /slot no longer exists, so the menu was not saved/,
+    );
+    expect(editor).toHaveValue("Draft stew");
+
+    // The draft is still unsaved: reloading asks before discarding it
+    await user.click(button("Reload day"));
+    await user.click(
+      within(screen.getByRole("alertdialog", { name: "Leave without saving?" }))
+        .getByRole("button", { name: "Discard changes" }),
+    );
+
+    expect(await screen.findByRole("button", { name: /18:00.*19:00/ })).toHaveAttribute("aria-current", "true");
+    expect(screen.queryByRole("button", { name: /12:00.*13:00/ })).not.toBeInTheDocument();
+    expect(await menuEditor()).toHaveValue("");
+    expect(window.location.search).toBe(`?date=${DATE}&slot=2`);
+    expect(writes(fetchMock)).toHaveLength(1);
+  });
+
+  it("keeps the saved menu when removing it fails", async () => {
+    const fetchMock = fakeApi({ routes: { "PUT /slots/1/menu": () => error(500, "SERVER_ERROR") } });
+    const user = openApp(`${PAGE}&slot=1`);
+    const editor = await menuEditor();
+
+    await user.click(button("Remove menu"));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove menu" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Something went wrong on our side, so the menu was not saved/,
+    );
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Menu removed from/)).not.toBeInTheDocument();
+    expect(editor).toHaveValue(soup);
+    expect(button(/12:00.*13:00/)).toHaveTextContent("Menu set");
+    expect(button("Remove menu")).toBeEnabled();
+    expect(writes(fetchMock).map(([, { body }]) => JSON.parse(body))).toEqual([{ menu: null }]);
+  });
+
+  it.each([
+    ["the slot list", `GET /slots?date=${DATE}`],
+    ["one slot's menu", "GET /slots/2"],
+  ])("retries the day after %s fails to load", async (_, route) => {
+    let failed = false;
+    const fetchMock = fakeApi({
+      routes: {
+        [route]: () => {
+          if (failed) return undefined;
+          failed = true;
+          throw new TypeError("Network unavailable");
+        },
+      },
+    });
+    const user = openApp(`${PAGE}&slot=2`);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/could not reach the server/);
+    expect(screen.queryByRole("textbox", { name: "Menu text" })).not.toBeInTheDocument();
+
+    await user.click(within(alert).getByRole("button", { name: "Retry" }));
+    // Retry keeps the slot asked in the URL
+    expect(await menuEditor()).toHaveValue("");
+    expect(button(/18:00.*19:00/)).toHaveAttribute("aria-current", "true");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith(route.split(" ")[1]))).toHaveLength(2);
+  });
+
+  it.each([
+    [401, "NOT_AUTHENTICATED", /session has expired\. Log in again/],
+    [403, "FORBIDDEN", /Only employees and the warden can manage menus/],
+  ])("shows a day load that returns %i without a Retry button", async (status, code, message) => {
+    fakeApi({ routes: { [`GET /slots?date=${DATE}`]: () => error(status, code) } });
+    openApp();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(message);
+    expect(within(alert).queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(within(alert).queryAllByRole("link", { name: "Log in" })).toHaveLength(status === 401 ? 1 : 0);
+    expect(screen.queryByRole("textbox", { name: "Menu text" })).not.toBeInTheDocument();
   });
 
   it("retries a failed load of previous menus", async () => {
