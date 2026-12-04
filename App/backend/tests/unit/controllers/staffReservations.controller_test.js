@@ -23,8 +23,8 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("staff reservations controller unit tests (MH-07)", () => {
-  it("rejects non-object bodies or invalid slotId/partySize with 400 INVALID_INPUT", async () => {
+void describe("staff reservations controller unit tests (MH-07)", () => {
+  void it("rejects non-object bodies or invalid slotId/partySize with 400 INVALID_INPUT", async () => {
     const serviceMock = mock.method(staffReservationsService, "createStaffReservation", async () => ({}));
 
     const invalidBodies = [
@@ -53,7 +53,7 @@ describe("staff reservations controller unit tests (MH-07)", () => {
     assert.equal(serviceMock.mock.callCount(), 0);
   });
 
-  it("requires exactly one of hikerId, newHiker, or temporaryHiker", async () => {
+  void it("requires exactly one of hikerId, newHiker, or temporaryHiker", async () => {
     const serviceMock = mock.method(staffReservationsService, "createStaffReservation", async () => ({}));
 
     const missingSelection = { slotId: 5, partySize: 2 };
@@ -81,7 +81,7 @@ describe("staff reservations controller unit tests (MH-07)", () => {
     assert.equal(serviceMock.mock.callCount(), 0);
   });
 
-  it("rejects non-positive-integer hikerId with 400 INVALID_INPUT", async () => {
+  void it("rejects non-positive-integer hikerId with 400 INVALID_INPUT", async () => {
     const serviceMock = mock.method(staffReservationsService, "createStaffReservation", async () => ({}));
 
     for (const hikerId of [0, -5, "abc", 1.5]) {
@@ -101,7 +101,7 @@ describe("staff reservations controller unit tests (MH-07)", () => {
     assert.equal(serviceMock.mock.callCount(), 0);
   });
 
-  it("delegates valid requests to staffReservationsService and returns 201", async () => {
+  void it("delegates valid requests to staffReservationsService and returns 201", async () => {
     const created = { id: 99, slotId: 5, partySize: 2, status: "confirmed" };
     const serviceMock = mock.method(
       staffReservationsService,

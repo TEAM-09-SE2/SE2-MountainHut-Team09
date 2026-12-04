@@ -47,9 +47,9 @@ async function assertServiceError(promise, ErrorType, statusCode, code, message)
   });
 }
 
-describe("createEmployee_unit", () => {
+void describe("createEmployee_unit", () => {
   // Verifies a new employee is stored with normalized fields, role employee, the temporary password flag and a verifiable hash.
-  it("creates an employee with normalized fields and a hashed temporary password", async () => {
+  void it("creates an employee with normalized fields and a hashed temporary password", async () => {
     const { findUserByEmailMock, createUserMock } = mockSuccessfulCreation();
 
     const result = await staffService.createEmployee({
@@ -82,7 +82,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies the response never exposes the password, hash, salt or hiker-only fields.
-  it("returns only the documented employee fields", async () => {
+  void it("returns only the documented employee fields", async () => {
     mockSuccessfulCreation();
 
     const result = await staffService.createEmployee(validEmployee());
@@ -91,7 +91,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies role and mustChangePassword sent by the client cannot change the stored account.
-  it("ignores role and mustChangePassword values sent in the request", async () => {
+  void it("ignores role and mustChangePassword values sent in the request", async () => {
     const { createUserMock } = mockSuccessfulCreation();
 
     const result = await staffService.createEmployee({ ...validEmployee(), role: "warden", mustChangePassword: false });
@@ -104,7 +104,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies a missing, null or blank phone is stored as null.
-  it("stores a missing, null or blank phone as null", async () => {
+  void it("stores a missing, null or blank phone as null", async () => {
     const { createUserMock } = mockSuccessfulCreation();
 
     for (const phone of [undefined, null, "", "   "]) {
@@ -116,7 +116,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies the boundary values of the shared rules are accepted: 8-character password, 255-character email, 100-character names.
-  it("accepts values exactly at the length limits", async () => {
+  void it("accepts values exactly at the length limits", async () => {
     const { createUserMock } = mockSuccessfulCreation();
     const email = `${"a".repeat(243)}@example.com`;
 
@@ -127,7 +127,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies hiker-only fields are rejected even when null or empty, without touching the repository.
-  it("rejects emergency contact and notes fields, even when null or empty", async () => {
+  void it("rejects emergency contact and notes fields, even when null or empty", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
     const createUserMock = mock.method(authRepository, "createUser");
 
@@ -145,7 +145,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies missing, non-string or malformed emails are rejected without touching the repository.
-  it("rejects missing, non-string and malformed emails", async () => {
+  void it("rejects missing, non-string and malformed emails", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
 
     for (const email of [undefined, null, "", 42, "not-an-email", "name@example"]) {
@@ -156,7 +156,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies the temporary password follows the password rule of at least 8 characters.
-  it("rejects missing, non-string and short temporary passwords", async () => {
+  void it("rejects missing, non-string and short temporary passwords", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
 
     for (const password of [undefined, null, "", 12345678, "1234567"]) {
@@ -167,7 +167,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies first and last name are both required and must be non-blank strings.
-  it("rejects missing, blank and non-string first or last names", async () => {
+  void it("rejects missing, blank and non-string first or last names", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
 
     for (const firstName of [undefined, null, "", "   ", 42]) {
@@ -181,7 +181,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies emails over 255 characters and names over 100 characters are rejected.
-  it("rejects values over the length limits", async () => {
+  void it("rejects values over the length limits", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
     const message = "Email must be at most 255 characters and names at most 100 characters long.";
 
@@ -193,7 +193,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies the optional phone follows the same rule as registration.
-  it("rejects invalid phone numbers", async () => {
+  void it("rejects invalid phone numbers", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
 
     for (const phone of ["12345678901", "333-123", "phone", 3331234567]) {
@@ -204,7 +204,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies an email already used by any account gives 409 EMAIL_ALREADY_USED and nothing is created.
-  it("rejects an email that is already used", async () => {
+  void it("rejects an email that is already used", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail", async () => ({ id: 1, email: "employee@example.com", role: "hiker" }));
     const createUserMock = mock.method(authRepository, "createUser");
 
@@ -218,7 +218,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies a unique violation from a concurrent insert is reported as 409 EMAIL_ALREADY_USED.
-  it("maps a unique-email violation during insert to a conflict", async () => {
+  void it("maps a unique-email violation during insert to a conflict", async () => {
     mock.method(authRepository, "findUserByEmail", async () => null);
     mock.method(authRepository, "createUser", async () => {
       throw Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" });
@@ -228,7 +228,7 @@ describe("createEmployee_unit", () => {
   });
 
   // Verifies unexpected repository errors are passed on unchanged.
-  it("propagates unexpected repository errors", async () => {
+  void it("propagates unexpected repository errors", async () => {
     const failure = new Error("database unavailable");
     mock.method(authRepository, "findUserByEmail", async () => null);
     mock.method(authRepository, "createUser", async () => { throw failure; });
@@ -237,9 +237,9 @@ describe("createEmployee_unit", () => {
   });
 });
 
-describe("listEmployees_unit", () => {
+void describe("listEmployees_unit", () => {
   // Verifies the service returns the employees exactly as the repository gives them.
-  it("returns the employees from the repository", async () => {
+  void it("returns the employees from the repository", async () => {
     const employees = [
       { id: 3, email: "a@example.com", firstName: "Ada", lastName: "Alfa", phone: null, mustChangePassword: true, createdAt: new Date("2026-11-01T10:00:00Z") },
       { id: 4, email: "b@example.com", firstName: "Bea", lastName: "Beta", phone: "3331234567", mustChangePassword: false, createdAt: new Date("2026-11-02T10:00:00Z") },
@@ -253,14 +253,14 @@ describe("listEmployees_unit", () => {
   });
 
   // Verifies an empty list is returned when there are no employees.
-  it("returns an empty list when there are no employees", async () => {
+  void it("returns an empty list when there are no employees", async () => {
     mock.method(staffRepository, "listEmployees", async () => []);
 
     assert.deepEqual(await staffService.listEmployees(), []);
   });
 
   // Verifies repository errors are passed on unchanged.
-  it("propagates repository errors", async () => {
+  void it("propagates repository errors", async () => {
     const failure = new Error("database unavailable");
     mock.method(staffRepository, "listEmployees", async () => { throw failure; });
 
@@ -268,9 +268,9 @@ describe("listEmployees_unit", () => {
   });
 });
 
-describe("registerUser_unit (shared account rules)", () => {
+void describe("registerUser_unit (shared account rules)", () => {
   // Verifies public registration, which shares the account rules with employee creation, still creates hikers with a permanent password.
-  it("always registers a hiker with a permanent password", async () => {
+  void it("always registers a hiker with a permanent password", async () => {
     const { createUserMock } = mockSuccessfulCreation();
 
     const result = await authService.registerUser({ ...validEmployee(), role: "warden", mustChangePassword: true });
@@ -282,7 +282,7 @@ describe("registerUser_unit (shared account rules)", () => {
   });
 
   // Verifies the new length limits also apply to registration.
-  it("rejects emails over 255 characters and names over 100 characters", async () => {
+  void it("rejects emails over 255 characters and names over 100 characters", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail");
 
     for (const fields of [{ email: `${"a".repeat(244)}@example.com` }, { firstName: "F".repeat(101) }, { lastName: "L".repeat(101) }]) {

@@ -135,9 +135,9 @@ after(async () => {
   }
 });
 
-describe("cancel a booking repository and service integration (MH-08)", () => {
+void describe("cancel a booking repository and service integration (MH-08)", () => {
   // Uses PostgreSQL to verify the hiker's cancellation sets status, cancelled_at and cancelled_by and returns them as stored.
-  it("marks the hiker's booking as cancelled, by the hiker, and returns what was stored", async () => {
+  void it("marks the hiker's booking as cancelled, by the hiker, and returns what was stored", async () => {
     const slotId = await createSlot("2091-03-10T12:00:00+01:00", "2091-03-10T14:00:00+01:00");
     const booking = await book(ada, slotId, 3);
     const before = Date.now();
@@ -163,7 +163,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify nothing is deleted: the seat and requirement rows stay as history.
-  it("keeps the seat and requirement rows of the cancelled booking", async () => {
+  void it("keeps the seat and requirement rows of the cancelled booking", async () => {
     const slotId = await createSlot("2091-03-11T12:00:00+01:00", "2091-03-11T14:00:00+01:00");
     const booking = await book(ada, slotId, 5, [
       { peopleCount: 1, hasAllergies: true, description: "Peanut allergy" },
@@ -181,7 +181,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify the seats are free at once and another hiker can take them.
-  it("frees the seats at once for other guests", async () => {
+  void it("frees the seats at once for other guests", async () => {
     const slotId = await createSlot("2091-03-12T12:00:00+01:00", "2091-03-12T14:00:00+01:00", { 1: 4 });
     const booking = await book(ada, slotId, 4);
     await assertServiceError(book(grace, slotId, 2), ConflictError, 409, "NOT_ENOUGH_SEATS");
@@ -196,7 +196,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify the hiker can book the same slot again after cancelling.
-  it("lets the hiker book the same slot again", async () => {
+  void it("lets the hiker book the same slot again", async () => {
     const slotId = await createSlot("2091-03-13T12:00:00+01:00", "2091-03-13T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
     await assertServiceError(book(ada, slotId, 1), ConflictError, 409, "ALREADY_BOOKED");
@@ -210,7 +210,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a booking of another hiker is answered 404 RESERVATION_NOT_FOUND and stays confirmed.
-  it("answers 404 RESERVATION_NOT_FOUND for another hiker's booking and changes nothing", async () => {
+  void it("answers 404 RESERVATION_NOT_FOUND for another hiker's booking and changes nothing", async () => {
     const slotId = await createSlot("2091-03-14T12:00:00+01:00", "2091-03-14T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
 
@@ -222,13 +222,13 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a booking id that does not exist is answered 404 RESERVATION_NOT_FOUND.
-  it("answers 404 RESERVATION_NOT_FOUND for a booking that does not exist", async () => {
+  void it("answers 404 RESERVATION_NOT_FOUND for a booking that does not exist", async () => {
     await assertServiceError(reservationService.cancelBooking(2147483647, ada.id), NotFoundError, 404, "RESERVATION_NOT_FOUND");
     assert.equal(sendMock.mock.callCount(), 0);
   });
 
   // Uses PostgreSQL to verify a second cancellation is refused with 409 and keeps the first cancellation's time and canceller.
-  it("answers 409 RESERVATION_CANCELLED to a second cancellation and keeps the first one", async () => {
+  void it("answers 409 RESERVATION_CANCELLED to a second cancellation and keeps the first one", async () => {
     const slotId = await createSlot("2091-03-15T12:00:00+01:00", "2091-03-15T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
     await reservationService.cancelBooking(booking.id, ada.id);
@@ -241,7 +241,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a cancelled booking can no longer be changed (MH-06).
-  it("refuses to change a cancelled booking", async () => {
+  void it("refuses to change a cancelled booking", async () => {
     const slotId = await createSlot("2091-03-16T12:00:00+01:00", "2091-03-16T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
     await reservationService.cancelBooking(booking.id, ada.id);
@@ -252,7 +252,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a booking can be cancelled while its slot is in progress, freeing its seats.
-  it("cancels a booking while its slot is in progress", async () => {
+  void it("cancels a booking while its slot is in progress", async () => {
     const slotId = await createSlot(new Date(Date.now() - 10 * 60 * 1000), new Date(Date.now() + 50 * 60 * 1000));
     const bookingId = await insertBooking(ada.id, slotId, 2);
 
@@ -264,7 +264,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a booking whose slot has ended is refused with 422 SLOT_ENDED and stays confirmed.
-  it("answers 422 SLOT_ENDED for a booking whose slot has ended and changes nothing", async () => {
+  void it("answers 422 SLOT_ENDED for a booking whose slot has ended and changes nothing", async () => {
     const slotId = await createSlot(new Date(Date.now() - 3 * HOUR), new Date(Date.now() - 2 * HOUR));
     const bookingId = await insertBooking(ada.id, slotId, 2);
 
@@ -275,7 +275,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify the email is built from the stored booking: reference, slot in the hut's time, party size and requirements.
-  it("emails the hiker the details of the cancelled booking", async () => {
+  void it("emails the hiker the details of the cancelled booking", async () => {
     const slotId = await createSlot("2091-07-20T12:00:00+02:00", "2091-07-20T13:30:00+02:00");
     const booking = await book(ada, slotId, 3, [{ peopleCount: 1, hasAllergies: true, description: "Shellfish allergy" }]);
 
@@ -293,7 +293,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a failed email never undoes the cancellation.
-  it("keeps the cancellation and answers confirmationSent false when the email fails", async () => {
+  void it("keeps the cancellation and answers confirmationSent false when the email fails", async () => {
     const slotId = await createSlot("2091-03-20T12:00:00+01:00", "2091-03-20T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
     sendMock.mock.mockImplementation(async () => { throw new Error("SMTP unavailable"); });
@@ -308,7 +308,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify the hiker's list shows the cancelled booking as not cancellable, with its cancellation time.
-  it("shows the cancelled booking in the hiker's list as no longer cancellable", async () => {
+  void it("shows the cancelled booking in the hiker's list as no longer cancellable", async () => {
     const slotId = await createSlot("2091-03-21T12:00:00+01:00", "2091-03-21T14:00:00+01:00");
     const booking = await book(grace, slotId, 2);
     const before = (await reservationService.getMyReservations(grace.id)).find((item) => item.id === booking.id);
@@ -324,7 +324,7 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify the staff list shows when the hiker cancelled the booking and that the hiker is the canceller, and still lists its tables.
-  it("shows the cancellation time and the hiker as canceller in the staff list", async () => {
+  void it("shows the cancellation time and the hiker as canceller in the staff list", async () => {
     const slotId = await createSlot("2091-03-22T12:00:00+01:00", "2091-03-22T14:00:00+01:00");
     const booking = await book(ada, slotId, 2);
 
@@ -339,9 +339,9 @@ describe("cancel a booking repository and service integration (MH-08)", () => {
   });
 });
 
-describe("cancel a booking concurrency on PostgreSQL (MH-08)", () => {
+void describe("cancel a booking concurrency on PostgreSQL (MH-08)", () => {
   // Uses PostgreSQL to verify two cancellations of the same booking run one after the other: the first wins, the second gets 409.
-  it("lets only the first of two simultaneous cancellations succeed", async () => {
+  void it("lets only the first of two simultaneous cancellations succeed", async () => {
     const slotId = await createSlot("2091-04-10T12:00:00+02:00", "2091-04-10T14:00:00+02:00");
     const booking = await book(ada, slotId, 2);
     const firstHolds = pauseAfter("cancelReservation");
@@ -361,7 +361,7 @@ describe("cancel a booking concurrency on PostgreSQL (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a change (MH-06) that waits for a cancellation of the same booking is refused once the cancellation commits.
-  it("refuses a change that waited for the cancellation of the same booking", async () => {
+  void it("refuses a change that waited for the cancellation of the same booking", async () => {
     const slotId = await createSlot("2091-04-11T12:00:00+02:00", "2091-04-11T14:00:00+02:00");
     const otherSlotId = await createSlot("2091-04-12T12:00:00+02:00", "2091-04-12T14:00:00+02:00");
     const booking = await book(ada, slotId, 2);
@@ -383,7 +383,7 @@ describe("cancel a booking concurrency on PostgreSQL (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a cancellation that waits for a change of party size cancels the changed booking.
-  it("cancels the booking after a party-size change it waited for", async () => {
+  void it("cancels the booking after a party-size change it waited for", async () => {
     const slotId = await createSlot("2091-04-13T12:00:00+02:00", "2091-04-13T14:00:00+02:00");
     const booking = await book(ada, slotId, 2);
     mock.method(confirmationEmailService, "sendBookingUpdate", async () => false);
@@ -406,7 +406,7 @@ describe("cancel a booking concurrency on PostgreSQL (MH-08)", () => {
   });
 
   // Uses PostgreSQL to verify a cancellation that waits for a change of slot (MH-06) cancels the booking in its new slot instead of answering 404.
-  it("cancels the booking after a slot change it waited for", async () => {
+  void it("cancels the booking after a slot change it waited for", async () => {
     const slotId = await createSlot("2091-04-14T12:00:00+02:00", "2091-04-14T14:00:00+02:00");
     const newSlotId = await createSlot("2091-04-15T12:00:00+02:00", "2091-04-15T14:00:00+02:00");
     const booking = await book(ada, slotId, 2);

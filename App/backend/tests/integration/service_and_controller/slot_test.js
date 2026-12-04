@@ -72,7 +72,7 @@ function createAuthCookie(role = "employee", userId) {
 
 before(async () => {
   process.env.JWT_SECRET = testJwtSecret;
-
+  await pool.query("ALTER TABLE slot ADD COLUMN IF NOT EXISTS menu TEXT");
   server = app.listen(0, "127.0.0.1");
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -109,9 +109,9 @@ beforeEach(async () => {
   await clearCtrlSlots();
 });
 
-describe("slots controller and service integration", () => {
-  describe("POST /api/v1/slots", () => {
-    it("returns 201 with created slot for authenticated staff user", async () => {
+void describe("slots controller and service integration", () => {
+  void describe("POST /api/v1/slots", () => {
+    void it("returns 201 with created slot for authenticated staff user", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -129,7 +129,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.totalSeats, 4);
     });
 
-    it("returns 401 NOT_AUTHENTICATED when request has no token cookie", async () => {
+    void it("returns 401 NOT_AUTHENTICATED when request has no token cookie", async () => {
       const response = await fetch(baseUrl, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -145,7 +145,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.error, "NOT_AUTHENTICATED");
     });
 
-    it("returns 403 FORBIDDEN_ROLE when user has hiker role", async () => {
+    void it("returns 403 FORBIDDEN_ROLE when user has hiker role", async () => {
       const hikerCookie = createAuthCookie("hiker");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -162,7 +162,7 @@ describe("slots controller and service integration", () => {
       assert.equal(body.error, "FORBIDDEN_ROLE");
     });
 
-    it("returns 400 INVALID_INPUT if input validation fails", async () => {
+    void it("returns 400 INVALID_INPUT if input validation fails", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(baseUrl, {
         method: "POST",
@@ -180,8 +180,8 @@ describe("slots controller and service integration", () => {
     });
   });
 
-  describe("GET /api/v1/slots/:id", () => {
-    it("returns 404 SLOT_NOT_FOUND when requesting non-existent slot", async () => {
+  void describe("GET /api/v1/slots/:id", () => {
+    void it("returns 404 SLOT_NOT_FOUND when requesting non-existent slot", async () => {
       const employeeCookie = createAuthCookie("employee");
       const response = await fetch(`${baseUrl}/999999`, {
         headers: { cookie: employeeCookie },
@@ -190,6 +190,38 @@ describe("slots controller and service integration", () => {
 
       assert.equal(response.status, 404);
       assert.equal(body.error, "SLOT_NOT_FOUND");
+    });
+  });
+
+  describe("GET /api/v1/slots (MH-11)", () => {
+    it("returns 200 with menu field for each slot and 400 INVALID_DATE on bad query", async () => {
+      const slotRes = await pool.query(
+        `INSERT INTO slot (start_at, end_at, created_by, menu)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id`,
+        [`${CTRL_DATE}T12:00:00+02:00`, `${CTRL_DATE}T14:00:00+02:00`, employeeUserId, "**Menu**: Zuppa d'orzo"],
+      );
+      const emptyMenuSlotRes = await pool.query(
+        `INSERT INTO slot (start_at, end_at, created_by, menu)
+         VALUES ($1, $2, $3, NULL)
+         RETURNING id`,
+        [`${CTRL_DATE}T19:00:00+02:00`, `${CTRL_DATE}T21:00:00+02:00`, employeeUserId],
+      );
+
+      const res = await fetch(`${baseUrl}?date=${CTRL_DATE}`);
+      const body = await res.json();
+
+      assert.equal(res.status, 200);
+      assert.equal(body.length, 2);
+      assert.equal(body[0].id, slotRes.rows[0].id);
+      assert.equal(body[0].menu, "**Menu**: Zuppa d'orzo");
+      assert.equal(body[1].id, emptyMenuSlotRes.rows[0].id);
+      assert.equal(body[1].menu, null);
+
+      const badRes = await fetch(`${baseUrl}?date=2096-02-30`);
+      const badBody = await badRes.json();
+      assert.equal(badRes.status, 400);
+      assert.equal(badBody.error, "INVALID_DATE");
     });
   });
 });

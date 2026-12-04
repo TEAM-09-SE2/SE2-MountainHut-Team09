@@ -32,9 +32,9 @@ async function assertServiceError(promise, ErrorType, statusCode, code, message)
   });
 }
 
-describe("auth repository and service integration", () => {
+void describe("auth repository and service integration", () => {
   // Uses PostgreSQL to verify registration persists normalized fields and a password hash that can be verified.
-  it("registers a user and retrieves the persisted user by email and ID", async (t) => {
+  void it("registers a user and retrieves the persisted user by email and ID", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 
@@ -61,7 +61,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Uses PostgreSQL to verify an omitted optional phone number is stored as NULL.
-  it("stores NULL when registration omits the optional phone number", async (t) => {
+  void it("stores NULL when registration omits the optional phone number", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 
@@ -73,7 +73,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Uses PostgreSQL to verify the emergency contact and notes are stored trimmed and read back by ID.
-  it("stores the emergency contact and notes when registration provides them", async (t) => {
+  void it("stores the emergency contact and notes when registration provides them", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 
@@ -93,7 +93,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Verifies the service rejects invalid registration fields with the documented error without inserting a user.
-  it("rejects invalid registration inputs", async (t) => {
+  void it("rejects invalid registration inputs", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
     const invalidCases = [
@@ -112,7 +112,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Verifies an existing database row prevents duplicate registration with a normalized email.
-  it("rejects registration when the normalized email already exists", async (t) => {
+  void it("rejects registration when the normalized email already exists", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
     await authService.registerUser(validRegistration(email));
@@ -121,7 +121,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Verifies missing or non-string login credentials are rejected before user lookup.
-  it("rejects missing or invalid login credentials", async () => {
+  void it("rejects missing or invalid login credentials", async () => {
     const email = createTestEmail();
     const invalidCredentials = [{}, { email, password: "" }, { email: 123, password: "password123" }, { email, password: 123 }];
 
@@ -131,7 +131,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Verifies login reads the registered user from PostgreSQL and returns only public user fields.
-  it("logs in with valid credentials after registration", async (t) => {
+  void it("logs in with valid credentials after registration", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
     const registeredUser = await authService.registerUser(validRegistration(email));
@@ -144,7 +144,7 @@ describe("auth repository and service integration", () => {
   });
 
   // Verifies nonexistent users and incorrect passwords produce the same authentication error.
-  it("rejects nonexistent users and incorrect passwords", async (t) => {
+  void it("rejects nonexistent users and incorrect passwords", async (t) => {
     const email = createTestEmail();
     await trackTestEmail(t, email);
 

@@ -4,6 +4,7 @@ import {
   createSlotController,
   getSlotByIdController,
   copyWeekController,
+  updateSlotMenuController,
 } from "../controllers/slot.controllers.js";
 import { requireAuth } from "../middlewares/auth.js";
 import { requireRole } from "../middlewares/requireRole.js";
@@ -32,6 +33,12 @@ router.get(
   requireAuth,
   requireRole("employee", "warden"),
   getSlotByIdController,
+);
+router.put(
+  "/:id/menu",
+  requireAuth,
+  requireRole("employee", "warden"),
+  updateSlotMenuController,
 );
 
 export default router;

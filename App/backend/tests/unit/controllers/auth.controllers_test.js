@@ -53,9 +53,9 @@ function createResponse() {
     };
 }
 
-describe("authController.register", () => {
+void describe("authController.register", () => {
     // Verifies successful registration returns the created user with HTTP 201.
-    it("returns 201 with the user when registration succeeds", async () => {
+    void it("returns 201 with the user when registration succeeds", async () => {
         const requestBody = { email: "hiker@example.com", password: "password123", firstName: "Ada", lastName: "Lovelace" };
         const user = validUser();
         const registerUserMock = mock.method(authService, "registerUser", async () => user);
@@ -71,7 +71,7 @@ describe("authController.register", () => {
 
     // Verifies missing or invalid bodies are rejected without calling the service.
     // Express 5 forwards the rejected promise to the error middleware.
-    it("rejects missing, empty, and invalid request bodies", async () => {
+    void it("rejects missing, empty, and invalid request bodies", async () => {
         const registerUserMock = mock.method(authService, "registerUser");
 
         for (const body of [undefined, null, {}, [], "invalid"]) {
@@ -89,7 +89,7 @@ describe("authController.register", () => {
     });
 
     // Verifies documented and unexpected registration errors are rethrown unchanged for the error middleware.
-    it("rethrows documented and unexpected service errors unchanged", async () => {
+    void it("rethrows documented and unexpected service errors unchanged", async () => {
         const errors = [
             new BadRequestError("Invalid input.", "INVALID_INPUT"),
             new ConflictError("Email already used.", "EMAIL_ALREADY_USED"),
@@ -108,9 +108,9 @@ describe("authController.register", () => {
     });
 });
 
-describe("authController.login", () => {
+void describe("authController.login", () => {
     // Verifies successful login returns the user and sets a cookie whose token holds only id and role.
-    it("returns 200, the user, and a valid authentication cookie on success", async () => {
+    void it("returns 200, the user, and a valid authentication cookie on success", async () => {
         process.env.JWT_SECRET = "auth-controller-test-secret";
         process.env.NODE_ENV = "test";
         const requestBody = { email: "hiker@example.com", password: "password123" };
@@ -134,7 +134,7 @@ describe("authController.login", () => {
     });
 
     // Verifies missing or invalid bodies are rejected without calling the service or setting a cookie.
-    it("rejects missing, empty, and invalid request bodies", async () => {
+    void it("rejects missing, empty, and invalid request bodies", async () => {
         const loginUserMock = mock.method(authService, "loginUser");
 
         for (const body of [undefined, null, {}, [], "invalid"]) {
@@ -152,7 +152,7 @@ describe("authController.login", () => {
     });
 
     // Verifies documented and unexpected login errors are rethrown unchanged and no cookie is set.
-    it("rethrows documented and unexpected service errors unchanged", async () => {
+    void it("rethrows documented and unexpected service errors unchanged", async () => {
         const errors = [
             new BadRequestError("Invalid input.", "INVALID_INPUT"),
             new UnauthorizedError("Invalid email or password.", "INVALID_CREDENTIALS"),
@@ -174,9 +174,9 @@ describe("authController.login", () => {
     });
 });
 
-describe("authController.me", () => {
+void describe("authController.me", () => {
     // Verifies the profile is read through the service using only the id from the token.
-    it("returns 200 with the profile of the authenticated user", async () => {
+    void it("returns 200 with the profile of the authenticated user", async () => {
         const profile = validProfile();
         const getCurrentUserMock = mock.method(authService, "getCurrentUser", async () => profile);
         const res = createResponse();
@@ -190,7 +190,7 @@ describe("authController.me", () => {
     });
 
     // Verifies a token whose user no longer exists is rejected with the service error.
-    it("rethrows the service error when the user no longer exists", async () => {
+    void it("rethrows the service error when the user no longer exists", async () => {
         const error = new UnauthorizedError("User is not authenticated.", "NOT_AUTHENTICATED");
         mock.method(authService, "getCurrentUser", async () => { throw error; });
         const res = createResponse();
@@ -200,9 +200,9 @@ describe("authController.me", () => {
     });
 });
 
-describe("authController.logout", () => {
+void describe("authController.logout", () => {
     // Verifies logout clears the authentication cookie and ends the response with HTTP 204.
-    it("clears the authentication cookie and returns 204", () => {
+    void it("clears the authentication cookie and returns 204", () => {
         process.env.NODE_ENV = "production";
         const res = createResponse();
 

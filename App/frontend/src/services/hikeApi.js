@@ -1,0 +1,64 @@
+import { API_ORIGIN } from "../api/apiOrigin";
+
+const API_BASE_URL = `${API_ORIGIN}/api/v1`;
+
+//Same error shape as the other services: `status` and `code` come from the API ({ error, message })
+const handleResponse = async (response) => {
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok) {
+    const error = new Error(data?.message || "An unexpected error occurred.");
+    error.status = response.status;
+    error.code = data?.error || "UNKNOWN_ERROR";
+    throw error;
+  }
+
+  return data;
+};
+
+/**
+ * The predefined hikes the hiker can start from (a fixed list, ordered by destination).
+ */
+export const fetchPredefinedHikes = async () => {
+  const response = await fetch(`${API_BASE_URL}/predefined-hikes`, {
+    method: "GET",
+    credentials: "include",
+  });
+  return handleResponse(response);
+};
+
+/**
+ * Registers a planned hike for the logged-in hiker.
+ * @param {{
+ *   destination: string,
+ *   route: string,
+ *   passagePoints?: string[],
+ *   departureAt: string,
+ *   expectedReturnAt: string
+ * }} hike - times in ISO 8601 with an offset
+ */
+export const registerHike = async (hike) => {
+  const response = await fetch(`${API_BASE_URL}/hikes`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(hike),
+  });
+  return handleResponse(response);
+};
+
+/**
+ * The hikes registered by the logged-in hiker, latest departure first.
+ */
+export const fetchMyHikes = async () => {
+  const response = await fetch(`${API_BASE_URL}/me/hikes`, {
+    method: "GET",
+    credentials: "include",
+  });
+  return handleResponse(response);
+};

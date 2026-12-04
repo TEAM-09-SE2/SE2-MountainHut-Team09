@@ -8,6 +8,7 @@ import reservationRouter from "./routes/reservation.routes.js";
 import slotRouter from "./routes/slot.routes.js";
 import availabilityRouter from "./routes/availability.routes.js";
 import staffRouter from "./routes/staff.routes.js";
+import hikeRouter from "./routes/hike.routes.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -28,6 +29,7 @@ app.use("/api/v1/slots", slotRouter);
 app.use("/api/v1", reservationRouter);
 app.use("/api/v1", availabilityRouter);
 app.use("/api/v1", staffRouter);
+app.use("/api/v1", hikeRouter);
 
 // Docker image: this server also serves the built frontend (FRONTEND_DIST is set by App/docker/start.sh).
 // In development it is unset and Vite serves the frontend on port 5173.

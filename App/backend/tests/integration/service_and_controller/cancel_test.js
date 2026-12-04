@@ -117,9 +117,9 @@ async function cancel(path, cookie, body) {
   return { status: response.status, body: await response.json() };
 }
 
-describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
+void describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   // Verifies the hiker gets 200 with the cancelled booking in the documented format and confirmationSent true.
-  it("answers 200 with the cancelled booking in the documented format", async () => {
+  void it("answers 200 with the cancelled booking in the documented format", async () => {
     mockDatabase();
 
     const response = await cancel("/reservations/31/cancel", hikerCookie);
@@ -138,7 +138,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies the booking is looked up only among the logged-in hiker's bookings and cancelled in their name, in one committed transaction.
-  it("cancels only within the logged-in hiker's bookings, in one transaction", async () => {
+  void it("cancels only within the logged-in hiker's bookings, in one transaction", async () => {
     const mocks = mockDatabase();
 
     await cancel("/reservations/31/cancel", hikerCookie);
@@ -149,7 +149,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a body cannot change whose booking is cancelled or who is recorded as canceller.
-  it("ignores a body that names another hiker", async () => {
+  void it("ignores a body that names another hiker", async () => {
     const mocks = mockDatabase();
 
     const response = await cancel("/reservations/31/cancel", hikerCookie, { hikerId: 13, cancelledBy: 3 });
@@ -160,7 +160,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies the "booking cancelled" email goes to the hiker with the documented subject after the commit.
-  it("emails the hiker after the cancellation is committed", async () => {
+  void it("emails the hiker after the cancellation is committed", async () => {
     const mocks = mockDatabase();
 
     await cancel("/reservations/31/cancel", hikerCookie);
@@ -174,7 +174,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies the cancellation is still answered 200 with confirmationSent false when the email cannot be sent.
-  it("answers 200 with confirmationSent false when the email fails", async () => {
+  void it("answers 200 with confirmationSent false when the email fails", async () => {
     const mocks = mockDatabase();
     mocks.sendMock.mock.mockImplementation(async () => { throw new Error("SMTP unavailable"); });
 
@@ -187,7 +187,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a booking that does not exist or belongs to another hiker is answered 404 RESERVATION_NOT_FOUND and rolled back.
-  it("answers 404 RESERVATION_NOT_FOUND when the booking is not the hiker's", async () => {
+  void it("answers 404 RESERVATION_NOT_FOUND when the booking is not the hiker's", async () => {
     const mocks = mockDatabase({ booking: null });
 
     const response = await cancel("/reservations/31/cancel", hikerCookie);
@@ -201,7 +201,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies an already cancelled booking is answered 409 RESERVATION_CANCELLED.
-  it("answers 409 RESERVATION_CANCELLED when the booking is already cancelled", async () => {
+  void it("answers 409 RESERVATION_CANCELLED when the booking is already cancelled", async () => {
     const mocks = mockDatabase({ booking: lockedBooking({ status: "cancelled" }) });
 
     const response = await cancel("/reservations/31/cancel", hikerCookie);
@@ -213,7 +213,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a booking whose slot has ended is answered 422 SLOT_ENDED.
-  it("answers 422 SLOT_ENDED when the slot has ended", async () => {
+  void it("answers 422 SLOT_ENDED when the slot has ended", async () => {
     const mocks = mockDatabase({
       booking: lockedBooking({ start_at: new Date("2001-12-15T11:00:00.000Z"), end_at: new Date("2001-12-15T13:00:00.000Z") }),
     });
@@ -227,7 +227,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a booking can be cancelled while its slot is in progress.
-  it("answers 200 while the slot is in progress", async () => {
+  void it("answers 200 while the slot is in progress", async () => {
     mockDatabase({
       booking: lockedBooking({ start_at: new Date(Date.now() - 10 * 60 * 1000), end_at: new Date(Date.now() + 50 * 60 * 1000) }),
     });
@@ -239,7 +239,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies an id that is not a positive integer is answered 400 INVALID_INPUT without touching the database.
-  it("answers 400 INVALID_INPUT for an id that is not a positive integer", async () => {
+  void it("answers 400 INVALID_INPUT for an id that is not a positive integer", async () => {
     const mocks = mockDatabase();
 
     for (const id of ["abc", "0", "-1", "1.5", "2147483648"]) {
@@ -252,7 +252,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a request without a login cookie, or with an invalid one, is answered 401 NOT_AUTHENTICATED.
-  it("answers 401 NOT_AUTHENTICATED without a valid login", async () => {
+  void it("answers 401 NOT_AUTHENTICATED without a valid login", async () => {
     const mocks = mockDatabase();
 
     const missing = await cancel("/reservations/31/cancel");
@@ -267,7 +267,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies staff cannot use the hiker's endpoint (403 FORBIDDEN_ROLE).
-  it("answers 403 FORBIDDEN_ROLE to staff", async () => {
+  void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
     const mocks = mockDatabase();
 
     const employee = await cancel("/reservations/31/cancel", employeeCookie);
@@ -279,7 +279,7 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 
   // Verifies a database failure is answered 500 INTERNAL_ERROR, rolled back, and sends no email.
-  it("answers 500 INTERNAL_ERROR and rolls back when the database fails", async () => {
+  void it("answers 500 INTERNAL_ERROR and rolls back when the database fails", async () => {
     const mocks = mockDatabase();
     mocks.cancelMock.mock.mockImplementation(async () => { throw new Error("connection lost"); });
 
@@ -292,9 +292,9 @@ describe("POST /api/v1/reservations/:id/cancel (MH-08)", () => {
   });
 });
 
-describe("POST /api/v1/staff/reservations/:id/cancel (MH-08)", () => {
+void describe("POST /api/v1/staff/reservations/:id/cancel (MH-08)", () => {
   // Verifies staff can no longer cancel bookings: only the hiker can cancel their own booking, so the staff endpoint does not exist.
-  it("answers 404 because the staff endpoint no longer exists", async () => {
+  void it("answers 404 because the staff endpoint no longer exists", async () => {
     const mocks = mockDatabase();
 
     for (const cookie of [employeeCookie, wardenCookie]) {

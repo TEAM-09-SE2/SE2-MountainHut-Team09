@@ -12,9 +12,9 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("password reset service unit tests (MH-07)", () => {
-  describe("requestPasswordReset", () => {
-    it("rejects non-string, oversized, or malformed emails with 400 INVALID_INPUT", async () => {
+void describe("password reset service unit tests (MH-07)", () => {
+  void describe("requestPasswordReset", () => {
+    void it("rejects non-string, oversized, or malformed emails with 400 INVALID_INPUT", async () => {
       const lookupMock = mock.method(authRepository, "findPasswordResetUserByEmail", async () => null);
 
       for (const badEmail of [undefined, null, 123, "not-an-email", `${"a".repeat(250)}@b.com`]) {
@@ -27,7 +27,7 @@ describe("password reset service unit tests (MH-07)", () => {
       assert.equal(lookupMock.mock.callCount(), 0);
     });
 
-    it("returns silently without creating a token or sending email when user does not exist", async () => {
+    void it("returns silently without creating a token or sending email when user does not exist", async () => {
       const lookupMock = mock.method(authRepository, "findPasswordResetUserByEmail", async () => null);
       const createTokenMock = mock.method(authRepository, "createPasswordResetToken", async () => {});
       const sendEmailMock = mock.method(passwordResetEmailService, "sendPasswordResetEmail", async () => true);
@@ -39,7 +39,7 @@ describe("password reset service unit tests (MH-07)", () => {
       assert.equal(sendEmailMock.mock.callCount(), 0);
     });
 
-    it("stores a SHA-256 token hash with 24h TTL and emails the raw token when user exists", async () => {
+    void it("stores a SHA-256 token hash with 24h TTL and emails the raw token when user exists", async () => {
       const user = { id: 8, email: "anna@example.com", firstName: "Anna" };
       mock.method(authRepository, "findPasswordResetUserByEmail", async () => user);
       const createTokenMock = mock.method(authRepository, "createPasswordResetToken", async () => {});
@@ -62,8 +62,8 @@ describe("password reset service unit tests (MH-07)", () => {
     });
   });
 
-  describe("confirmPasswordReset", () => {
-    it("rejects missing token or short newPassword with 400 INVALID_INPUT", async () => {
+  void describe("confirmPasswordReset", () => {
+    void it("rejects missing token or short newPassword with 400 INVALID_INPUT", async () => {
       const lookupMock = mock.method(authRepository, "findValidPasswordResetToken", async () => null);
 
       const invalidInputs = [
@@ -83,7 +83,7 @@ describe("password reset service unit tests (MH-07)", () => {
       assert.equal(lookupMock.mock.callCount(), 0);
     });
 
-    it("rejects unknown or expired tokens with 400 INVALID_RESET_TOKEN", async () => {
+    void it("rejects unknown or expired tokens with 400 INVALID_RESET_TOKEN", async () => {
       mock.method(authRepository, "findValidPasswordResetToken", async () => null);
       const confirmMock = mock.method(authRepository, "confirmPasswordReset", async () => true);
 
@@ -95,7 +95,7 @@ describe("password reset service unit tests (MH-07)", () => {
       assert.equal(confirmMock.mock.callCount(), 0);
     });
 
-    it("rejects with 400 INVALID_RESET_TOKEN when atomic confirmation returns false", async () => {
+    void it("rejects with 400 INVALID_RESET_TOKEN when atomic confirmation returns false", async () => {
       mock.method(authRepository, "findValidPasswordResetToken", async () => ({ userId: 8 }));
       mock.method(authRepository, "confirmPasswordReset", async () => false);
 
@@ -105,7 +105,7 @@ describe("password reset service unit tests (MH-07)", () => {
       );
     });
 
-    it("hashes the new secret and updates the user password via authRepository", async () => {
+    void it("hashes the new secret and updates the user password via authRepository", async () => {
       const rawToken = "valid-reset-token-123";
       const expectedHash = createHash("sha256").update(rawToken).digest("hex");
 

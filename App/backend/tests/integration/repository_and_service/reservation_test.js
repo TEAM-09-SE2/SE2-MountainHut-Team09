@@ -59,9 +59,9 @@ after(async () => {
   }
 });
 
-describe("party requirements repository and service integration (MH-05)", () => {
+void describe("party requirements repository and service integration (MH-05)", () => {
   // Uses PostgreSQL to verify the requirements are stored with the booking and returned with the ids of their rows.
-  it("stores the requirements with the booking and returns them with their database ids", async () => {
+  void it("stores the requirements with the booking and returns them with their database ids", async () => {
     mock.method(confirmationEmailService, "sendBookingConfirmation", async () => false);
     const slotId = await createSlot("2093-06-10T12:00:00+02:00", "2093-06-10T13:00:00+02:00", { 1: 6 });
 
@@ -79,7 +79,7 @@ describe("party requirements repository and service integration (MH-05)", () => 
   });
 
   // Uses PostgreSQL to verify a requirement the database refuses undoes the whole booking: no reservation, no seats, no requirements.
-  it("rolls back the whole booking when a requirement cannot be stored", async () => {
+  void it("rolls back the whole booking when a requirement cannot be stored", async () => {
     const sendMock = mock.method(confirmationEmailService, "sendBookingConfirmation", async () => true);
     const slotId = await createSlot("2093-06-11T12:00:00+02:00", "2093-06-11T13:00:00+02:00", { 1: 4 });
     //The controller trims and refuses this, so here it reaches the database CHECK on the description
@@ -97,7 +97,7 @@ describe("party requirements repository and service integration (MH-05)", () => 
   });
 
   // Uses PostgreSQL to verify the email reads back every saved requirement of the booking (the email lists allergies first).
-  it("reads the saved requirements of the booking for the email", async () => {
+  void it("reads the saved requirements of the booking for the email", async () => {
     mock.method(confirmationEmailService, "sendBookingConfirmation", async () => false);
     const slotId = await createSlot("2093-06-12T12:00:00+02:00", "2093-06-12T13:00:00+02:00", { 1: 6 });
     const booking = await reservationService.createReservation(hiker.id, slotId, 4, STORY_REQUIREMENTS());
@@ -109,7 +109,7 @@ describe("party requirements repository and service integration (MH-05)", () => 
   });
 });
 
-describe("staff bookings list repository and service integration (MH-05)", () => {
+void describe("staff bookings list repository and service integration (MH-05)", () => {
   let lateSlot;
   let lunchSlot;
   let booked;
@@ -140,7 +140,7 @@ describe("staff bookings list repository and service integration (MH-05)", () =>
   });
 
   // Uses PostgreSQL to verify the date filter uses the hut's day, not the UTC day.
-  it("lists a slot that starts just after midnight in Rome under the Rome date", async () => {
+  void it("lists a slot that starts just after midnight in Rome under the Rome date", async () => {
     const romeDay = await reservationService.getStaffReservations({ date: "2093-03-10" });
     const utcDay = await reservationService.getStaffReservations({ date: "2093-03-09" });
 
@@ -149,7 +149,7 @@ describe("staff bookings list repository and service integration (MH-05)", () =>
   });
 
   // Uses PostgreSQL to verify one booking is read with every documented field, requirements with allergies first.
-  it("returns the booking with its hiker, tables and requirements, allergies first", async () => {
+  void it("returns the booking with its hiker, tables and requirements, allergies first", async () => {
     const [booking] = await reservationService.getStaffReservations({ slotId: lateSlot });
 
     assert.equal(booking.id, booked.id);
@@ -179,7 +179,7 @@ describe("staff bookings list repository and service integration (MH-05)", () =>
   });
 
   // Uses PostgreSQL to verify the status filter, who cancelled, who entered the booking and a temporary hiker without email.
-  it("filters by status and shows who cancelled or entered each booking", async () => {
+  void it("filters by status and shows who cancelled or entered each booking", async () => {
     const confirmed = await reservationService.getStaffReservations({ slotId: lunchSlot, status: "confirmed" });
     const [cancelledBooking] = await reservationService.getStaffReservations({ slotId: lunchSlot, status: "cancelled" });
 
@@ -196,7 +196,7 @@ describe("staff bookings list repository and service integration (MH-05)", () =>
   });
 
   // Uses PostgreSQL to verify the list is ordered by slot start, then by booking date.
-  it("orders the bookings by slot start, then by booking date", async () => {
+  void it("orders the bookings by slot start, then by booking date", async () => {
     const bookings = await reservationService.getStaffReservations({ date: "2093-03-10" });
 
     const keys = bookings.map((booking) => [booking.slot.startAt.getTime(), booking.createdAt.getTime()]);
@@ -206,7 +206,7 @@ describe("staff bookings list repository and service integration (MH-05)", () =>
   });
 
   // Uses PostgreSQL to verify a filter that matches nothing returns an empty list.
-  it("returns an empty list when nothing matches", async () => {
+  void it("returns an empty list when nothing matches", async () => {
     assert.deepEqual(await reservationService.getStaffReservations({ slotId: lateSlot, status: "cancelled" }), []);
   });
 });

@@ -105,9 +105,9 @@ after(async () => {
   }
 });
 
-describe("cancel a booking end-to-end (MH-08)", () => {
+void describe("cancel a booking end-to-end (MH-08)", () => {
   // Verifies a hiker who cancels their booking gets 200 with the cancelled booking, the seats are free again and the hiker's list shows it as cancelled.
-  it("cancels the hiker's booking, frees its seats and shows it as cancelled in their list", async () => {
+  void it("cancels the hiker's booking, frees its seats and shows it as cancelled in their list", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-10T12:00:00+01:00", "2092-03-10T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 3 });
@@ -142,7 +142,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies the hiker receives one "booking cancelled" email with the reference, the slot in the hut's time, the party size, the requirements and their name.
-  it("emails the hiker that the booking is cancelled", async () => {
+  void it("emails the hiker that the booking is cancelled", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const dinner = await createSlot("2092-07-20T19:00:00+02:00", "2092-07-20T21:00:00+02:00");
     const booked = await book(ada, {
@@ -171,7 +171,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies nothing is deleted: the seat and requirement rows of the cancelled booking are kept as history.
-  it("keeps the seats and requirements of the cancelled booking as history", async () => {
+  void it("keeps the seats and requirements of the cancelled booking as history", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-11T12:00:00+01:00", "2092-03-11T14:00:00+01:00");
     const booked = await book(ada, {
@@ -189,7 +189,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies the hiker can book the same slot again after cancelling, and another guest can take the freed seats.
-  it("lets the hiker book the same slot again and other guests take the freed seats", async () => {
+  void it("lets the hiker book the same slot again and other guests take the freed seats", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const grace = await createUser("hiker", "Grace", "Hopper");
     const lunch = await createSlot("2092-03-12T12:00:00+01:00", "2092-03-12T14:00:00+01:00", { 1: 4 });
@@ -207,7 +207,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies a cancelled booking cannot be cancelled again or changed, and no further email is sent.
-  it("refuses to cancel again or change a cancelled booking", async () => {
+  void it("refuses to cancel again or change a cancelled booking", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-13T12:00:00+01:00", "2092-03-13T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 2 });
@@ -224,7 +224,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies a hiker cannot cancel another hiker's booking: it is answered as not found and stays confirmed.
-  it("answers 404 RESERVATION_NOT_FOUND for another hiker's booking or a missing one", async () => {
+  void it("answers 404 RESERVATION_NOT_FOUND for another hiker's booking or a missing one", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const grace = await createUser("hiker", "Grace", "Hopper");
     const lunch = await createSlot("2092-03-14T12:00:00+01:00", "2092-03-14T14:00:00+01:00");
@@ -241,7 +241,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies a booking can be cancelled while its slot is in progress, and is shown as cancellable until then.
-  it("cancels a booking while its slot is in progress", async () => {
+  void it("cancels a booking while its slot is in progress", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const now = Date.now();
     const slot = await createSlot(new Date(now - 10 * 60 * 1000), new Date(now + 50 * 60 * 1000));
@@ -258,7 +258,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies a booking whose slot has ended cannot be cancelled by the hiker (422 SLOT_ENDED).
-  it("answers 422 SLOT_ENDED when the slot has ended", async () => {
+  void it("answers 422 SLOT_ENDED when the slot has ended", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const now = Date.now();
     const slot = await createSlot(new Date(now - 3 * HOUR), new Date(now - 2 * HOUR));
@@ -272,7 +272,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies the staff list shows when the hiker cancelled the booking and the hiker as canceller.
-  it("shows the hiker's cancellation in the staff list", async () => {
+  void it("shows the hiker's cancellation in the staff list", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-15T12:00:00+01:00", "2092-03-15T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 2 });
@@ -288,7 +288,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies only the logged-in hiker can cancel, staff have no cancel endpoint, and bad ids are refused.
-  it("checks the login, the role and the id before cancelling", async () => {
+  void it("checks the login, the role and the id before cancelling", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-18T12:00:00+01:00", "2092-03-18T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 2 });
@@ -312,7 +312,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies the cancellation stays valid with confirmationSent false while the SMTP server is down, and the failure is logged.
-  it("keeps the cancellation and answers confirmationSent false when the SMTP server is down", async (t) => {
+  void it("keeps the cancellation and answers confirmationSent false when the SMTP server is down", async (t) => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-19T12:00:00+01:00", "2092-03-19T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 2 });
@@ -335,7 +335,7 @@ describe("cancel a booking end-to-end (MH-08)", () => {
   });
 
   // Verifies two cancellations of the same booking at the same time give one 200 and one 409, and one email.
-  it("accepts only one of two simultaneous cancellations", async () => {
+  void it("accepts only one of two simultaneous cancellations", async () => {
     const ada = await createUser("hiker", "Ada", "Lovelace");
     const lunch = await createSlot("2092-03-20T12:00:00+01:00", "2092-03-20T14:00:00+01:00");
     const booked = await book(ada, { slotId: lunch.id, partySize: 2 });

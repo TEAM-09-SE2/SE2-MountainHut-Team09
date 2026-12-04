@@ -8,8 +8,8 @@ afterEach(() => {
   mock.reset();
 });
 
-describe("MH-06 reservation repository", () => {
-  it("locks the reservation before reading its latest slot", async () => {
+void describe("MH-06 reservation repository", () => {
+  void it("locks the reservation before reading its latest slot", async () => {
     const queries = [];
     const client = { query: mock.fn(async (sql, params) => {
       queries.push({ sql, params });
@@ -24,7 +24,7 @@ describe("MH-06 reservation repository", () => {
     assert.equal(result.current_slot_start, "2099-12-15");
   });
 
-  it("uses the slot end time for cancellability and the 48-hour window for changes", async () => {
+  void it("uses the slot end time for cancellability and the 48-hour window for changes", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [] }));
 
     await reservationRepository.getUpcomingBookingsByHikerId(12);
@@ -40,7 +40,7 @@ describe("MH-06 reservation repository", () => {
     );
   });
 
-  it("maps upcoming bookings and their requirements into the API response shape", async () => {
+  void it("maps upcoming bookings and their requirements into the API response shape", async () => {
     const startAt = new Date("2099-12-15T11:00:00.000Z");
     const endAt = new Date("2099-12-15T13:00:00.000Z");
     const createdAt = new Date("2099-09-01T10:00:00.000Z");
@@ -145,7 +145,7 @@ describe("MH-06 reservation repository", () => {
     assert.deepEqual(queryMock.mock.calls[1].arguments[1], [[31, 32]]);
   });
 
-  it("returns an empty list without querying requirements when the hiker has no upcoming bookings", async () => {
+  void it("returns an empty list without querying requirements when the hiker has no upcoming bookings", async () => {
     const queryMock = mock.method(pool, "query", async () => ({ rows: [] }));
 
     assert.deepEqual(
@@ -155,7 +155,7 @@ describe("MH-06 reservation repository", () => {
     assert.equal(queryMock.mock.callCount(), 1);
   });
 
-  it("locks only the requested reservation owned by the hiker", async () => {
+  void it("locks only the requested reservation owned by the hiker", async () => {
     const rows = [{ id: 31, hiker_id: 12, status: "confirmed" }];
     const client = {
       query: mock.fn(async () => ({ rows })),

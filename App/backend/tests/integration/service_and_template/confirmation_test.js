@@ -29,9 +29,9 @@ function mockDependencies(booking = winterBooking()) {
   };
 }
 
-describe("sendBookingConfirmation_integration", () => {
+void describe("sendBookingConfirmation_integration", () => {
   // Verifies the hiker gets one email, in HTML and plain text, with the reference, name, date and time slot and party size, and the booking is marked as confirmed.
-  it("emails the hiker every booking detail and marks the confirmation as sent", async () => {
+  void it("emails the hiker every booking detail and marks the confirmation as sent", async () => {
     const { getConfirmationDataMock, markConfirmationSentMock, sendMock } = mockDependencies();
 
     const result = await confirmationEmailService.sendBookingConfirmation(42);
@@ -57,7 +57,7 @@ describe("sendBookingConfirmation_integration", () => {
   });
 
   // Verifies a summer slot is shown in Rome summer time (UTC+2) and not in UTC.
-  it("shows a summer slot in the hut's summer time", async () => {
+  void it("shows a summer slot in the hut's summer time", async () => {
     const { sendMock } = mockDependencies({ ...winterBooking(), startAt: new Date("2027-07-20T10:00:00.000Z"), endAt: new Date("2027-07-20T12:00:00.000Z") });
 
     await confirmationEmailService.sendBookingConfirmation(42);
@@ -68,7 +68,7 @@ describe("sendBookingConfirmation_integration", () => {
   });
 
   // Verifies the assigned table numbers stay out of the email although the repository returns them (issue #24).
-  it("leaves the assigned table numbers out of the email", async () => {
+  void it("leaves the assigned table numbers out of the email", async () => {
     const { sendMock } = mockDependencies();
 
     await confirmationEmailService.sendBookingConfirmation(42);
@@ -79,7 +79,7 @@ describe("sendBookingConfirmation_integration", () => {
   });
 
   // Verifies a booking the template refuses to render is neither emailed nor marked as sent, and the error is logged instead of thrown.
-  it("does not send or mark the confirmation when the template rejects the booking data", async () => {
+  void it("does not send or mark the confirmation when the template rejects the booking data", async () => {
     const { markConfirmationSentMock, sendMock } = mockDependencies({ ...winterBooking(), hikerName: " " });
     const consoleErrorMock = mock.method(console, "error", () => {});
 
