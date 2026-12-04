@@ -29,7 +29,7 @@ This folder contains design flow documents and static screen exports. The techni
 - [13 - MH-11 View meal details (MH-185)](./flows/13-mh11-view-meal-details.md)
 - [14 - MH-20 Register a hike (board MH-167 / task MH-187)](./flows/14-mh20-register-hike.md)
 
-These are static design proposals, not an interactive Figma prototype. Flow 14 (MH-20, register a hike) is implemented; its rules are in the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike), and screens 31, 33 and 35 predate the departure and return times. The rules of the other proposals come from the separate `origin/docs/api-db-mh09-mh10-mh11-mh20` proposal and should be confirmed with the team. Other MH-09 through MH-19 topics remain product requirements.
+These are static design proposals, not an interactive Figma prototype. Flow 13 (MH-11, view meal details) is implemented; its rules are in the [MH-11 story guide](../../documentation/stories_detail/MH-11-view-meal-details.md). Flow 14 (MH-20, register a hike) is implemented; its rules are in the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike), and screens 31, 33 and 35 predate the departure and return times. The rules of the other proposals come from the separate `origin/docs/api-db-mh09-mh10-mh11-mh20` proposal and should be confirmed with the team. Other MH-09 through MH-19 topics remain product requirements.
 
 MH-07 uses single-use recovery links valid for **24 hours**. Staff see a new full account's temporary password once. The hiker changes it at first login. MH-08 frames show booking cancellation.
 

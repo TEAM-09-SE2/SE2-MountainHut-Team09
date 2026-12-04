@@ -49,14 +49,14 @@ Both booking lists offer a confirmation dialog when the API marks a booking as c
 ## API clients and components
 
 - `src/services/authApi.js`: authentication, ordinary password change, and password recovery.
-- `src/services/reservationApi.js` handles slots, web and staff booking, hiker search, staff lists, changes, and hiker cancellations.
+- `src/services/reservationApi.js` handles slots (with their menus, used by the public `/meals` page of MH-11), web and staff booking, hiker search, staff lists, changes, and hiker cancellations.
 - `src/services/staffApi.js` lists and creates employee accounts.
 - `src/services/menuApi.js` reads a slot with its menu, saves or removes a menu, and lists previous menus (MH-10).
 - `src/services/hikeApi.js` lists the predefined hikes, registers a hike and lists the hiker's hikes (MH-20).
 - `src/services/availabilityApi.js`: public availability queries.
 - `src/api/index.js`: real/mock slot-capacity adapter selected by `VITE_USE_MOCK`.
 - `RequirementsEditor`, `RequirementsList`, and `utils/bookingFormat.js`: shared requirement entry, display, validation, and hut-time formatting.
-- `components/menu/MenuMarkdown.jsx` and `utils/menuFormat.js`: the menu formatting (bold, italic, lists and sub-items) rendered as text only, never as HTML; MH-11 can reuse them. `MenuEditor` adds the formatting buttons, `PreviousMenusDialog` the reuse dialog.
+- `components/menu/MenuMarkdown.jsx` and `utils/menuFormat.js`: the menu formatting (bold, italic, lists and sub-items) rendered as text only, never as HTML; the staff Menus page (MH-10) and the public Meals & menus page (MH-11) both use them. `MenuEditor` adds the formatting buttons, `PreviousMenusDialog` the reuse dialog.
 - `components/common/ModalDialog.jsx` and `ConfirmDialog.jsx`: a modal dialog that keeps the focus inside and locks the page behind, and a confirmation built on it.
 - `components/hike/` and `utils/hikeFormat.js`: passage point editor, predefined hikes panel, hike details and form rules; `hikeFormat.js` turns a date-time field read as hut time into ISO 8601 with the hut offset (MH-20).
 - `hooks/useModalDialog.js`: the modal behavior shared by the hike confirmation dialog and the booking cancellation dialog (focus kept inside, Escape, page behind locked).

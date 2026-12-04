@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import pool from "../../../src/database/connection.js";
 import slotRepository from "../../../src/database/slot.repository.js";
 
-describe("slotRepository.findSlotsByDate unit (MH-11)", () => {
-  it("maps s.menu directly for each slot and preserves null when undefined", async (t) => {
+void describe("slotRepository.findSlotsByDate unit (MH-11)", () => {
+  void it("maps s.menu directly for each slot and preserves null when undefined", async (t) => {
     const queryMock = t.mock.method(pool, "query", async () => ({
       rows: [
         {

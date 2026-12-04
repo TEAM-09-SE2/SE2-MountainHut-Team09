@@ -4,6 +4,31 @@ Commands below start at the repository root unless a working directory is shown.
 
 ## Latest validation
 
+### MH-11
+
+The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The source revision was `dev` at `89bf5f4`, which contains MH-11, plus the MH-11 frontend tests from `mh11/feat/main` at `43b69c6` and the review fixes.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 424 passed in 55 files with `--maxWorkers=2`; 41 of them are MH-11 tests |
+| Frontend production build | Passed |
+| Backend unit, integration, and end-to-end tests | 735 passed with zero failures or skips in an isolated PostgreSQL schema |
+| Coverage | Frontend 92% of lines, with `MealDetails.jsx` at 100%; backend 97.66% of lines |
+| Static analysis | A local SonarQube Community scan with `sonar-project.properties` and both coverage reports passed the quality gate with no bugs and no code smells. Its 29 remaining findings are the fixed passwords of test accounts in the backend tests. |
+| MH-11 browser check | The scenario below passed in headless Chrome against Vite, Express, and PostgreSQL with the development seed |
+| Frontend lint | Unavailable. ESLint 10 found no `eslint.config.js`. |
+
+MH-11 browser scenario, as a visitor who is not logged in:
+
+1. Open Meals & menus from the navbar on the home page.
+2. Open a day with three slots. Check that they are in time order in hut time, that a menu shows its bold text and lists, and that a slot without a menu says "Menu not available yet".
+3. Press "Check availability & book" on the first slot. Check that the availability check opens with the day and the start time filled in.
+4. Open a day with a slot that starts in less than 2 hours and check that it shows "Booking closed". Open a day without slots and check the empty-day message.
+5. Open `/meals?date=2026-02-30` and check that the page falls back to today.
+6. Open the page at a 375 px viewport and check for horizontal overflow.
+
+The only failed requests were the `401` answers of `GET /api/v1/auth/me` for a visitor who is not logged in.
+
 ### MH-20
 
 The MH-20 integration was checked on **3 December 2026** on macOS with Node.js 24.16.0, npm 11.13.0, and local PostgreSQL 17.4. The source revision was `mh20/feat/main` at `bac2527`, which contains all of `dev` up to `a8ac0d5`.

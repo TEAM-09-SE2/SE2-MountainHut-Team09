@@ -110,12 +110,13 @@ Employees cannot register through `POST /auth/register`. Only the warden creates
     "endAt": "2026-11-01T12:00:00.000Z",
     "totalSeats": 40,
     "freeSeats": 12,
-    "bookable": true
+    "bookable": true,
+    "menu": "**Lunch**\n- Barley soup"
   }
 ]
 ```
 
-`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. The public `menu` field is planned for [MH-11](#mh-11--view-meal-details).
+`bookable` is `false` when less than 2 hours are left before the start, or the slot is in the past. It only looks at the time: a full slot can still be `bookable`, so check `freeSeats` too. `menu` is the menu staff wrote for the slot in MH-10, `null` if not defined yet; it is shown to everyone by [MH-11](#mh-11--view-meal-details).
 
 - **Errors:** `400 INVALID_DATE` if `date` is missing or invalid.
 

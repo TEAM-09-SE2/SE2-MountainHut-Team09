@@ -16,4 +16,4 @@ La [vista dei pasti](../exports/screens/FirstDesignPrototype/30-DettagliPasti.sv
 - Caricamento e errore di rete: indicare lo stato e offrire una nuova prova, senza sostituire l'errore con una lista vuota.
 - In mobile, mostrare prima selezione della data e turni, poi il pannello informativo; le informazioni non devono dipendere dal solo colore.
 
-La disponibilità e il contenuto mostrati sono esempi di design; la presenza del menù nell'API pubblica è una proposta nel branch `origin/docs/api-db-mh09-mh10-mh11-mh20`, non una funzionalità già disponibile.
+La disponibilità e il contenuto mostrati sono esempi di design. Il flusso è implementato nella pagina `/meals`: il menù arriva dal campo `menu` dell'API pubblica `GET /api/v1/slots?date=`. Le regole sono nella [guida di MH-11](../../../documentation/stories_detail/MH-11-view-meal-details.md).
