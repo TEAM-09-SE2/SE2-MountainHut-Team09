@@ -14,6 +14,8 @@ import SlotCapacity from "./pages/SlotCapacity";
 import CheckAvailability from "./pages/CheckAvailability";
 import MyBookings from "./pages/MyBookings";
 import ChangeBooking from "./pages/ChangeBooking";
+import MyHikes from "./pages/MyHikes";
+import RegisterHike from "./pages/RegisterHike";
 import StaffEmployees from "./pages/StaffEmployees";
 import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
@@ -61,6 +63,22 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["hiker"]}>
                   <ChangeBooking />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-hikes"
+              element={
+                <ProtectedRoute allowedRoles={["hiker"]}>
+                  <MyHikes />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/my-hikes/new"
+              element={
+                <ProtectedRoute allowedRoles={["hiker"]}>
+                  <RegisterHike />
                 </ProtectedRoute>
               }
             />

@@ -106,6 +106,14 @@ export default function Navbar() {
                       My bookings
                     </Link>
                   )}
+                  {user?.role === "hiker" && (
+                    <Link
+                      to="/my-hikes"
+                      className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                    >
+                      My hikes
+                    </Link>
+                  )}
                 </>
               )}
               {isStaff && (
@@ -229,6 +237,14 @@ export default function Navbar() {
                       className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                     >
                       My bookings
+                    </Link>
+                  )}
+                  {user?.role === "hiker" && (
+                    <Link
+                      to="/my-hikes"
+                      className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                    >
+                      My hikes
                     </Link>
                   )}
                 </>
