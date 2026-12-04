@@ -636,7 +636,7 @@ Both locks are released at commit or rollback. MH-02 takes only the advisory loc
 
 Staff (`employee` and `warden`) write the menu of each slot, so hikers know what the hut serves and when. A menu is free text with basic formatting. To save time, staff can start from a menu used before and change it; the change only affects the slot being edited.
 
-The menu supports bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). The backend trims the text before saving it. The frontend renders the supported formatting and displays raw HTML as text.
+The menu supports bold (`**text**`), italic (`*text*`), and item lists with sub-items (`- item`, sub-items indented by two spaces). `\*` shows a literal asterisk. The backend trims the text before saving it and does not check the formatting. The frontend renders the supported formatting and shows anything else, raw HTML included, as plain text.
 
 ```markdown
 **Dinner**
@@ -660,19 +660,20 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 }
 ```
 
-- **Returns:** `200` with `{ slotId, menu }`.
-- **Rule:** the menu can be set or changed only until the slot starts. Once the meal has started, the menu stays as hikers saw it when they chose the slot, and the menu of a past meal stays as it was served.
+- **Returns:** `200` with `{ slotId, menu }`, where `menu` is the saved text after trimming, or `null` when the menu was removed. Removing the menu of a slot that has none also returns `200`.
+- **Rule:** the menu can be set, changed or removed only until the slot starts, checked against the database clock. Once the meal has started, the menu stays as hikers saw it when they chose the slot, and the menu of a past meal stays as it was served.
 - **Errors:**
-  - `400 INVALID_INPUT` applies if `id` is outside the range of positive 32-bit integers, if `menu` is missing or has a value other than a string or `null`, or if the trimmed menu exceeds 5,000 Unicode code points or contains a NUL (`\u0000`) or invalid Unicode such as an unpaired surrogate. It also applies if the body cannot be decompressed or parsed as JSON.
-  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff).
+  - `400 INVALID_INPUT` applies if `id` is not a whole number made only of digits from 1 to 2147483647, if `menu` is missing or has a value other than a string or `null`, or if the trimmed menu exceeds 5,000 Unicode code points or contains a NUL (`\u0000`) or invalid Unicode such as an unpaired surrogate. It also applies if the body cannot be decompressed or parsed as JSON. An invalid `id` is reported before an invalid `menu`.
+  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
   - `404 SLOT_NOT_FOUND`: the slot does not exist.
-  - `422 SLOT_STARTED`: the slot has already started (same code as MH-07).
+  - `413 PAYLOAD_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`: see [API conventions](#1-api-conventions).
+  - `422 SLOT_STARTED`: the slot has already started (same code as MH-07). This applies to removals too.
 
 #### `GET /api/v1/staff/menus`
 
 - **Type:** GET, staff only. Lists previous menus to reuse.
 - **Parameters:** none.
-- **Returns:** `200` with all the different menus defined so far, past slots included, ordered by the start of the last slot that used them, newest first. Empty list if no menu has been defined yet.
+- **Returns:** `200` with all the different menus defined so far, past and future slots included, ordered by the start of the last slot that uses them, newest first. `lastSlot` is the slot with the latest start among those with that menu; when two of them start at the same time, it is the one with the higher `id`. A menu that no slot uses anymore is no longer listed. Empty list if no menu has been defined yet. The list is not paginated.
 
 ```json
 [
@@ -683,9 +684,9 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 ]
 ```
 
-To reuse a menu, the frontend copies its text into the editor of the new slot; staff can change it and save it with `PUT /api/v1/slots/:id/menu`. Two menus are the same only if their text is exactly the same.
+To reuse a menu, the frontend copies its text into the editor of the new slot; staff can change it and save it with `PUT /api/v1/slots/:id/menu`. Two menus are the same only if their text is exactly the same: menus that differ only by case, spaces or accents are listed separately.
 
-- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE`.
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
 
 ### MH-11 — View meal details
 
