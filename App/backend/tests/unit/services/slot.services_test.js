@@ -1,7 +1,7 @@
-import { describe, it } from "node:test";
+import { afterEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import slotRepository from "../../../src/database/slot.repository.js";
-import { createSlot, copySlot, getSlotById, updateSlotMenu } from "../../../src/services/slot.service.js";
+import { createSlot, copySlot, copyWeek, getSlotById, updateSlotMenu } from "../../../src/services/slot.service.js";
 
 void describe("slotService unit", () => {
   void describe("createSlot", () => {
@@ -118,6 +118,156 @@ void describe("slotService unit", () => {
       }
     });
   });
+
+//MH-09 helpers, at module level so the copyWeek tests share them
+const copyWeekInput = (overrides = {}) => ({
+  sourceWeekStart: "2026-11-02",
+  targetWeekStart: "2026-11-09",
+  weeks: 1,
+  copyMenus: false,
+  ...overrides,
+});
+
+const okCopyResult = { createdSlots: [], replacedSlots: 0 };
+
+//The service must answer 422 without calling the repository
+async function assertRejectedBeforeRepository(overrides) {
+  const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+  await assert.rejects(
+    () => copyWeek(copyWeekInput(overrides), 3),
+    (err) => err.code === "TARGET_WEEK_NOT_VALID" && err.statusCode === 422,
+  );
+  assert.equal(copyMock.mock.callCount(), 0);
+}
+
+void describe("copyWeek service unit (MH-09)", () => {
+  afterEach(() => {
+    mock.restoreAll();
+  });
+
+  void describe("day offset", () => {
+    const offsetCases = [
+      { targetWeekStart: "2026-11-09", expected: 7 },
+      { targetWeekStart: "2026-11-30", expected: 28 },
+      //Target before the source week: allowed, the offset is negative
+      { targetWeekStart: "2026-10-26", expected: -7 },
+    ];
+
+    for (const { targetWeekStart, expected } of offsetCases) {
+      void it(`passes dayOffset ${expected} for target week ${targetWeekStart}`, async () => {
+        const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+        await copyWeek(copyWeekInput({ targetWeekStart }), 3);
+
+        assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, expected);
+      });
+    }
+
+    void it("computes an exact number of days across a daylight saving change", async () => {
+      //Summer time in Italy ends on Sunday 25 October 2026
+      const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+      await copyWeek(copyWeekInput({ sourceWeekStart: "2026-10-19", targetWeekStart: "2026-10-26" }), 3);
+
+      assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, 7);
+    });
+
+    void it("passes every input field and the creator to the repository", async () => {
+      const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+      await copyWeek(copyWeekInput({ weeks: 4, copyMenus: true }), 3);
+
+      assert.deepEqual(copyMock.mock.calls[0].arguments[0], {
+        sourceWeekStart: "2026-11-02",
+        targetWeekStart: "2026-11-09",
+        weeks: 4,
+        copyMenus: true,
+        dayOffset: 7,
+        createdBy: 3,
+      });
+    });
+  });
+
+  void describe("target weeks that include the source week", () => {
+    void it("rejects a target week equal to the source week", async () => {
+      await assertRejectedBeforeRepository({ targetWeekStart: "2026-11-02" });
+    });
+
+    void it("rejects target weeks starting from the source week", async () => {
+      await assertRejectedBeforeRepository({ targetWeekStart: "2026-11-02", weeks: 3 });
+    });
+
+    void it("rejects target weeks that start the week before the source week and reach it", async () => {
+      //Target from 26 Oct for 2 weeks: 26 Oct and 2 Nov, so it includes the source week
+      await assertRejectedBeforeRepository({ targetWeekStart: "2026-10-26", weeks: 2 });
+    });
+
+    void it("rejects target weeks whose last week is the source week", async () => {
+      //Target from 5 Oct for 5 weeks: the last one is 2 Nov
+      await assertRejectedBeforeRepository({ targetWeekStart: "2026-10-05", weeks: 5 });
+    });
+
+    void it("accepts one target week just before the source week (dayOffset = -7 * weeks)", async () => {
+      //Limit of the rule dayOffset > -7 * weeks: -7 > -7 is false, so the copy is allowed
+      const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+      await copyWeek(copyWeekInput({ targetWeekStart: "2026-10-26", weeks: 1 }), 3);
+
+      assert.equal(copyMock.mock.callCount(), 1);
+      assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, -7);
+    });
+
+    void it("accepts target weeks that end just before the source week", async () => {
+      //Target from 5 Oct for 4 weeks: 5, 12, 19 and 26 Oct, the source week is the next one
+      const copyMock = mock.method(slotRepository, "copyWeek", async () => okCopyResult);
+
+      await copyWeek(copyWeekInput({ targetWeekStart: "2026-10-05", weeks: 4 }), 3);
+
+      assert.equal(copyMock.mock.callCount(), 1);
+      assert.equal(copyMock.mock.calls[0].arguments[0].dayOffset, -28);
+    });
+  });
+
+  void describe("repository results", () => {
+    const errorCases = [
+      { flag: "targetWeekNotValid", code: "TARGET_WEEK_NOT_VALID", statusCode: 422 },
+      { flag: "sourceEmpty", code: "NO_SLOTS_IN_SOURCE_WEEK", statusCode: 404 },
+      { flag: "targetHasReservations", code: "TARGET_WEEK_HAS_RESERVATIONS", statusCode: 409 },
+      { flag: "overlap", code: "SLOT_OVERLAP", statusCode: 409 },
+    ];
+
+    for (const { flag, code, statusCode } of errorCases) {
+      void it(`maps ${flag} to ${statusCode} ${code}`, async () => {
+        mock.method(slotRepository, "copyWeek", async () => ({ [flag]: true }));
+
+        await assert.rejects(
+          () => copyWeek(copyWeekInput(), 3),
+          (err) => err.code === code && err.statusCode === statusCode,
+        );
+      });
+    }
+
+    void it("returns only the created slots and the number of replaced slots", async () => {
+      const createdSlots = [
+        { id: 41, startAt: "2026-11-09T11:00:00.000Z", endAt: "2026-11-09T12:00:00.000Z", totalSeats: 40 },
+        { id: 42, startAt: "2026-11-09T17:30:00.000Z", endAt: "2026-11-09T19:00:00.000Z", totalSeats: 36 },
+      ];
+      mock.method(slotRepository, "copyWeek", async () => ({ createdSlots, replacedSlots: 2, extra: "ignored" }));
+
+      const result = await copyWeek(copyWeekInput(), 3);
+
+      assert.deepEqual(result, { createdSlots, replacedSlots: 2 });
+    });
+
+    void it("propagates unexpected repository errors", async () => {
+      mock.method(slotRepository, "copyWeek", async () => {
+        throw new Error("Database error");
+      });
+
+      await assert.rejects(() => copyWeek(copyWeekInput(), 3), (err) => err.message === "Database error");
+      });
+  });
+});
 
   void describe("updateSlotMenu", () => {
     void it("trims surrounding whitespace and keeps the indentation inside the menu", async ({ mock }) => {
