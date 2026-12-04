@@ -150,7 +150,6 @@ async function copyWeekController(request, response, next) {
     }
 }
 
-export { createSlotController, getSlotByIdController, copyWeekController, updateSlotMenuController, listMenusController };
 async function updateSlotMenuController(request, response) {
     const { id } = request.params;
     const slotId = /^\d+$/.test(id) ? Number(id) : Number.NaN;
@@ -166,4 +165,4 @@ async function listMenusController(request, response) {
     return response.json(await listMenus());
 }
 
-export { createSlotController, getSlotByIdController, updateSlotMenuController, listMenusController };
+export { createSlotController, getSlotByIdController, copyWeekController, updateSlotMenuController, listMenusController };

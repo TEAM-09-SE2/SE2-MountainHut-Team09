@@ -68,7 +68,6 @@ async function copyWeek({ sourceWeekStart, targetWeekStart, weeks, copyMenus }, 
     return { createdSlots: result.createdSlots, replacedSlots: result.replacedSlots };
 }
 
-export { createSlot, copySlot, getSlotById, copyWeek, updateSlotMenu, listMenus };
 async function updateSlotMenu(slotId, menu) {
     if (menu !== null && typeof menu !== "string") {
         throw new BadRequestError("menu must be a string or null.", "INVALID_INPUT");
@@ -96,4 +95,4 @@ async function listMenus() {
     return slotRepository.listMenus();
 }
 
-export { createSlot, copySlot, getSlotById, updateSlotMenu, listMenus };
+export { createSlot, copySlot, getSlotById, copyWeek, updateSlotMenu, listMenus };
