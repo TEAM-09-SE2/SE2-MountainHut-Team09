@@ -109,13 +109,13 @@ Overall (all members, 91 tasks):
   We partly achieved the second goal: every change went through a pull request, and each task was assigned to 2–3 people.
 
 - Which ones you were not able to achieve? Why?
-  - Goal 1: the dates of the scrum meetings were not fixed at the planning, and with our different schedules it was hard to agree on three meetings.
+  - Goal 1: the meeting dates were not fixed at the planning, and our different schedules made it hard to agree on three meetings. Moreover, once we scheduled the meetings, they were very close together, so there was little progress to discuss and they lost value.
   - The internal deadlines of goal 2 were not followed strictly, but this did not block anyone.
 
 - Improvement goals for the next sprint and how to achieve them (technical tasks, team coordination, etc.)
   - **Fewer but better scrum meetings.** At the sprint planning we fix the dates and times of 2 scrum meetings instead of 3.
-    - Measure: number of meetings held on the planned date with at least 4 out of 5 members, share of hours spent in meetings (effort by work type in the Jira Time Report), and time in state of issues waiting for review.
-    - Target: 2 out of 2 meetings held as planned, meeting hours lower than in sprint 3, and no issue waiting in review for more than 2 days.
+    - Measure: number of meetings fixed at the sprint planning and held as planned (date, time and all 5 members present), and number of days between consecutive meetings.
+    - Target: 2 out of 2 meetings held as planned, at least 4 days apart.
   - **Respect the internal deadlines.** At the sprint planning we set an internal deadline for each story.
     - Measure: number of stories completed (merged into `dev`) by their internal deadline, and delay of the late stories (in days).
     - Target: all stories completed by their internal deadline, or at most one story closed no more than 2 days late.
