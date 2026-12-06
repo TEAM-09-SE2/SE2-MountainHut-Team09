@@ -4,6 +4,86 @@ Commands below start at the repository root unless a working directory is shown.
 
 ## Latest validation
 
+### MH-11
+
+The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The automated checks ran on `mh11/fix/review` at `17465db`, which merges `dev` at `9327854` (including MH-09) into the MH-11 review commit `b7d4bc3`. The browser check ran on `b7d4bc3`; the merge did not change the MH-11 page.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 450 passed in 64 files with `--maxWorkers=2`; 41 of them are MH-11 tests |
+| Frontend production build | Passed |
+| Backend unit, integration, and end-to-end tests | 857 passed with zero failures or skips in an isolated PostgreSQL schema |
+| Coverage | Frontend 92% of lines, with `MealDetails.jsx` at 100%; backend 97.78% of lines; 93.5% overall in SonarQube |
+| Static analysis | A local SonarQube Community scan with `sonar-project.properties` and both coverage reports passed the quality gate with no bugs and no code smells. Its 29 remaining findings are the fixed passwords of test accounts in the backend tests. |
+| MH-11 browser check | The scenario below passed in headless Chrome against Vite, Express, and PostgreSQL with the development seed |
+| Frontend lint | Unavailable. ESLint 10 found no `eslint.config.js`. |
+
+MH-11 browser scenario, as a visitor who is not logged in:
+
+1. Open Meals & menus from the navbar on the home page.
+2. Open a day with three slots. Check that they are in time order in hut time, that a menu shows its bold text and lists, and that a slot without a menu says "Menu not available yet".
+3. Press "Check availability & book" on the first slot. Check that the availability check opens with the day and the start time filled in.
+4. Open a day with a slot that starts in less than 2 hours and check that it shows "Booking closed". Open a day without slots and check the empty-day message.
+5. Open `/meals?date=2026-02-30` and check that the page falls back to today.
+6. Open the page at a 375 px viewport and check for horizontal overflow.
+
+The only failed requests were the `401` answers of `GET /api/v1/auth/me` for a visitor who is not logged in.
+
+### MH-20
+
+The MH-20 integration was checked on **3 December 2026** on macOS with Node.js 24.16.0, npm 11.13.0, and local PostgreSQL 17.4. The source revision was `mh20/feat/main` at `bac2527`, which contains all of `dev` up to `a8ac0d5`.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 330 passed in 48 files with `--maxWorkers=2` |
+| Frontend production build | Passed |
+| Backend unit, integration, and end-to-end tests | 549 passed with zero failures or skips in an isolated PostgreSQL schema; 55 of them are MH-20 tests |
+| MH-20 browser check | The scenario below passed in headless Chrome against Vite, Express, and PostgreSQL with the development seed, with no browser errors |
+| Frontend lint | Unavailable. ESLint 10 found no `eslint.config.js`. |
+
+The MH-20 backend files have 99 to 100% line coverage in the MH-20 tests.
+
+MH-20 browser scenario, as the seeded hiker who has a hike in progress:
+
+1. Open My hikes from the navbar and check the in-progress and past hikes, latest departure first, with times in hut time.
+2. Open Register a hike and press "Register hike" on the empty form. Check that the four required fields show an error and the focus is on the destination.
+3. Use a proposed hike on the empty form, then another one. Check that the first fills the form and the second asks before replacing.
+4. Enter a departure in the past and a return before it. Check both errors.
+5. Enter times that overlap the hike in progress. Check that the page shows the overlap message and keeps the values.
+6. Enter later times and register. Check the confirmation and the new hike at the top of My hikes.
+7. Register a hike on a summer date. Check that the request sends `+02:00` and the confirmation shows the same hut time.
+8. Open the page at a 375 px viewport and check for horizontal overflow. Sign in as an employee and check that `/my-hikes` redirects to the home page and the navbar has no My hikes link.
+
+To reproduce the automated checks, run these commands after installing the dependencies.
+
+| Directory | Commands |
+| --- | --- |
+| `App/frontend` | `npm run test:coverage -- --maxWorkers=2`, then `npm run build` |
+| `App/backend` | `npm run test:isolated -- --test-concurrency=1 --test-timeout=30000 'tests/**/*_test.js'` |
+
+### MH-10
+
+The MH-10 integration was checked on **2 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17. The source revision was `mh10/feat/main` at `c1a8d3c`.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 314 passed in 42 files with `--maxWorkers=2` |
+| Frontend production build | Passed after a clean dependency install |
+| Backend unit, integration, and end-to-end tests | 674 passed with zero failures or skips in an isolated PostgreSQL schema |
+
+The full backend run used `6236a17`. The follow-up on `c1a8d3c` passed 194 backend tests covering MH-10 and slot behavior after the test files adopted the `node:test` promise convention used on `dev`. The frontend source and tests were identical across those revisions.
+
+The first frontend coverage run reached the 5-second timeout in an MH-05 party requirements test. The complete rerun with two workers passed. The MH-10 frontend tests exercise the real app and API client with mocked HTTP. The MH-10 backend end-to-end tests exercise Express with PostgreSQL.
+
+To reproduce the validation, run the commands below from the indicated directories after installing the dependencies.
+
+| Directory | Commands |
+| --- | --- |
+| `App/frontend` | `npm.cmd run test:coverage -- --maxWorkers=2`, then `npm.cmd run build` |
+| `App/backend` | `npm.cmd run test:isolated -- --test-concurrency=1 --test-timeout=30000 'tests/**/*_test.js'` |
+
+## Previous dev validation
+
 These results are from **20 November 2026**, using `dev` commit `90779fa` on Windows with Node.js 22.14.0, npm 10.9.2 and local PostgreSQL 17.
 
 | Check | Result |

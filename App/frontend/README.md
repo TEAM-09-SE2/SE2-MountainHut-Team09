@@ -2,7 +2,7 @@
 
 React app built with Vite. API-backed pages require the Express API and PostgreSQL.
 
-The frontend includes the MH-07 staff booking wizard and password recovery, and MH-08 cancellation by the hiker.
+The frontend includes the MH-07 staff booking wizard and password recovery, MH-08 cancellation by the hiker, the MH-09 copy-week flow on the slot capacity page, the MH-10 staff menus page, the MH-11 public meals page, and the MH-20 hike registration pages.
 
 Run these commands in `App/frontend`.
 
@@ -16,7 +16,7 @@ npm.cmd run build        # Vite production bundle in dist/
 
 Start the API on port `4000` before using the [local frontend](http://localhost:5173). The app sends authenticated requests to `http://localhost:4000/api/v1` with session cookies. To view the built bundle, stop the Vite dev server, run `npm.cmd run build`, then run `npm.cmd run preview -- --host 127.0.0.1 --port 5173 --strictPort` to keep the same origin.
 
-API URLs are currently defined in the client modules; changing backend `PORT` or `CLIENT_URL` does not rewrite them. Set backend `CLIENT_URL` to the browser origin for CORS and password-reset links. On PowerShell use `npm.cmd` if `npm.ps1` is blocked.
+Every API client builds its URLs from `API_ORIGIN` in `src/api/apiOrigin.js`, which reads `VITE_API_ORIGIN` at build time and defaults to `http://localhost:4000`. Changing the backend `PORT` or `CLIENT_URL` does not change it: set `VITE_API_ORIGIN` as well. The Docker image builds with an empty `VITE_API_ORIGIN`, so the browser calls `/api/v1` on the same server that serves the page. Set backend `CLIENT_URL` to the browser origin for CORS and password-reset links. On PowerShell use `npm.cmd` if `npm.ps1` is blocked.
 
 ## Pages and access
 
@@ -27,11 +27,14 @@ API URLs are currently defined in the client modules; changing backend `PORT` or
 | `/forgot-password`, `/reset-password?token=...` | Public, inside the password-change gate | Request a recovery email and set a password using its token |
 | `/change-password` | Authenticated, outside the gate | Change the current password, including a mandatory first change |
 | `/availability` | Public | Advisory seat availability (MH-04) |
+| `/meals?date=` | Public | Meal slots of a day with their free seats, status and menus, and a link to the availability check (MH-11) |
 | `/book-table` | Hiker | Web booking with party requirements (MH-01/MH-05) |
 | `/my-bookings`, `/my-bookings/:id/change` | Hiker | Current and upcoming bookings, changes and cancellations (MH-06/MH-08) |
-| `/staff/slots` | Employee or warden | Create slots and table layouts (MH-02) |
+| `/my-hikes`, `/my-hikes/new` | Hiker | Registered hikes, and the form to register a hike, typed or from a predefined hike (MH-20) |
+| `/staff/slots`, `/staff/slots?mode=copy` | Employee or warden | Create slots and table layouts (MH-02) in the "Edit a day" tab; copy a week into 1 to 12 future weeks (MH-09) in the "Copy a week" tab |
 | `/staff/bookings` | Employee or warden | Filter bookings by day, slot, and status, and see when and by whom a booking was cancelled (MH-05/MH-07/MH-08) |
 | `/staff/reserve` | Employee or warden | Book for an existing, full new, or temporary hiker (MH-07) |
+| `/staff/menus?date=&slot=` | Employee or warden | Write, reuse, and remove the menu of each slot until it starts (MH-10) |
 | `/staff/employees` | Warden | List and create employee accounts |
 
 `AuthProvider` stores login results and loads `/auth/me` on startup. Both endpoints return `mustChangePassword`. `ProtectedRoute` checks the session and allowed roles. `PasswordChangeGate` redirects users with a temporary password to `/change-password`, where they can also sign out.
@@ -47,11 +50,17 @@ Both booking lists offer a confirmation dialog when the API marks a booking as c
 ## API clients and components
 
 - `src/services/authApi.js`: authentication, ordinary password change, and password recovery.
-- `src/services/reservationApi.js` handles slots, web and staff booking, hiker search, staff lists, changes, and hiker cancellations.
+- `src/services/reservationApi.js` handles slots (with their menus, used by the public `/meals` page of MH-11), web and staff booking, hiker search, staff lists, changes, and hiker cancellations.
 - `src/services/staffApi.js` lists and creates employee accounts.
+- `src/services/menuApi.js` reads a slot with its menu, saves or removes a menu, and lists previous menus (MH-10).
+- `src/services/hikeApi.js` lists the predefined hikes, registers a hike and lists the hiker's hikes (MH-20).
 - `src/services/availabilityApi.js`: public availability queries.
 - `src/api/index.js`: real/mock slot-capacity adapter selected by `VITE_USE_MOCK`.
 - `RequirementsEditor`, `RequirementsList`, and `utils/bookingFormat.js`: shared requirement entry, display, validation, and hut-time formatting.
+- `components/menu/MenuMarkdown.jsx` and `utils/menuFormat.js`: the menu formatting (bold, italic, lists and sub-items) rendered as text only, never as HTML; the staff Menus page (MH-10) and the public Meals & menus page (MH-11) both use them. `MenuEditor` adds the formatting buttons, `PreviousMenusDialog` the reuse dialog.
+- `components/common/ModalDialog.jsx` and `ConfirmDialog.jsx`: a modal dialog that keeps the focus inside and locks the page behind, and a confirmation built on it.
+- `components/hike/` and `utils/hikeFormat.js`: passage point editor, predefined hikes panel, hike details and form rules; `hikeFormat.js` turns a date-time field read as hut time into ISO 8601 with the hut offset (MH-20).
+- `hooks/useModalDialog.js`: the modal behavior shared by the hike confirmation dialog and the booking cancellation dialog (focus kept inside, Escape, page behind locked).
 
 ## Optional slot mock
 

@@ -6,7 +6,7 @@
   <p><strong>React 18</strong> · <strong>Vite 8</strong> · <strong>Express 5</strong> · <strong>PostgreSQL</strong></p>
 </div>
 
-The application includes MH-01 through MH-08, employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
+The application includes MH-01 through MH-11 and MH-20 (register a hike), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
 
 Developed by Team 09 as the semester project for the **Software Engineering II** course at Politecnico di Torino.
 
@@ -39,8 +39,12 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-06 | Change a booking | A hiker sees their current and upcoming bookings and changes the slot, party size or requirements up to 48 hours before the slot; seats are reassigned and an update email is sent. |
 | MH-07 | Reserve for a hiker | Staff book for an existing hiker, a new full account, or a temporary guest. A new full account changes its temporary password at first sign-in. Email recovery links can be used once and expire after 24 hours. |
 | MH-08 | Cancel a booking | Hikers cancel their own bookings until the slot ends; staff see the cancellations but cannot cancel. Cancellation releases seats and sends an email when the hiker has an email address. |
+| MH-09 | Repeat a weekly schedule | Staff copy the meal slots and tables of one week into 1 to 12 future weeks, optionally with their menus. Target weeks with bookings are never replaced. |
+| MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
+| MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
+| MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
 
-MH-09 (repeat a weekly schedule), MH-10 (define menus), MH-11 (view meal details) and MH-20 (register a hike) are planned for sprint 3: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
+The other stories remain product requirements.
 
 See [context.md](context.md) for the full domain description and terminology.
 
@@ -56,6 +60,10 @@ See [context.md](context.md) for the full domain description and terminology.
 | MH-06 - Change a booking | [Change rules, seat reassignment, concurrency, and pages](documentation/stories_detail/MH-06-change-a-booking.md) |
 | MH-07 - Reserve for a hiker | [Staff booking, temporary guests, full accounts, and password recovery](documentation/stories_detail/MH-07-reserve-for-a-hiker.md) |
 | MH-08 - Cancel a booking | [Cancel a booking](documentation/stories_detail/MH-08-cancel-a-booking.md) |
+| MH-09 - Repeat a weekly schedule | [Copy rules, replaced weeks, menu option, and concurrency](documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md) |
+| MH-10 - Define menus | [Menu rules, reuse, and the staff menus page](documentation/stories_detail/MH-10-define-menus.md) |
+| MH-11 - View meal details | [Public meal slots, seat status, menus, and the link to availability](documentation/stories_detail/MH-11-view-meal-details.md) |
+| MH-20 - Register a hike | [Hike rules, predefined hikes, overlap check, and pages](documentation/stories_detail/MH-20-register-a-hike.md) |
 
 ## Architecture
 
@@ -71,7 +79,7 @@ The browser communicates with a versioned Express API. The backend separates rou
 | --- | --- |
 | Frontend | React pages for hikers and staff; cookie-authenticated API requests |
 | API | Express routes, request handling, authentication, role checks, and error responses |
-| Domain | Hiker/staff booking allocation, guest creation, slot/table management, availability, and password recovery |
+| Domain | Hiker/staff booking allocation, guest creation, slot/table management, weekly schedule copy, menus, availability, hike registration, and password recovery |
 | Persistence | PostgreSQL accessed through the `pg` connection pool |
 | Messaging | Nodemailer sends booking confirmation, update, cancellation, and password-reset emails through configured SMTP |
 
@@ -85,7 +93,7 @@ See the [backend architecture and component reference](App/backend/README.md) an
   </a>
 </p>
 
-The schema has seven tables and one derived view: `app_user`, `slot`, `slot_table`, `reservation`, `reservation_seat`, `reservation_requirement`, `password_reset_token`, and `slot_table_free`. Regular users have credentials; temporary hikers have neither email nor password. Staff-entered reservations record `created_by`. Recovery tokens are stored only as hashes. Slot capacity is the sum of its table seat counts; the availability view subtracts confirmed allocations. Composite foreign keys keep every reservation and its tables in the same slot.
+The schema has nine tables and one derived view. The diagram shows the booking tables: `app_user`, `slot`, `slot_table`, `reservation`, `reservation_seat`, `reservation_requirement`, `password_reset_token`, and the `slot_table_free` view. Each slot stores its own menu. For MH-20, `hike` holds the hikes registered by each hiker, and `predefined_hike` the proposed hikes a hiker can start from. Regular users have credentials; temporary hikers have neither email nor password. Staff-entered reservations record `created_by`. Recovery tokens are stored only as hashes. Slot capacity is the sum of its table seat counts; the availability view subtracts confirmed allocations. Composite foreign keys keep every reservation and its tables in the same slot.
 
 The complete schema is in [`schema.sql`](App/docker/postgres/schema.sql); see the [database reference](documentation/database.md) for keys, constraints, and query behavior.
 
@@ -173,9 +181,9 @@ Alessandro and Elena must change their temporary password at first sign-in. Giov
 
 | Role | Test users | Stories |
 | --- | --- | --- |
-| Visitor | none | Check availability (MH-04), register |
-| Hiker | Anna, Paolo, Sara, Tom | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08) |
-| Employee | Giulia, Luca | Define slots and tables (MH-02), see a day's bookings (MH-05), reserve for a hiker (MH-07), cancel for a hiker (MH-08) |
+| Visitor | none | See meal times, free seats and menus under **Meals & menus** (MH-11), check availability (MH-04), register |
+| Hiker | Anna, Paolo, Sara, Tom | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike under **My hikes** (MH-20) |
+| Employee | Giulia, Luca | Define slots and tables, or copy a whole week, under **Time slots** (MH-02, MH-09), write the menus under **Menus** (MH-10), see a day's bookings and cancellations (MH-05, MH-08), reserve for a hiker (MH-07) |
 | Warden | Marco | Everything an employee does, plus employee accounts |
 
 **Forgot password?** on the sign-in page sends a reset link to Mailpit.

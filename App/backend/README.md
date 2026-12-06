@@ -34,7 +34,7 @@ Start the Mailpit service from `App/docker` with `docker compose -f docker-compo
 | Staff booking | `staff.routes.js`, `staffReservations.controller.js`, `staffReservations.service.js`, `staffReservations.repository.js` | `POST /api/v1/staff/reservations`; account/guest creation and booking in one transaction |
 | Hiker search | `hikers.controller.js`, `hikers.service.js`, `hikers.repository.js` | `GET /api/v1/staff/hikers?q=` for employees and wardens |
 | Reservations/requirements | `reservation.routes.js`, `reservation.controller.js`, `reservation.service.js`, `reservation.repository.js` | Hiker booking and changes, booking lists, and hiker cancellations |
-| Slots/availability | `slot.*`, `availability.*`, `tableAssignment.service.js` | Slot/table creation, advisory availability, and allocation under slot locks |
+| Slots/availability | `slot.*`, `availability.*`, `tableAssignment.service.js` | Slot/table creation, weekly schedule copy, menus, the public slot list, advisory availability, and allocation under slot locks |
 | Email | `confirmationEmail.service.js`, `passwordResetEmail.service.js`, `emails/` | Booking confirmation, update and cancellation emails, and password recovery |
 | Employee management | `staff.controller.js`, `staff.service.js`, `staff.repository.js` | Employee listing and creation for wardens |
 
@@ -51,7 +51,7 @@ Modules live under `src/routes`, `src/controllers`, `src/services`, and `src/dat
 | `NODE_ENV` | Cookie `secure` is enabled when set to `production` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | SMTP adapter settings; defaults in `.env.example` target local Mailpit |
 
-The backend loads the environment through the database connection module before server startup. Restart the process after editing `.env`. Frontend API clients currently use `http://localhost:4000/api/v1`; changing `PORT` or `CLIENT_URL` alone does not change those client URLs.
+The backend loads the environment through the database connection module before server startup. Restart the process after editing `.env`. The frontend calls `http://localhost:4000/api/v1` unless it is built with another `VITE_API_ORIGIN`; changing `PORT` or `CLIENT_URL` alone does not change that URL. See the [frontend guide](../frontend/README.md).
 
 ## Tests
 
@@ -91,6 +91,30 @@ MH-07 accepts exactly one of `hikerId`, `newHiker`, or `temporaryHiker` in a sta
 
 `POST /api/v1/auth/password-reset/request` returns `202` for valid email input whether or not an account exists. Existing users receive a 24-hour token through SMTP, stored only as a SHA-256 hash. `POST /api/v1/auth/password-reset/confirm` atomically replaces credentials, clears the flag, and consumes the presented token plus other still-valid tokens for that user. Account locks serialize token creation and reset confirmation. Email failure is logged without revealing account existence in the normal request response.
 
+## Weekly schedule copy (MH-09)
+
+Employees and wardens copy every slot of a source week, with its tables, into 1 to 12 consecutive future weeks with `POST /api/v1/slots/copy-week`; `copyMenus: true` also copies the menus. The slots of the target weeks are replaced only if none of them has a reservation of any status. The copy runs in one transaction: it takes the slot-creation advisory lock first and then locks the source and target slot rows in ascending `id` order, the same order used by booking changes. See the [MH-09 API contract](../../documentation/api.md#mh-09--repeat-a-weekly-schedule).
+
+## Staff menus (MH-10)
+
+Employees and wardens can save or remove a slot menu with `PUT /api/v1/slots/:id/menu`, read it in `GET /api/v1/slots/:id`, and list existing menus for reuse with `GET /api/v1/staff/menus`. Menu edits close when the slot starts. See the [MH-10 API contract](../../documentation/api.md#mh-10--define-menus).
+
+For a database initialized before `slot.menu` was added to `schema.sql`, apply this change once using the table owner. Existing slots start with a `NULL` menu.
+
+```sql
+ALTER TABLE slot ADD COLUMN IF NOT EXISTS menu VARCHAR(5000);
+```
+
+## Public meal details (MH-11)
+
+The public `GET /api/v1/slots?date=` returns the `menu` of each slot (`null` when staff have not written one), so visitors and hikers can see the meal times and menus of a day without logging in. MH-11 adds no endpoint, table or lock. See the [MH-11 API contract](../../documentation/api.md#mh-11--view-meal-details).
+
+## Hike registration (MH-20)
+
+Logged-in hikers list the predefined hikes with `GET /api/v1/predefined-hikes`, register a hike with `POST /api/v1/hikes` and list their own hikes with `GET /api/v1/me/hikes`. The departure must be in the future and the hike must not overlap another hike of the same hiker. A per-hiker advisory lock makes these checks and the insert run one at a time for each hiker. See the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike).
+
+The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database without seed data has none. A development database created from an older `schema.sql` may lack the `hike` and `predefined_hike` tables, or their `CHECK` constraints on `destination` and `route`. Recreate it from the current `schema.sql` and `seed.sql` if its data can be lost.
+
 ## Story implementation guides
 
 - [MH-01 - Book a table](../../documentation/stories_detail/MH-01-book-a-table.md)
@@ -101,4 +125,8 @@ MH-07 accepts exactly one of `hikerId`, `newHiker`, or `temporaryHiker` in a sta
 - [MH-06 - Change a booking](../../documentation/stories_detail/MH-06-change-a-booking.md)
 - [MH-07 - Reserve for a hiker](../../documentation/stories_detail/MH-07-reserve-for-a-hiker.md)
 - [MH-08 - Cancel a booking](../../documentation/stories_detail/MH-08-cancel-a-booking.md)
+- [MH-09 - Repeat a weekly schedule](../../documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md)
+- [MH-10 - Define menus](../../documentation/stories_detail/MH-10-define-menus.md)
+- [MH-11 - View meal details](../../documentation/stories_detail/MH-11-view-meal-details.md)
+- [MH-20 - Register a hike](../../documentation/stories_detail/MH-20-register-a-hike.md)
 - [Complete documentation index](../../documentation/README.md)

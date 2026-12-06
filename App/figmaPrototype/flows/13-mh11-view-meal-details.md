@@ -1,19 +1,19 @@
-# 13 - MH-11 Consulta orari e menù
+# 13 - MH-11 View meal times and menus
 
-Task di design assegnato: **MH-185**. Attori: visitatori, anche senza accesso, ed escursionisti autenticati.
+Design task: **MH-185**. Actors: visitors, including those who are not logged in, and logged-in hikers.
 
-## Schermata e percorso
+## Screen and flow
 
-La [vista dei pasti](../exports/screens/FirstDesignPrototype/30-DettagliPasti.svg) parte dal rifugio e permette di scegliere una data. Ogni turno mostra orario, disponibilità e menù associato; il menù assente è indicato chiaramente. I contenuti formattati seguono [MH-10](./12-mh10-define-menus.md), senza interpretare HTML.
+The [meals view](../exports/screens/FirstDesignPrototype/30-DettagliPasti.svg) starts from the hut and lets the user choose a date. Each slot shows its time, its availability and its menu; a missing menu is stated clearly. Formatted content follows [MH-10](./12-mh10-define-menus.md) and HTML is never interpreted.
 
-**Verifica disponibilità** conduce al [controllo disponibilità](./06-mh04-check-availability.md), dove si specificano data, turno e dimensione del gruppo. La lettura non prenota posti. Il percorso di prenotazione richiede l'accesso secondo il flusso esistente; i posti vanno ricontrollati prima della conferma.
+**Check availability** leads to the [availability check](./06-mh04-check-availability.md), where the user enters the date, the time and the party size. Reading the meal details does not reserve seats. Booking requires a login, as in the existing flow, and seats are checked again before confirmation.
 
-## Stati
+## States
 
-- Nessun turno nella data: messaggio chiaro e possibilità di cambiare data.
-- Menù non definito: **Menù non ancora disponibile**; non riutilizzare implicitamente quello di un altro turno.
-- Turno pieno o non prenotabile: mostrare lo stato senza suggerire che posti siano riservabili. Non promettere liste d'attesa non ancora disponibili.
-- Caricamento e errore di rete: indicare lo stato e offrire una nuova prova, senza sostituire l'errore con una lista vuota.
-- In mobile, mostrare prima selezione della data e turni, poi il pannello informativo; le informazioni non devono dipendere dal solo colore.
+- No slots on the date: a clear message and a way to change the date.
+- No menu defined: **Menu not available yet**; the menu of another slot is never reused implicitly.
+- Full or closed slot: the status is shown without suggesting that seats can be reserved. Waiting lists, which are not available, are never promised.
+- Loading and network errors: the status is shown with a way to try again, and an error is never replaced by an empty list.
+- On mobile, the date selection and the slots come first and the information panel after them; information never depends on color alone.
 
-La disponibilità e il contenuto mostrati sono esempi di design; la presenza del menù nell'API pubblica è una proposta nel branch `origin/docs/api-db-mh09-mh10-mh11-mh20`, non una funzionalità già disponibile.
+The availability and content in the screen are design examples. The flow is implemented on the `/meals` page, which reads the menus from the `menu` field of the public `GET /api/v1/slots?date=` API. Its rules are in the [MH-11 story guide](../../../documentation/stories_detail/MH-11-view-meal-details.md).

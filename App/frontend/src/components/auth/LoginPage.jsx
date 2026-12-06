@@ -45,7 +45,7 @@ export default function LoginPage() {
       const userData = await loginUser(email, password);
 
       setUser(userData);
-      navigate(redirectTo, { replace: true });
+      void navigate(redirectTo, { replace: true });
     } catch (err) {
       setError(err.message || "Invalid email or password. Please try again.");
     } finally {

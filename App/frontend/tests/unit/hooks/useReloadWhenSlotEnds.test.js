@@ -1,9 +1,12 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import useReloadWhenSlotEnds from "../../../src/hooks/useReloadWhenSlotEnds";
 
 const NOW = new Date("2030-11-20T11:00:00.000Z");
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+
+//Inside act(), so React renders again (and sets the next timer) before the time moves on
+const advance = (ms) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 //A booking whose slot ends `msFromNow` after NOW
 const booking = (id, msFromNow, cancellable = true) => ({
@@ -49,10 +52,10 @@ describe("useReloadWhenSlotEnds (MH-08)", () => {
 
     renderHook(() => useReloadWhenSlotEnds(bookings, reload));
 
-    await vi.advanceTimersByTimeAsync(10 * MINUTE + 999);
+    await advance(10 * MINUTE + 999);
     expect(reload).not.toHaveBeenCalled();
 
-    await vi.advanceTimersByTimeAsync(1);
+    await advance(1);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -62,11 +65,11 @@ describe("useReloadWhenSlotEnds (MH-08)", () => {
 
     renderHook(() => useReloadWhenSlotEnds(bookings, reload));
 
-    await vi.advanceTimersByTimeAsync(HOUR - 1);
+    await advance(HOUR - 1);
     expect(reload).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    await advance(1);
     expect(reload).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(HOUR);
+    await advance(HOUR);
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
@@ -77,11 +80,11 @@ describe("useReloadWhenSlotEnds (MH-08)", () => {
 
     renderHook(() => useReloadWhenSlotEnds(bookings, reload));
 
-    await vi.advanceTimersByTimeAsync(30 * 1000 - 1);
+    await advance(30 * 1000 - 1);
     expect(reload).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(1);
+    await advance(1);
     expect(reload).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(30 * 1000);
+    await advance(30 * 1000);
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
@@ -94,9 +97,9 @@ describe("useReloadWhenSlotEnds (MH-08)", () => {
 
     renderHook(() => useReloadWhenSlotEnds(bookings, reload));
 
-    await vi.advanceTimersByTimeAsync(30 * 1000);
+    await advance(30 * 1000);
     expect(reload).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(30 * 1000);
+    await advance(30 * 1000);
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
@@ -107,7 +110,7 @@ describe("useReloadWhenSlotEnds (MH-08)", () => {
       useReloadWhenSlotEnds(bookings, reload),
     );
 
-    await vi.advanceTimersByTimeAsync(MINUTE + 1000);
+    await advance(MINUTE + 1000);
     expect(reload).toHaveBeenCalledTimes(1);
 
     //The page got the new list from the server: the booking is no longer cancellable

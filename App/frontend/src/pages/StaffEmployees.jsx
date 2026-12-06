@@ -167,7 +167,7 @@ export default function StaffEmployees() {
   }, [handleAuthError]);
 
   useEffect(() => {
-    loadEmployees();
+    void loadEmployees();
   }, [loadEmployees]);
 
   const formik = useFormik({
@@ -190,7 +190,7 @@ export default function StaffEmployees() {
         const employee = await createEmployee(payload);
         setCreated(employee);
         resetForm();
-        loadEmployees();
+        void loadEmployees();
       } catch (err) {
         if (handleAuthError(err)) return;
         if (err.code === "EMAIL_ALREADY_USED") {

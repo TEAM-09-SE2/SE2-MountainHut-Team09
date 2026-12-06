@@ -1,0 +1,101 @@
+import { API_ORIGIN } from "../../../src/api/apiOrigin";
+import {
+  fetchMyHikes,
+  fetchPredefinedHikes,
+  registerHike,
+} from "../../../src/services/hikeApi";
+
+describe("hikeApi", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it("fetchPredefinedHikes calls GET /api/v1/predefined-hikes with credentials", async () => {
+    const payload = [{ id: 1, destination: "Monviso", route: "Via Chiaretto", passagePoints: [] }];
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => payload,
+    });
+
+    const result = await fetchPredefinedHikes();
+    expect(result).toEqual(payload);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/predefined-hikes`, {
+      method: "GET",
+      credentials: "include",
+    });
+  });
+
+  it("registerHike calls POST /api/v1/hikes with JSON body and returns created hike", async () => {
+    const body = {
+      destination: "Monviso",
+      route: "Via Chiaretto",
+      passagePoints: [],
+      departureAt: "2099-11-01T07:00:00+01:00",
+      expectedReturnAt: "2099-11-01T17:00:00+01:00",
+    };
+    const created = { id: 18, ...body, createdAt: "2099-11-01T05:45:00.000Z" };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => created,
+    });
+
+    const result = await registerHike(body);
+    expect(result).toEqual(created);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/hikes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(body),
+    });
+  });
+
+  it("fetchMyHikes calls GET /api/v1/me/hikes with credentials", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [],
+    });
+
+    await expect(fetchMyHikes()).resolves.toEqual([]);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/me/hikes`, {
+      method: "GET",
+      credentials: "include",
+    });
+  });
+
+  it("throws an error enriched with status and code on non-OK responses", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      json: async () => ({ error: "OVERLAPPING_HIKE", message: "Overlapping hike" }),
+    });
+
+    await expect(registerHike({})).rejects.toMatchObject({
+      message: "Overlapping hike",
+      status: 409,
+      code: "OVERLAPPING_HIKE",
+    });
+  });
+
+  it("falls back to UNKNOWN_ERROR when error response has invalid JSON", async () => {
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => {
+        throw new Error("invalid json");
+      },
+    });
+
+    await expect(fetchMyHikes()).rejects.toMatchObject({
+      message: "An unexpected error occurred.",
+      status: 500,
+      code: "UNKNOWN_ERROR",
+    });
+  });
+});
