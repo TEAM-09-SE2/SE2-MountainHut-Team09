@@ -15,6 +15,10 @@ Mountain Hut implements MH-01 through MH-11 and MH-20. The integration of staff 
 | Mandatory password change | Login returns `mustChangePassword`. Employees and full hikers created by staff change their temporary password before using protected features. |
 | Email password recovery | A single-use reset token expires after 24 hours. Confirmation replaces the password and consumes active tokens in one transaction. |
 
+## Planned for sprint 4
+
+MH-12 (monitor occupancy), MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are designed in the [API reference](api.md) and the [database reference](database.md), but not implemented yet. Until they are, `schema.sql` still has 9 tables: the `hike.completed_at` and `hike.party_size` columns and the `hike_party_member` and `hike_alert` tables described in the database reference do not exist yet, and the backend runs no alert job.
+
 ## Validation
 
 See the [API reference](api.md) for request and response formats. The [latest validation](testing.md#latest-validation) records the automated suites, build, static analysis and browser check for MH-11 on `dev`, the automated suites and build for `mh10/feat/main`, and the automated suites, build and browser check for `mh20/feat/main`. The browser results for the earlier stories are under [previous dev validation](testing.md#previous-dev-validation).
