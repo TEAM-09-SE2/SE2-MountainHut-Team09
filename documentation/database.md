@@ -211,7 +211,7 @@ The rows are inserted by `seed.sql`, which the release image and `docker-compose
 
 ### 1.10 View `slot_table_free`
 
-Computes the free seats left at each table, counting only `confirmed` bookings, so the seats of a cancelled booking (MH-08) are free again. It is the basis of the availability check (MH-04).
+Computes the free seats left at each table, counting only `confirmed` bookings, so the seats of a cancelled booking (MH-08) are free again. It is the basis of the availability check (MH-04) and of the occupancy view for staff (MH-12).
 
 | Column          | Type      | Description  |
 | --------------- | --------- | ------------ |
@@ -221,6 +221,8 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 | `seats`         | `INTEGER` | Total seats  |
 | `free_seats`    | `BIGINT`  | Free seats   |
 
+MH-12 adds no table, column or view. The booked seats of a table are `seats - free_seats`; the totals of a slot are the sums over its tables, and the number of bookings of a slot is the count of its `confirmed` rows in `reservation`. Both are read in a single query, so they come from the same snapshot.
+
 ## Transactions and local verification
 
 - MH-01 and MH-07 lock a slot before checking confirmed duplicates and reading free seats. MH-07 creates the new hiker, reservation, seats, and requirements in the same transaction; a failure rolls all of them back.
@@ -228,6 +230,7 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 - MH-09 first takes the slot-creation advisory lock of MH-02, so it never runs together with a slot creation or another copy, then locks the slots of the source week and of the target weeks with one `FOR UPDATE` in ascending `id` order, checks that the target slots have no reservations, deletes them and creates the copies in one transaction. MH-01 and MH-07 take the same slot-row lock, so a booking cannot be made on a slot while it is being replaced. A slot belongs to the week in which it starts.
 - Lock order, to avoid deadlocks: the slot-creation advisory lock always comes before any slot row lock (MH-02 slot creation and table copy, MH-09), and when an operation locks several slot rows it locks them in ascending `id` order (MH-06 booking change, MH-09). MH-01, MH-07 and MH-10 lock a single slot.
 - MH-10 locks the slot row with `SELECT ... FOR UPDATE`, the same lock as MH-01 and MH-07, so a menu save waits for a booking on that slot to finish. After the lock it updates `menu` only if `start_at > clock_timestamp()`, so a save that waited past the start of the slot is refused. The list of previous menus groups the slots with `DISTINCT ON (menu COLLATE "C")`, so two menus are the same only if their bytes are equal.
+- MH-12 only reads: it takes no lock and does not wait for bookings, which can change the numbers right after the read.
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
 - Confirmation/update email sends happen after booking transactions commit and release their clients. SMTP failure does not roll back a reservation.
 - MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass.

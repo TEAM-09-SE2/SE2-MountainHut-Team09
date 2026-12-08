@@ -700,6 +700,54 @@ MH-11 reads the `slot.menu` column that staff update through MH-10.
 
 The frontend shows the menu with the same formatting rules as MH-10 (bold, italic, lists and sub-items, no raw HTML), and a "Menu not available yet" message when `menu` is `null`.
 
+### MH-12 — Monitor occupancy
+
+Staff (`employee` and `warden`) see, for every slot of a period, how many seats are booked and how many are still free, so they can monitor demand and prepare the meals accordingly. The data is read-only: it does not change slots or bookings.
+
+#### `GET /api/v1/staff/occupancy`
+
+- **Type:** GET, staff only.
+- **Parameters (query):** both required.
+  - `from`: format `YYYY-MM-DD`, first day of the period, in hut local time (Europe/Rome).
+  - `to`: format `YYYY-MM-DD`, last day of the period, included. Must not be before `from`.
+
+  Example: `GET /api/v1/staff/occupancy?from=2026-11-02&to=2026-11-08`
+
+- **Returns:** `200` with the slots that start in the period, past slots included, ordered by start. Empty list if there are none.
+
+```json
+[
+  {
+    "id": 7,
+    "startAt": "2026-11-02T11:00:00.000Z",
+    "endAt": "2026-11-02T12:00:00.000Z",
+    "totalSeats": 40,
+    "bookedSeats": 28,
+    "freeSeats": 12,
+    "reservations": 6,
+    "tables": [
+      { "tableNumber": 1, "seats": 4, "bookedSeats": 4, "freeSeats": 0 },
+      { "tableNumber": 2, "seats": 6, "bookedSeats": 3, "freeSeats": 3 }
+    ]
+  }
+]
+```
+
+**Rules:**
+
+- **What counts as booked:** only `confirmed` bookings. The seats of a cancelled booking (MH-08) are free again, as in MH-04. Bookings entered by staff (MH-07) count like web bookings.
+- **Fields:** `bookedSeats` is the sum of the seats taken by confirmed bookings, `freeSeats = totalSeats - bookedSeats`, and `reservations` is the number of confirmed bookings (parties) of the slot. `tables` gives the same numbers for each table, ordered by table number.
+- **Period:** a slot belongs to the day on which it **starts**, in hut local time, as in MH-09. The period is at most 31 days (`to - from <= 30`), so one request covers a month. The limit is a team choice, not a requirement of the story; for a longer period the frontend sends more requests. The frontend decides which period to offer: a single day (`from` equal to `to`) or a whole week.
+- **Past slots:** they are included, so staff can compare demand with previous meals. The numbers are not frozen: they are computed from the bookings as they are now.
+- The response does not contain the hikers or the requirements; the details of each booking are in `GET /api/v1/reservations` (MH-05).
+
+- **Errors:**
+  - `400 INVALID_INPUT`: `from` or `to` missing or not a valid date, `to` before `from`, or a period longer than 31 days.
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+
+The numbers are read from the `slot_table_free` view in a single query, so the totals of a slot and of its tables come from the same snapshot. The query takes no locks: a booking made right after the read is shown at the next refresh.
+
 ### MH-20 — Register a hike
 
 Before leaving, the hiker registers the planned hike, so the hut knows where to look if the hiker does not return as expected. A hike has a destination, a route, the planned departure date and time, the expected return date and time and, optionally, intermediate passage points. The two times follow the course clarification on MH-20: the expected return time is what lets the hut tell that a hiker has not returned as expected. To save time, the hiker can start from one of a few predefined hikes and change it; the saved hike is a copy, so changing it does not change the predefined one.
@@ -813,6 +861,7 @@ Temporary hikers (MH-07) cannot log in, so they cannot register a hike.
 | MH-10  | PUT    | `/api/v1/slots/:id/menu`                         | staff     |
 | MH-10  | GET    | `/api/v1/staff/menus`                            | staff     |
 | MH-11  | —      | `menu` in `GET /api/v1/slots?date=`              | public    |
+| MH-12  | GET    | `/api/v1/staff/occupancy?from=&to=`              | staff     |
 | MH-20  | GET    | `/api/v1/predefined-hikes`                       | hiker     |
 | MH-20  | POST   | `/api/v1/hikes`                                  | hiker     |
 | MH-20  | GET    | `/api/v1/me/hikes`                               | hiker     |
