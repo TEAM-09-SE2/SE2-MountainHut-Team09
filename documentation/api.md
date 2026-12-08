@@ -829,6 +829,54 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 
 Temporary hikers (MH-07) cannot log in, so they cannot register a hike.
 
+### MH-21 — View active hikes
+
+Staff (`employee` and `warden`) see all the hikers who are currently on a hike registered with MH-20, so they can monitor their expected return times and notice who has not come back.
+
+#### `GET /api/v1/staff/hikes/active`
+
+- **Type:** GET, staff only.
+- **Parameters:** none.
+- **Returns:** `200` with the active hikes, ordered by `expectedReturnAt`, the earliest first, so the hikes that should be back first, and the overdue ones, are at the top. Empty list if no hiker is on a hike.
+
+```json
+[
+  {
+    "id": 18,
+    "destination": "Monviso summit",
+    "route": "Via the Chiaretto lake",
+    "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+    "departureAt": "2026-11-01T06:00:00.000Z",
+    "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+    "overdue": false,
+    "hiker": {
+      "id": 4,
+      "firstName": "Anna",
+      "lastName": "Neri",
+      "email": "anna@example.com",
+      "phone": "3331234567",
+      "emergencyContactName": "Marco Neri",
+      "emergencyContactPhone": "3337654321"
+    }
+  }
+]
+```
+
+**Rules:**
+
+- **Active hike:** a hike is active when its departure time has passed and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
+- **Overdue:** `overdue` is `true` when the expected return time has passed and the hike is still active. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice.
+- **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
+- **Hiker:** the hiker's contact details and emergency contact are included, so staff can reach the hiker or the emergency contact without another request. `phone` and the emergency contact fields are `null` when the hiker did not give them. `password_hash` and `salt` are never returned.
+- **Party (MH-23):** the people on a hike are not only the hiker who registered it. MH-23 adds to each hike of this response `partySize`, the number of people (`null` if the hiker did not give it), and `partyMembers`, the members whose details are known (possibly only some of them), so staff know how many people are out and who they are.
+- The list is read-only: staff cannot change or delete a hike from it.
+
+- **Errors:**
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+
+The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
+
 ---
 
 ## 3. API summary
@@ -865,3 +913,4 @@ Temporary hikers (MH-07) cannot log in, so they cannot register a hike.
 | MH-20  | GET    | `/api/v1/predefined-hikes`                       | hiker     |
 | MH-20  | POST   | `/api/v1/hikes`                                  | hiker     |
 | MH-20  | GET    | `/api/v1/me/hikes`                               | hiker     |
+| MH-21  | GET    | `/api/v1/staff/hikes/active`                     | staff     |

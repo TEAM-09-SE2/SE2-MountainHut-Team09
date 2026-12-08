@@ -196,6 +196,8 @@ A hike registered by a hiker before departure (MH-20), so the hut knows where to
 
 The passage points are a PostgreSQL array, because they are only a short ordered list of names that is always read and written together with the hike. The limits on the list (at most 20 points, each 1–100 characters) are checked by the backend. Only hikers register hikes; the role is checked by the API, not by the foreign key.
 
+MH-21 adds no column: a hike is active when `departure_at <= now()` and it has not been marked as safely completed (MH-22), and it is overdue when `expected_return_at` has also passed. Both are computed when staff read the list, so no status column or scheduled job is needed. The hiker's name and contacts are read from `app_user` with a join on `hiker_id`.
+
 ### 1.9 `predefined_hike`
 
 The predefined hikes the hiker can start from (MH-20). Choosing one copies its values into the form; the `hike` row saved is independent, so it has no foreign key to this table.
@@ -234,4 +236,5 @@ MH-12 adds no table, column or view. The booked seats of a table are `seats - fr
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
 - Confirmation/update email sends happen after booking transactions commit and release their clients. SMTP failure does not roll back a reservation.
 - MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass.
+- MH-21 only reads the hikes, with the database clock, and takes no lock.
 - The [isolated test runner](testing.md#backend) applies this schema to a temporary search path and drops that schema when it finishes. It does not require seed data.
