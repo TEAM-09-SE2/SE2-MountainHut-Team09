@@ -8,7 +8,7 @@ For a new disposable development database, initialize from the current schema. F
 
 ## 1. Database
 
-The database has 10 tables and 1 view.
+The database has 11 tables and 1 view.
 
 ### 1.1 `app_user`
 
@@ -229,7 +229,23 @@ The other members of the party of a hike whose details the hiker knows (MH-23). 
 
 Party members are a separate table, not an array like the passage points, because each member has several fields. They are not rows of `app_user`: they have no account and cannot log in. Two rules span several rows or tables, so the backend checks them when the hike is registered, not a constraint: the number of members must be at most `party_size - 1`, and members can be given only when `party_size` is not NULL. Hikes are never deleted; the `ON DELETE CASCADE` only keeps the members from being left without their hike.
 
-### 1.11 View `slot_table_free`
+### 1.11 `hike_alert`
+
+The alerts sent for a missing hiker (MH-24): a hike that is not completed 2 hours after `expected_return_at` gets an alert, then one more every hour until 6 hours late. Each row is one alert, shown as a pop-up to staff and emailed to the wardens.
+
+| Column          | Type          | Constraints                                          | Description                                                   |
+| --------------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| `id`            | `SERIAL`      | PK                                                   | Identifier; the frontend uses it to show each pop-up once     |
+| `hike_id`       | `INTEGER`     | NOT NULL, FK → `hike(id)` ON DELETE CASCADE          | Missing hike                                                  |
+| `hours_late`    | `INTEGER`     | NOT NULL, CHECK `hours_late BETWEEN 2 AND 6`, UNIQUE with `hike_id` | Whole hours passed since `expected_return_at` when the alert was created |
+| `created_at`    | `TIMESTAMPTZ` | NOT NULL, default `now()`                            | When the alert was created                                    |
+| `email_sent_at` | `TIMESTAMPTZ` |                                                      | When the email to the wardens was sent; NULL if sending failed |
+
+The UNIQUE constraint on `(hike_id, hours_late)` makes each alert happen once: the job inserts with `ON CONFLICT DO NOTHING RETURNING`, and sends the email only for the rows actually inserted. So two runs of the job at the same time, or a restart of the server, never send the same alert twice. When several alerts of a hike are due at once (the server was down), the job inserts only the highest `hours_late`, so some values can be skipped.
+
+Alerts are kept as history after the hike is completed. Whether a hike is still missing is not stored: it is computed from `hike.completed_at` and `expected_return_at`, as in MH-21, so a completed hike stops being alerted without updating this table.
+
+### 1.12 View `slot_table_free`
 
 Computes the free seats left at each table, counting only `confirmed` bookings, so the seats of a cancelled booking (MH-08) are free again. It is the basis of the availability check (MH-04) and of the occupancy view for staff (MH-12).
 
@@ -257,4 +273,5 @@ MH-12 adds no table, column or view. The booked seats of a table are `seats - fr
 - MH-23 inserts the `hike` row and its `hike_party_member` rows in the same MH-20 transaction, after the hiker's advisory lock: if a member is not valid or the hike overlaps, nothing is saved.
 - MH-22 completes a hike with a single `UPDATE ... SET completed_at = now() WHERE id = $1 AND hiker_id = $2 AND completed_at IS NULL`. Two concurrent requests cannot both complete the hike: the second one updates no row and gets `409`. Completing a hike only shortens its interval, so it does not need the MH-20 advisory lock: at worst a registration running at the same moment still sees the old interval and is refused, and the hiker can send it again.
 - MH-21 only reads the hikes, with the database clock, and takes no lock.
+- The MH-24 alert job runs every minute. One statement selects the hikes with `completed_at IS NULL` and `expected_return_at + interval '2 hours' <= now()`, computes `hours_late` as the whole hours since `expected_return_at`, capped at 6, and inserts the alerts with `ON CONFLICT (hike_id, hours_late) DO NOTHING RETURNING`. The emails are sent after the commit, as for bookings, and `email_sent_at` is updated for each email sent. A hike completed (MH-22) while the job runs is at most alerted once more.
 - The [isolated test runner](testing.md#backend) applies this schema to a temporary search path and drops that schema when it finishes. It does not require seed data.

@@ -850,6 +850,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
     "departureAt": "2026-11-01T06:00:00.000Z",
     "expectedReturnAt": "2026-11-01T16:00:00.000Z",
     "overdue": false,
+    "missing": false,
     "partySize": 3,
     "partyMembers": [
       { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
@@ -870,7 +871,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 **Rules:**
 
 - **Active hike:** a hike is active when its departure time has passed and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
-- **Overdue:** `overdue` is `true` when the expected return time has passed and the hike is still active. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice.
+- **Overdue:** `overdue` is `true` when the expected return time has passed and the hike is still active. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice. `missing` is `true` when at least 2 hours have passed since the expected return time: the hiker is then considered missing and staff are alerted ([MH-24](#mh-24--identify-overdue-hikers)).
 - **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
 - **Hiker:** the hiker's contact details and emergency contact are included, so staff can reach the hiker or the emergency contact without another request. `phone` and the emergency contact fields are `null` when the hiker did not give them. `password_hash` and `salt` are never returned.
 - **Party (MH-23):** the people on a hike are not only the hiker who registered it. Each hike has `partySize`, the number of people (`null` if the hiker did not give it), and `partyMembers`, the members whose details are known (possibly only some of them), so staff know how many people are out and who they are.
@@ -975,6 +976,70 @@ In this example the party has 3 people: the hiker, Marco Neri, and one person wh
 - **Errors** (in addition to those of MH-20):
   - `400 INVALID_INPUT`: `partySize` not an integer from 1 to 50, `partyMembers` not a list, a member with a missing or invalid name or phone, more members than `partySize - 1`, or `partyMembers` given without `partySize`.
 
+### MH-24 — Identify overdue hikers
+
+Staff are alerted when a hiker has not marked the hike as completed (MH-22) by the expected return time, so they can assess the situation and start the safety procedure. Following the notes of the story:
+
+- a hike that is not completed **2 hours** after its expected return time is considered **missing**, and an alert is sent;
+- a new alert is sent **every following hour**, until **6 hours** after the expected return time. So a missing hike has at most 5 alerts: at 2, 3, 4, 5 and 6 hours late. After the sixth hour no more alerts are sent, but the hike stays missing until it is completed;
+- each alert is a **pop-up** in the web app for staff and an **email to the wardens**.
+
+Alerts stop as soon as the hiker completes the hike: a completed hike is never missing. A cancelled hike (MH-22) is never missing either.
+
+#### Alert job
+
+Nothing happens in the API when a hike becomes late, so the backend runs a job **every minute**, inside the API server process. Each run:
+
+1. finds the hikes that are not completed and are at least 2 hours past `expectedReturnAt`, using the database clock;
+2. for each of them computes the alert that is due, `hoursLate` = the whole hours passed since the expected return time, at most 6;
+3. saves the alert in `hike_alert` only if that hike has no alert yet with that `hoursLate` (see the [database reference](database.md)); the unique constraint makes sure each alert is created once, also when two runs overlap or the server restarts;
+4. after the commit, emails each new alert to every user with role `warden`, and records `email_sent_at`.
+
+If the server was down and several alerts of a hike are due at once, only the latest one is created and sent, so wardens do not receive a burst of old alerts. Alerts can arrive up to one minute late, because of the job interval.
+
+**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late`. It contains the hiker's name, phone and emergency contact, the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). A failed email is logged, `email_sent_at` stays NULL, and it is not sent again: the next hourly alert is sent normally. The pop-up does not depend on the email.
+
+#### `GET /api/v1/staff/hike-alerts`
+
+- **Type:** GET, staff only. Used by the frontend to show the pop-ups.
+- **Parameters:** none.
+- **Returns:** `200` with the latest alert of each hike that is still missing, ordered by `expectedReturnAt`, the earliest first. Empty list if no hiker is missing. Alerts of hikes that have been completed in the meantime are not returned.
+
+```json
+[
+  {
+    "id": 73,
+    "hoursLate": 3,
+    "createdAt": "2026-11-01T19:00:20.000Z",
+    "hike": {
+      "id": 18,
+      "destination": "Monviso summit",
+      "route": "Via the Chiaretto lake",
+      "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+      "departureAt": "2026-11-01T06:00:00.000Z",
+      "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+      "partySize": 3,
+      "partyMembers": [
+        { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+      ],
+      "hiker": {
+        "id": 4,
+        "firstName": "Anna",
+        "lastName": "Neri",
+        "email": "anna@example.com",
+        "phone": "3331234567",
+        "emergencyContactName": "Marco Neri",
+        "emergencyContactPhone": "3337654321"
+      }
+    }
+  }
+]
+```
+
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
+
+**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser, with the hiker, the hike, how many hours late it is and a link to the active hikes page (MH-21). A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
+
 ---
 
 ## 3. API summary
@@ -1014,3 +1079,5 @@ In this example the party has 3 people: the hiker, Marco Neri, and one person wh
 | MH-21  | GET    | `/api/v1/staff/hikes/active`                     | staff     |
 | MH-22  | POST   | `/api/v1/hikes/:id/complete`                     | hiker     |
 | MH-23  | —      | `partySize`, `partyMembers` in `POST /api/v1/hikes` | hiker  |
+| MH-24  | GET    | `/api/v1/staff/hike-alerts`                      | staff     |
+| MH-24  | —      | email to the wardens, sent by the alert job      | —         |
