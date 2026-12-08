@@ -18,7 +18,7 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | Understand tables, constraints, and transactions | [Database reference](database.md) |
 | Understand component relationships | [Architecture](architecture-diagram.md) |
 | Understand the domain and terminology | [Project context](../context.md) |
-| Inspect design flows and static screen exports | [Design prototype](../App/figmaPrototype/README.md) |
+| Inspect design flows and static screen exports, including the sprint 4 designs for MH-12 and MH-21 to MH-24 | [Design prototype](../App/figmaPrototype/README.md) |
 
 ## Story guides
 

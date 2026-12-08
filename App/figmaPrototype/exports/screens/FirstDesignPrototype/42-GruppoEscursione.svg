@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1048" height="810" viewBox="0 0 1048 810" xml:space="preserve" style="white-space:pre">
+  <title>Registra un'escursione con il gruppo (escursionista)</title>
+  <rect width="1048" height="810" fill="#F4F2EC"/>
+  <rect x="0" y="0" width="1048" height="4" fill="#244B3D"/>
+  <rect x="0" y="4" width="1048" height="64" fill="#FFFEFB"/>
+  <text x="48" y="39" font-family="Arial" font-size="15" fill="#294237">△  Mountain Hut</text>
+  <text x="420" y="39" font-family="Arial" font-size="10" fill="#777B73">Il rifugio</text>
+  <text x="530" y="39" font-family="Arial" font-size="10" fill="#777B73">Le mie prenotazioni</text>
+  <text x="690" y="39" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">Le mie escursioni</text>
+  <text x="930" y="39" font-family="Arial" font-size="10" fill="#39483F">AN  Anna Neri</text>
+  <text x="48" y="98" font-family="Arial" font-size="9" fill="#738073">LE MIE ESCURSIONI  /  NUOVA</text>
+  <text x="48" y="132" font-family="Georgia" font-size="29" fill="#243B32">Registra un'escursione</text>
+  <text x="48" y="154" font-family="Arial" font-size="11" fill="#777B73">Condividi con il rifugio il percorso e chi parte con te.</text>
+  <rect x="48" y="172" width="605" height="596" rx="9" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <text x="70" y="202" font-family="Georgia" font-size="17" fill="#243B32">Il tuo itinerario</text>
+  <text x="70" y="220" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Destinazione *</text>
+  <rect x="70" y="228" width="561" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="82" y="248.0" font-family="Arial" font-size="10.5" fill="#39483F">Punta del Lago</text>
+  <text x="70" y="276" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Descrizione del percorso *</text>
+  <rect x="70" y="284" width="561" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="82" y="304.0" font-family="Arial" font-size="10.5" fill="#39483F">Dal rifugio attraverso il sentiero del lago.</text>
+  <text x="70" y="332" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Punti di passaggio · facoltativi</text>
+  <rect x="70" y="340" width="116" height="24" rx="12" fill="#E9F0E7"/>
+  <text x="80" y="356" font-family="Arial" font-size="9.5" fill="#244B3D">1  Lago del Larice</text>
+  <rect x="196" y="340" width="136" height="24" rx="12" fill="#E9F0E7"/>
+  <text x="206" y="356" font-family="Arial" font-size="9.5" fill="#244B3D">2  Bocchetta del Lago</text>
+  <text x="352" y="356" font-family="Arial" font-size="9.5" font-weight="bold" fill="#244B3D">+ Aggiungi punto</text>
+  <text x="70" y="382" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Partenza prevista *</text>
+  <rect x="70" y="390" width="272" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="82" y="410.0" font-family="Arial" font-size="10.5" fill="#39483F">15/07/2026   08:15</text>
+  <text x="359" y="382" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Rientro previsto *</text>
+  <rect x="359" y="390" width="272" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="371" y="410.0" font-family="Arial" font-size="10.5" fill="#39483F">15/07/2026   19:00</text>
+  <line x1="70" y1="440" x2="631" y2="440" stroke="#E7E3D9"/>
+  <text x="70" y="470" font-family="Georgia" font-size="17" fill="#243B32">Il tuo gruppo</text>
+  <text x="178" y="470" font-family="Arial" font-size="11" fill="#777B73">· facoltativo</text>
+  <text x="70" y="490" font-family="Arial" font-size="10" fill="#777B73">Aiuta lo staff a sapere quante persone sono in giro e chi sono.</text>
+  <text x="70" y="516" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Quante persone partono, tu compreso?</text>
+  <rect x="70" y="524" width="120" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="84" y="544" font-family="Arial" font-size="12" font-weight="bold" fill="#244B3D">−</text>
+  <text x="130" y="544" font-family="Arial" font-size="11" font-weight="bold" fill="#39483F" text-anchor="middle">3</text>
+  <text x="170" y="544" font-family="Arial" font-size="12" font-weight="bold" fill="#244B3D">+</text>
+  <text x="204" y="538" font-family="Arial" font-size="9.5" fill="#777B73">Da 1 a 50 · 1 se parti da solo.</text>
+  <text x="204" y="552" font-family="Arial" font-size="9.5" fill="#777B73">Non lo sai? Usa "Non indicare".</text>
+  <text x="631" y="544" font-family="Arial" font-size="9.5" font-weight="bold" fill="#244B3D" text-anchor="end">Non indicare</text>
+  <text x="70" y="584" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Membri che conosci  ·  1 di 2 possibili</text>
+  <text x="631" y="584" font-family="Arial" font-size="9" fill="#777B73" text-anchor="end">Nome e cognome obbligatori, telefono facoltativo</text>
+  <rect x="70" y="594" width="150" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="82" y="614.0" font-family="Arial" font-size="10.5" fill="#39483F">Marco</text>
+  <rect x="228" y="594" width="150" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="240" y="614.0" font-family="Arial" font-size="10.5" fill="#39483F">Neri</text>
+  <rect x="386" y="594" width="165" height="32" rx="5" fill="#FFFEFB" stroke="#DEDCD3"/>
+  <text x="398" y="614.0" font-family="Arial" font-size="10.5" fill="#39483F">333 765 4321</text>
+  <text x="631" y="614" font-family="Arial" font-size="10" fill="#244B3D" text-anchor="end">Rimuovi</text>
+  <text x="70" y="652" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">+ Aggiungi un membro  (ancora 1)</text>
+  <text x="70" y="672" font-family="Arial" font-size="9.5" fill="#777B73">Puoi indicare solo alcuni membri: gli altri restano contati nel numero di persone.</text>
+  <text x="70" y="688" font-family="Arial" font-size="9.5" fill="#777B73">* Campi obbligatori</text>
+  <rect x="70" y="712" width="118" height="38" rx="6" fill="#FFFEFB" stroke="#D8D5CB"/>
+  <text x="129.0" y="735.0" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D" text-anchor="middle">Annulla</text>
+  <rect x="460" y="712" width="171" height="38" rx="6" fill="#244B3D"/>
+  <text x="545.5" y="735.0" font-family="Arial" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">Registra escursione</text>
+  <rect x="673" y="172" width="327" height="196" rx="9" fill="#244B3D"/>
+  <text x="693" y="201" font-family="Arial" font-size="9" font-weight="bold" fill="#BACCC1">CHI PARTE</text>
+  <text x="693" y="235" font-family="Georgia" font-size="21" fill="#fff">3 persone</text>
+  <text x="693" y="264" font-family="Arial" font-size="10" fill="#fff">Tu · Anna Neri</text>
+  <text x="693" y="284" font-family="Arial" font-size="10" fill="#fff">Marco Neri · 333 765 4321</text>
+  <text x="693" y="304" font-family="Arial" font-size="10" font-style="italic" fill="#D8E6DD">1 persona senza dettagli</text>
+  <line x1="693" y1="322" x2="980" y2="322" stroke="#486C5C"/>
+  <text x="693" y="344" font-family="Arial" font-size="9.5" fill="#D8E6DD">Lo staff vede il gruppo finché non rientri.</text>
+  <rect x="673" y="384" width="327" height="92" rx="7" fill="#E9F0E7"/>
+  <text x="689" y="407" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">Non serve un account</text>
+  <text x="689" y="427" font-family="Arial" font-size="10" fill="#244B3D">I membri non ricevono email e non accedono.</text>
+  <text x="689" y="444" font-family="Arial" font-size="10" fill="#244B3D">Il gruppo non si modifica dopo la registrazione.</text>
+  <rect x="673" y="492" width="327" height="132" rx="7" fill="#FFFEFB" stroke="#C9C5B8" stroke-dasharray="4 3"/>
+  <text x="689" y="512" font-family="Arial" font-size="8" font-weight="bold" fill="#777B73">STATO ALTERNATIVO · TROPPI MEMBRI</text>
+  <text x="689" y="536" font-family="Arial" font-size="10" font-weight="bold" fill="#A3402F">Con 2 persone, te compreso, puoi indicare</text>
+  <text x="689" y="552" font-family="Arial" font-size="10" font-weight="bold" fill="#A3402F">al massimo 1 membro.</text>
+  <text x="689" y="574" font-family="Arial" font-size="9.5" fill="#777B73">Aumenta il numero di persone o rimuovi</text>
+  <text x="689" y="590" font-family="Arial" font-size="9.5" fill="#777B73">un membro. I dati inseriti restano.</text>
+  <text x="689" y="612" font-family="Arial" font-size="9.5" fill="#777B73">L'errore appare accanto al campo.</text>
+  <text x="48" y="790" font-family="Arial" font-size="8" fill="#898A82">Mountain Hut — Team 09 · Prototipo statico</text>
+</svg>
