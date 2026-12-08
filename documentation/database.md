@@ -191,12 +191,15 @@ A hike registered by a hiker before departure (MH-20), so the hut knows where to
 | `departure_at`   | `TIMESTAMPTZ`   | NOT NULL                                          | Planned departure date and time                               |
 | `expected_return_at` | `TIMESTAMPTZ` | NOT NULL, CHECK `expected_return_at > departure_at` | Expected return date and time                              |
 | `created_at`     | `TIMESTAMPTZ`   | NOT NULL, default `now()`                         | Registration time                                             |
+| `completed_at`   | `TIMESTAMPTZ`   |                                                   | When the hiker marked the hike as completed (MH-22); NULL if not completed |
 
 `departure_at` and `expected_return_at` are required by the course clarification on MH-20: the expected return time is what lets the hut tell that a hiker has not returned as expected. The CHECK keeps the return after the departure. Two rules are not constraints, so the backend checks them when the hike is registered: the departure must be in the future (it depends on the current time), and the hike must not overlap another hike of the same hiker (issue 62).
 
 The passage points are a PostgreSQL array, because they are only a short ordered list of names that is always read and written together with the hike. The limits on the list (at most 20 points, each 1–100 characters) are checked by the backend. Only hikers register hikes; the role is checked by the API, not by the foreign key.
 
-MH-21 adds no column: a hike is active when `departure_at <= now()` and it has not been marked as safely completed (MH-22), and it is overdue when `expected_return_at` has also passed. Both are computed when staff read the list, so no status column or scheduled job is needed. The hiker's name and contacts are read from `app_user` with a join on `hiker_id`.
+`completed_at` is set once, with the database clock, when the hiker marks the hike as completed (MH-22), and never changed again. If it is before `departure_at`, the hike was cancelled before it started, following the course clarification on MH-22. The API derives the `status` of a hike (`planned`, `in_progress`, `completed`, `cancelled`) from `departure_at`, `completed_at` and `now()`, so no status column is stored. No CHECK compares `completed_at` with the other times, because a hike can be completed at any time.
+
+MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, and it is overdue when `expected_return_at` has also passed. Both are computed when staff read the list, so no status column or scheduled job is needed. The hiker's name and contacts are read from `app_user` with a join on `hiker_id`.
 
 ### 1.9 `predefined_hike`
 
@@ -235,6 +238,7 @@ MH-12 adds no table, column or view. The booked seats of a table are `seats - fr
 - MH-12 only reads: it takes no lock and does not wait for bookings, which can change the numbers right after the read.
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
 - Confirmation/update email sends happen after booking transactions commit and release their clients. SMTP failure does not roll back a reservation.
-- MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass.
+- MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass. Since MH-22, a completed hike takes part in the overlap check only until it was completed: its interval is `[departure_at, LEAST(expected_return_at, completed_at))`, which is empty for a cancelled hike.
+- MH-22 completes a hike with a single `UPDATE ... SET completed_at = now() WHERE id = $1 AND hiker_id = $2 AND completed_at IS NULL`. Two concurrent requests cannot both complete the hike: the second one updates no row and gets `409`. Completing a hike only shortens its interval, so it does not need the MH-20 advisory lock: at worst a registration running at the same moment still sees the old interval and is refused, and the hiker can send it again.
 - MH-21 only reads the hikes, with the database clock, and takes no lock.
 - The [isolated test runner](testing.md#backend) applies this schema to a temporary search path and drops that schema when it finishes. It does not require seed data.

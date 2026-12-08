@@ -795,7 +795,7 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   - `departureAt` and `expectedReturnAt` are both required.
   - `expectedReturnAt` must be after `departureAt`.
   - `departureAt` must be in the future: a hike must be registered before its planned start time, with no advance deadline or cutoff (registering even one minute before departure is allowed).
-  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
+  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress; a hike marked as completed (MH-22) counts only until it was completed, so a cancelled hike does not count at all. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
   - The departure is compared with the database clock. When the departure is in the past and the hike also overlaps, the answer is `422 DEPARTURE_IN_PAST`.
   - The predefined hikes (see above) have no times: the hiker always enters them.
 
@@ -877,6 +877,54 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 
 The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
 
+### MH-22 — Confirm safe arrival
+
+The hiker marks their own hike as safely completed, so the hut knows no follow-up action is required: the hike leaves the list of active hikes (MH-21). Following the course clarification on MH-22, a hike can also be marked as completed before it starts: this means the hike has been cancelled.
+
+#### `POST /api/v1/hikes/:id/complete`
+
+- **Type:** POST, logged-in `hiker` only, and only on their own hike.
+- **Parameters (path):** hike `id`. No body.
+- **Returns:** `200` with the hike, in the same format as `GET /api/v1/me/hikes`.
+
+```json
+{
+  "id": 18,
+  "destination": "Monviso summit",
+  "route": "Via the Chiaretto lake",
+  "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+  "departureAt": "2026-11-01T06:00:00.000Z",
+  "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+  "createdAt": "2026-10-31T18:45:00.000Z",
+  "completedAt": "2026-11-01T15:20:00.000Z",
+  "status": "completed"
+}
+```
+
+**Rules:**
+
+- **Any time:** a hike can be completed before it starts, while it is in progress, or after its expected return time (an overdue hike, MH-21). There is no time limit.
+- **Completed or cancelled:** `completedAt` is set to the current time of the database clock. If it is before `departureAt`, the hike was cancelled; otherwise it was completed after the hiker came back. Both are final: a completed hike cannot be reopened, changed or deleted.
+- **Only once:** a hike that is already completed or cancelled is refused, so `completedAt` keeps the first time.
+- **Only the hiker:** staff cannot complete a hike, following the story ("as a hiker"). An overdue hike stays in the staff list until the hiker marks it.
+- **Effect on other stories:** the hike is no longer active for staff (MH-21). A completed hike counts for the overlap rule of MH-20 only until `completedAt`, so after a cancellation, or after an early return, the hiker can register another hike in the freed time.
+
+**`status` and `completedAt` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get two new fields, so the hiker sees the state of each hike and the frontend knows when to show the button to complete it. Adding fields is a backward-compatible change, so it stays in `/api/v1`.
+
+- `completedAt`: when the hike was marked as completed, `null` otherwise.
+- `status`, computed with the database clock:
+  - `planned`: not completed and not started yet;
+  - `in_progress`: not completed and already started, also when the expected return time has passed;
+  - `completed`: completed at or after the departure;
+  - `cancelled`: completed before the departure.
+
+- **Errors:**
+  - `400 INVALID_INPUT`: `id` not a positive integer.
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not a `hiker` (e.g. staff).
+  - `404 HIKE_NOT_FOUND`: the hike does not exist or belongs to another hiker.
+  - `409 HIKE_ALREADY_COMPLETED`: the hike is already completed or cancelled.
+
 ---
 
 ## 3. API summary
@@ -914,3 +962,4 @@ The list is computed each time it is requested, so a hike appears when its depar
 | MH-20  | POST   | `/api/v1/hikes`                                  | hiker     |
 | MH-20  | GET    | `/api/v1/me/hikes`                               | hiker     |
 | MH-21  | GET    | `/api/v1/staff/hikes/active`                     | staff     |
+| MH-22  | POST   | `/api/v1/hikes/:id/complete`                     | hiker     |
