@@ -200,7 +200,7 @@ The passage points are a PostgreSQL array, because they are only a short ordered
 
 `completed_at` is set once, with the database clock, when the hiker marks the hike as completed (MH-22), and never changed again. If it is before `departure_at`, the hike was cancelled before it started, following the course clarification on MH-22. The API derives the `status` of a hike (`planned`, `in_progress`, `completed`, `cancelled`) from `departure_at`, `completed_at` and `now()`, so no status column is stored. No CHECK compares `completed_at` with the other times, because a hike can be completed at any time.
 
-MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, and it is overdue when `expected_return_at` has also passed. Both are computed when staff read the list, so no status column or scheduled job is needed. The hiker's name and contacts are read from `app_user` with a join on `hiker_id`.
+MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, it is overdue when also `expected_return_at <= now()`, and missing (MH-24) when also `expected_return_at + interval '2 hours' <= now()`. They are computed when staff read the list, so no status column or scheduled job is needed. The list is ordered by `expected_return_at, id`. The hiker's name, contacts and notes are read from `app_user` with a join on `hiker_id`.
 
 ### 1.9 `predefined_hike`
 

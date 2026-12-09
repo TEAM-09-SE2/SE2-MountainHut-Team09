@@ -838,7 +838,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 
 - **Type:** GET, staff only.
 - **Parameters:** none.
-- **Returns:** `200` with the active hikes, ordered by `expectedReturnAt`, the earliest first, so the hikes that should be back first, and the overdue ones, are at the top. Empty list if no hiker is on a hike.
+- **Returns:** `200` with the active hikes, ordered by `expectedReturnAt`, the earliest first, so the hikes that should be back first, and the overdue ones, are at the top. Hikes with the same `expectedReturnAt` are ordered by `id`, so the order does not change from one refresh to the next. Empty list if no hiker is on a hike.
 
 ```json
 [
@@ -862,7 +862,8 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
       "email": "anna@example.com",
       "phone": "3331234567",
       "emergencyContactName": "Marco Neri",
-      "emergencyContactPhone": "3337654321"
+      "emergencyContactPhone": "3337654321",
+      "notes": "Asthma, carries an inhaler"
     }
   }
 ]
@@ -870,10 +871,10 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 
 **Rules:**
 
-- **Active hike:** a hike is active when its departure time has passed and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
-- **Overdue:** `overdue` is `true` when the expected return time has passed and the hike is still active. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice. `missing` is `true` when at least 2 hours have passed since the expected return time: the hiker is then considered missing and staff are alerted ([MH-24](#mh-24--identify-overdue-hikers)).
+- **Active hike:** a hike is active when `departureAt <= now` and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
+- **Overdue:** `overdue` is `true` when `expectedReturnAt <= now` and the hike is still active, so a hike is already overdue at the exact instant of its expected return time. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice. `missing` is `true` when `expectedReturnAt + 2 hours <= now`: the hiker is then considered missing and staff are alerted ([MH-24](#mh-24--identify-overdue-hikers)).
 - **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
-- **Hiker:** the hiker's contact details and emergency contact are included, so staff can reach the hiker or the emergency contact without another request. `phone` and the emergency contact fields are `null` when the hiker did not give them. `password_hash` and `salt` are never returned.
+- **Hiker:** the hiker's contact details, emergency contact and `notes` are included, so staff can reach the hiker or the emergency contact without another request. The notes given at registration can contain health information, such as allergies or medical conditions, which is needed in a rescue; staff can already read them (see [Registration details](#authentication-api-shared-by-all-stories)). `phone`, the emergency contact fields and `notes` are `null` when the hiker did not give them. `password_hash` and `salt` are never returned.
 - **Party (MH-23):** the people on a hike are not only the hiker who registered it. Each hike has `partySize`, the number of people (`null` if the hiker did not give it), and `partyMembers`, the members whose details are known (possibly only some of them), so staff know how many people are out and who they are.
 - The list is read-only: staff cannot change or delete a hike from it.
 
@@ -882,6 +883,8 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
   - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
 
 The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
+
+**Refresh:** to monitor the expected return times, the active hikes page requests the list again **every minute**, like the MH-24 pop-ups, so `overdue` and `missing` change on the page without a manual reload. The page also shows when the list was last updated.
 
 ### MH-22 — Confirm safe arrival
 
