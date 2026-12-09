@@ -991,18 +991,22 @@ Staff are alerted when a hiker has not marked the hike as completed (MH-22) by t
 
 Alerts stop as soon as the hiker completes the hike: a completed hike is never missing. A cancelled hike (MH-22) is never missing either.
 
+**Return after an alert:** when a missing hiker completes the hike, no notification is sent: the hike only disappears from the alerts and from the active hikes list (MH-21). Neither the story nor its notes ask for it, so it is not part of MH-24; whether wardens should be told is to be confirmed with a clarification.
+
 #### Alert job
 
-Nothing happens in the API when a hike becomes late, so the backend runs a job **every minute**, inside the API server process. Each run:
+Nothing happens in the API when a hike becomes late, so the backend runs a job **every minute**, inside the API server process. A run starts only if no other run is in progress (see the [database reference](database.md)). Each run:
 
 1. finds the hikes that are not completed and are at least 2 hours past `expectedReturnAt`, using the database clock;
 2. for each of them computes the alert that is due, `hoursLate` = the whole hours passed since the expected return time, at most 6;
-3. saves the alert in `hike_alert` only if that hike has no alert yet with that `hoursLate` (see the [database reference](database.md)); the unique constraint makes sure each alert is created once, also when two runs overlap or the server restarts;
-4. after the commit, emails each new alert to every user with role `warden`, and records `email_sent_at`.
+3. saves the alert in `hike_alert` only if that hike has no alert yet with that `hoursLate`; the unique constraint makes sure each alert is created once, also when the server restarts;
+4. after the commit, emails to every user with role `warden` the **latest alert of each hike that is still missing and whose email has not been sent yet**, and records `email_sent_at`. This includes the alerts just created and the ones whose email failed in a previous run, so an email is retried every minute until it is sent or the hike is completed. When a newer alert of the same hike exists, only the newer one is sent.
 
 If the server was down and several alerts of a hike are due at once, only the latest one is created and sent, so wardens do not receive a burst of old alerts. Alerts can arrive up to one minute late, because of the job interval.
 
-**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late`. It contains the hiker's name, phone and emergency contact, the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). A failed email is logged, `email_sent_at` stays NULL, and it is not sent again: the next hourly alert is sent normally. The pop-up does not depend on the email.
+**`hoursLate` 6 means "at least 6 hours":** `hoursLate` stops at 6, the last alert, but a hike can be much later than that (an old hike never completed, or after the server was down). So when `hoursLate` is 6, the email subject and the pop-up say "at least 6 h late", and the pop-up also shows the expected return time, from which the real delay can be read.
+
+**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name, phone, emergency contact and notes, the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). The notes can contain health information that is needed in a rescue. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 4). The pop-up does not depend on the email.
 
 #### `GET /api/v1/staff/hike-alerts`
 
@@ -1034,7 +1038,8 @@ If the server was down and several alerts of a hike are due at once, only the la
         "email": "anna@example.com",
         "phone": "3331234567",
         "emergencyContactName": "Marco Neri",
-        "emergencyContactPhone": "3337654321"
+        "emergencyContactPhone": "3337654321",
+        "notes": "Asthma, carries an inhaler"
       }
     }
   }
@@ -1043,7 +1048,7 @@ If the server was down and several alerts of a hike are due at once, only the la
 
 - **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
 
-**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser, with the hiker, the hike, how many hours late it is and a link to the active hikes page (MH-21). A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
+**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser, with the hiker and their notes, the hike, how many hours late it is ("at least 6 h" for the last alert) and a link to the active hikes page (MH-21). A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
 
 ---
 
