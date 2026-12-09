@@ -231,19 +231,26 @@ Party members are a separate table, not an array like the passage points, becaus
 
 ### 1.11 `hike_alert`
 
-The alerts sent for a missing hiker (MH-24): a hike that is not completed 2 hours after `expected_return_at` gets an alert, then one more every hour until 6 hours late. Each row is one alert, shown as a pop-up to staff and emailed to the wardens.
+The alerts about missing hikers (MH-24). A hike that is not completed 2 hours after `expected_return_at` gets a **missing** alert, then one more every hour until 6 hours late. If the hiker then completes the hike, it gets one **returned** alert, following the course clarification on MH-24. Each row is one alert, shown as a pop-up to staff and emailed to the wardens.
 
 | Column          | Type          | Constraints                                          | Description                                                   |
 | --------------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
 | `id`            | `SERIAL`      | PK                                                   | Identifier; the frontend uses it to show each pop-up once     |
-| `hike_id`       | `INTEGER`     | NOT NULL, FK → `hike(id)` ON DELETE CASCADE          | Missing hike                                                  |
-| `hours_late`    | `INTEGER`     | NOT NULL, CHECK `hours_late BETWEEN 2 AND 6`, UNIQUE with `hike_id` | Whole hours passed since `expected_return_at` when the alert was created |
+| `hike_id`       | `INTEGER`     | NOT NULL, FK → `hike(id)` ON DELETE CASCADE          | Hike the alert is about                                       |
+| `kind`          | `VARCHAR(10)` | NOT NULL, CHECK in (`missing`, `returned`)           | `missing` while the hiker is late, `returned` when a missing hiker has completed the hike |
+| `hours_late`    | `INTEGER`     | CHECK: `BETWEEN 2 AND 6` for `missing`, NULL for `returned` | Whole hours passed since `expected_return_at` when a missing alert was created |
 | `created_at`    | `TIMESTAMPTZ` | NOT NULL, default `now()`                            | When the alert was created                                    |
 | `email_sent_at` | `TIMESTAMPTZ` |                                                      | When the email to the wardens was sent; NULL if not sent yet or sending failed |
 
-The UNIQUE constraint on `(hike_id, hours_late)` makes each alert happen once: the job inserts with `ON CONFLICT DO NOTHING RETURNING`, and sends the email only for the rows actually inserted. So two runs of the job at the same time, or a restart of the server, never send the same alert twice. When several alerts of a hike are due at once (the server was down or not reachable), the job inserts only the highest `hours_late`, so some values can be skipped; the course clarification on MH-24 allows a single notification in this case.
+```sql
+CHECK ((kind = 'missing' AND hours_late BETWEEN 2 AND 6) OR (kind = 'returned' AND hours_late IS NULL))
+CREATE UNIQUE INDEX ON hike_alert (hike_id, hours_late) WHERE kind = 'missing';
+CREATE UNIQUE INDEX ON hike_alert (hike_id) WHERE kind = 'returned';
+```
 
-Alerts are kept as history after the hike is completed. Whether a hike is still missing is not stored: it is computed from `hike.completed_at` and `expected_return_at`, as in MH-21, so a completed hike stops being alerted without updating this table.
+The two partial unique indexes make each alert happen once: at most one missing alert per hike and `hours_late`, and at most one returned alert per hike. The job inserts with `ON CONFLICT DO NOTHING`, so a restart of the server never creates the same alert twice. When several alerts of a hike are due at once (the server was down or not reachable), the job inserts only the highest `hours_late`, so some values can be skipped; the course clarification on MH-24 allows a single notification in this case.
+
+Alerts are kept as history after the hike is completed. Whether a hike is still missing is not stored: it is computed from `hike.completed_at` and `expected_return_at`, as in MH-21, so a completed hike stops getting missing alerts without updating this table. A returned alert is created only for a completed hike that already has a missing alert, so a hike completed in time or cancelled never gets one.
 
 ### 1.12 View `slot_table_free`
 
@@ -273,5 +280,5 @@ MH-12 adds no table, column or view. The booked seats of a table are `seats - fr
 - MH-23 inserts the `hike` row and its `hike_party_member` rows in the same MH-20 transaction, after the hiker's advisory lock: if a member is not valid or the hike overlaps, nothing is saved.
 - MH-22 completes a hike with a single `UPDATE ... SET completed_at = now() WHERE id = $1 AND hiker_id = $2 AND completed_at IS NULL`. Two concurrent requests cannot both complete the hike: the second one updates no row and gets `409`. Completing a hike only shortens its interval, so it does not need the MH-20 advisory lock: at worst a registration running at the same moment still sees the old interval and is refused, and the hiker can send it again.
 - MH-21 only reads the hikes, with the database clock, and takes no lock.
-- The MH-24 alert job runs every minute. A run first takes a session advisory lock with `pg_try_advisory_lock(hashtext('hike-alert-job'))` and releases it when it ends; if the lock is already taken, another run (also of another server process) is in progress and this run is skipped. So two runs never send the same email. One statement selects the hikes with `completed_at IS NULL` and `expected_return_at + interval '2 hours' <= now()`, computes `hours_late` as the whole hours since `expected_return_at`, capped at 6, and inserts the alerts with `ON CONFLICT (hike_id, hours_late) DO NOTHING RETURNING`. The emails are sent after the commit, as for bookings, for the latest alert of each hike that is still missing and has `email_sent_at IS NULL`, so an email that failed is retried at the next run; `email_sent_at` is updated for each email sent. A hike completed (MH-22) while the job runs is at most alerted once more.
+- The MH-24 alert job runs every minute. A run first takes a session advisory lock with `pg_try_advisory_lock(hashtext('hike-alert-job'))` and releases it when it ends; if the lock is already taken, another run (also of another server process) is in progress and this run is skipped. So two runs never send the same email. One statement selects the hikes with `completed_at IS NULL` and `expected_return_at + interval '2 hours' <= now()`, computes `hours_late` as the whole hours since `expected_return_at`, capped at 6, and inserts the missing alerts with `ON CONFLICT DO NOTHING`. A second statement inserts a `returned` alert for each hike with `completed_at IS NOT NULL` that has a `missing` alert, again with `ON CONFLICT DO NOTHING`. The emails are sent after the commit, as for bookings, for the latest `missing` alert of each hike that is still missing and for every `returned` alert, when `email_sent_at IS NULL`, so an email that failed is retried at the next run; `email_sent_at` is updated for each email sent. A hike completed (MH-22) while the job runs gets at most one more missing alert, followed by its returned alert at the next run.
 - The [isolated test runner](testing.md#backend) applies this schema to a temporary search path and drops that schema when it finishes. It does not require seed data.
