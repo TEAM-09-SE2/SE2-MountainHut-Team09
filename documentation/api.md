@@ -910,7 +910,8 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
     { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
   ],
   "completedAt": "2026-11-01T15:20:00.000Z",
-  "status": "completed"
+  "status": "completed",
+  "overdue": false
 }
 ```
 
@@ -922,7 +923,7 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
 - **Only the hiker:** staff cannot complete a hike, following the story ("as a hiker"). An overdue hike stays in the staff list until the hiker marks it.
 - **Effect on other stories:** the hike is no longer active for staff (MH-21). A completed hike counts for the overlap rule of MH-20 only until `completedAt`, so after a cancellation, or after an early return, the hiker can register another hike in the freed time.
 
-**`status` and `completedAt` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get two new fields, so the hiker sees the state of each hike and the frontend knows when to show the button to complete it. Adding fields is a backward-compatible change, so it stays in `/api/v1`.
+**`completedAt`, `status` and `overdue` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get three new fields, so the hiker sees the state of each hike, knows when they are late, and the frontend knows when to show the button to complete it. Adding fields is a backward-compatible change, so it stays in `/api/v1`.
 
 - `completedAt`: when the hike was marked as completed, `null` otherwise.
 - `status`, computed with the database clock:
@@ -930,11 +931,13 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
   - `in_progress`: not completed and already started, also when the expected return time has passed;
   - `completed`: completed at or after the departure;
   - `cancelled`: completed before the departure.
+- `overdue`: `true` when the hike is `in_progress` and `expectedReturnAt <= now`, with the database clock, the same rule as MH-21; `false` otherwise. So the hiker's page can remind the hiker to mark the hike as completed without comparing times with the browser clock.
 
 - **Errors:**
   - `400 INVALID_INPUT`: `id` not a positive integer.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
   - `403 FORBIDDEN_ROLE`: user is not a `hiker` (e.g. staff).
+  - `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first (full hiker accounts created by staff in MH-07).
   - `404 HIKE_NOT_FOUND`: the hike does not exist or belongs to another hiker.
   - `409 HIKE_ALREADY_COMPLETED`: the hike is already completed or cancelled.
 
