@@ -241,7 +241,7 @@ The alerts sent for a missing hiker (MH-24): a hike that is not completed 2 hour
 | `created_at`    | `TIMESTAMPTZ` | NOT NULL, default `now()`                            | When the alert was created                                    |
 | `email_sent_at` | `TIMESTAMPTZ` |                                                      | When the email to the wardens was sent; NULL if not sent yet or sending failed |
 
-The UNIQUE constraint on `(hike_id, hours_late)` makes each alert happen once: the job inserts with `ON CONFLICT DO NOTHING RETURNING`, and sends the email only for the rows actually inserted. So two runs of the job at the same time, or a restart of the server, never send the same alert twice. When several alerts of a hike are due at once (the server was down), the job inserts only the highest `hours_late`, so some values can be skipped.
+The UNIQUE constraint on `(hike_id, hours_late)` makes each alert happen once: the job inserts with `ON CONFLICT DO NOTHING RETURNING`, and sends the email only for the rows actually inserted. So two runs of the job at the same time, or a restart of the server, never send the same alert twice. When several alerts of a hike are due at once (the server was down or not reachable), the job inserts only the highest `hours_late`, so some values can be skipped; the course clarification on MH-24 allows a single notification in this case.
 
 Alerts are kept as history after the hike is completed. Whether a hike is still missing is not stored: it is computed from `hike.completed_at` and `expected_return_at`, as in MH-21, so a completed hike stops being alerted without updating this table.
 

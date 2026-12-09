@@ -1002,7 +1002,7 @@ Nothing happens in the API when a hike becomes late, so the backend runs a job *
 3. saves the alert in `hike_alert` only if that hike has no alert yet with that `hoursLate`; the unique constraint makes sure each alert is created once, also when the server restarts;
 4. after the commit, emails to every user with role `warden` the **latest alert of each hike that is still missing and whose email has not been sent yet**, and records `email_sent_at`. This includes the alerts just created and the ones whose email failed in a previous run, so an email is retried every minute until it is sent or the hike is completed. When a newer alert of the same hike exists, only the newer one is sent.
 
-If the server was down and several alerts of a hike are due at once, only the latest one is created and sent, so wardens do not receive a burst of old alerts. Alerts can arrive up to one minute late, because of the job interval.
+If the server was down or not reachable and several alerts of a hike are due at once, only the latest one is created and sent when it is available again, so wardens do not receive a burst of old alerts. This follows the course clarification on MH-24: in that case a single notification is enough. Alerts can arrive up to one minute late, because of the job interval.
 
 **`hoursLate` 6 means "at least 6 hours":** `hoursLate` stops at 6, the last alert, but a hike can be much later than that (an old hike never completed, or after the server was down). So when `hoursLate` is 6, the email subject and the pop-up say "at least 6 h late", and the pop-up also shows the expected return time, from which the real delay can be read.
 
