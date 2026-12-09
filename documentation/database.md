@@ -8,7 +8,7 @@ For a new disposable development database, initialize from the current schema. F
 
 ## 1. Database
 
-The database has 9 tables and 1 view.
+The database has 11 tables and 1 view.
 
 ### 1.1 `app_user`
 
@@ -191,10 +191,16 @@ A hike registered by a hiker before departure (MH-20), so the hut knows where to
 | `departure_at`   | `TIMESTAMPTZ`   | NOT NULL                                          | Planned departure date and time                               |
 | `expected_return_at` | `TIMESTAMPTZ` | NOT NULL, CHECK `expected_return_at > departure_at` | Expected return date and time                              |
 | `created_at`     | `TIMESTAMPTZ`   | NOT NULL, default `now()`                         | Registration time                                             |
+| `completed_at`   | `TIMESTAMPTZ`   |                                                   | When the hiker marked the hike as completed (MH-22); NULL if not completed |
+| `party_size`     | `INTEGER`       | CHECK `party_size > 0`                            | Number of people on the hike, the registering hiker included (MH-23); NULL if not given |
 
 `departure_at` and `expected_return_at` are required by the course clarification on MH-20: the expected return time is what lets the hut tell that a hiker has not returned as expected. The CHECK keeps the return after the departure. Two rules are not constraints, so the backend checks them when the hike is registered: the departure must be in the future (it depends on the current time), and the hike must not overlap another hike of the same hiker (issue 62).
 
 The passage points are a PostgreSQL array, because they are only a short ordered list of names that is always read and written together with the hike. The limits on the list (at most 20 points, each 1–100 characters) are checked by the backend. Only hikers register hikes; the role is checked by the API, not by the foreign key.
+
+`completed_at` is set once, with the database clock, when the hiker marks the hike as completed (MH-22), and never changed again. If it is before `departure_at`, the hike was cancelled before it started, following the course clarification on MH-22. The API derives the `status` of a hike (`planned`, `in_progress`, `completed`, `cancelled`) from `departure_at`, `completed_at` and `now()`, and `overdue` also from `expected_return_at`, so no status column is stored. No CHECK compares `completed_at` with the other times, because a hike can be completed at any time.
+
+MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, it is overdue when also `expected_return_at <= now()`, and missing (MH-24) when also `expected_return_at + interval '2 hours' <= now()`. They are computed when staff read the list, so no status column or scheduled job is needed. The list is ordered by `expected_return_at, id`. The hiker's name and phone are read from `app_user` with a join on `hiker_id`; the emergency contact, the notes and the `hike_party_member` rows are not read, because giving them to the warden is MH-25.
 
 ### 1.9 `predefined_hike`
 
@@ -209,9 +215,46 @@ The predefined hikes the hiker can start from (MH-20). Choosing one copies its v
 
 The rows are inserted by `seed.sql`, which the release image and `docker-compose.dev.yml` load. A database created only from `schema.sql` (for example with `docker-compose.yml` alone, or the isolated test schema) has no predefined hikes, and the page then asks the hiker to enter the hike. There is no API to change them.
 
-### 1.10 View `slot_table_free`
+### 1.10 `hike_party_member`
 
-Computes the free seats left at each table, counting only `confirmed` bookings, so the seats of a cancelled booking (MH-08) are free again. It is the basis of the availability check (MH-04).
+The other members of the party of a hike whose details the hiker knows (MH-23). The registering hiker is not a row of this table. A hike can have no members, or fewer members than `party_size - 1`, because the details can be partial.
+
+| Column       | Type           | Constraints                                     | Description                                  |
+| ------------ | -------------- | ----------------------------------------------- | -------------------------------------------- |
+| `id`         | `SERIAL`       | PK                                              | Identifier; also keeps the order in which the members were sent |
+| `hike_id`    | `INTEGER`      | NOT NULL, FK → `hike(id)` ON DELETE CASCADE     | Hike the member takes part in                |
+| `first_name` | `VARCHAR(100)` | NOT NULL, CHECK `length(trim(first_name)) > 0`  | First name                                   |
+| `last_name`  | `VARCHAR(100)` | NOT NULL, CHECK `length(trim(last_name)) > 0`   | Last name                                    |
+| `phone`      | `VARCHAR(10)`  |                                                 | Phone number, optional                       |
+
+Party members are a separate table, not an array like the passage points, because each member has several fields. They are not rows of `app_user`: they have no account and cannot log in. Two rules span several rows or tables, so the backend checks them when the hike is registered, not a constraint: the number of members must be at most `party_size - 1`, and members can be given only when `party_size` is not NULL. `party_size` has no upper limit, because neither the story nor its clarifications give one. Names are saved trimmed; the backend refuses NUL characters, which PostgreSQL does not accept in text. Hikes are never deleted; the `ON DELETE CASCADE` only keeps the members from being left without their hike.
+
+### 1.11 `hike_alert`
+
+The alerts about missing hikers (MH-24). A hike that is not completed 2 hours after `expected_return_at` gets a **missing** alert, then one more every hour until 6 hours late. If the hiker then completes the hike, it gets one **returned** alert, following the course clarification on MH-24. Each row is one alert, shown as a pop-up to staff and emailed to the wardens.
+
+| Column          | Type          | Constraints                                          | Description                                                   |
+| --------------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------- |
+| `id`            | `SERIAL`      | PK                                                   | Identifier; the frontend uses it to show each pop-up once     |
+| `hike_id`       | `INTEGER`     | NOT NULL, FK → `hike(id)` ON DELETE CASCADE          | Hike the alert is about                                       |
+| `kind`          | `VARCHAR(10)` | NOT NULL, CHECK in (`missing`, `returned`)           | `missing` while the hiker is late, `returned` when a missing hiker has completed the hike |
+| `hours_late`    | `INTEGER`     | CHECK: `BETWEEN 2 AND 6` for `missing`, NULL for `returned` | Whole hours passed since `expected_return_at` when a missing alert was created |
+| `created_at`    | `TIMESTAMPTZ` | NOT NULL, default `now()`                            | When the alert was created                                    |
+| `email_sent_at` | `TIMESTAMPTZ` |                                                      | When the email to the wardens was sent; NULL if not sent yet or sending failed |
+
+```sql
+CHECK ((kind = 'missing' AND hours_late BETWEEN 2 AND 6) OR (kind = 'returned' AND hours_late IS NULL))
+CREATE UNIQUE INDEX ON hike_alert (hike_id, hours_late) WHERE kind = 'missing';
+CREATE UNIQUE INDEX ON hike_alert (hike_id) WHERE kind = 'returned';
+```
+
+The two partial unique indexes make each alert happen once: at most one missing alert per hike and `hours_late`, and at most one returned alert per hike. The job inserts with `ON CONFLICT DO NOTHING`, so a restart of the server never creates the same alert twice. When several alerts of a hike are due at once (the server was down or not reachable), the job inserts only the highest `hours_late`, so some values can be skipped; the course clarification on MH-24 allows a single notification in this case.
+
+Alerts are kept as history after the hike is completed. Whether a hike is still missing is not stored: it is computed from `hike.completed_at` and `expected_return_at`, as in MH-21, so a completed hike stops getting missing alerts without updating this table. A returned alert is created only for a completed hike that already has a missing alert, so a hike completed in time or cancelled never gets one.
+
+### 1.12 View `slot_table_free`
+
+Computes the free seats left at each table, counting only `confirmed` bookings, so the seats of a cancelled booking (MH-08) are free again. It is the basis of the availability check (MH-04) and of the occupancy view for staff (MH-12).
 
 | Column          | Type      | Description  |
 | --------------- | --------- | ------------ |
@@ -221,6 +264,8 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 | `seats`         | `INTEGER` | Total seats  |
 | `free_seats`    | `BIGINT`  | Free seats   |
 
+MH-12 adds no table, column or view. The booked seats of a table are `seats - free_seats`; the totals of a slot are the sums over its tables, and the number of bookings of a slot is the count of its `confirmed` rows in `reservation`. Both are read in a single query, so they come from the same snapshot. The period is filtered on `(s.start_at AT TIME ZONE 'Europe/Rome')::date BETWEEN from AND to`, like the other day filters, so the days of the daylight saving change are handled correctly, and the slots are ordered by `start_at, id`.
+
 ## Transactions and local verification
 
 - MH-01 and MH-07 lock a slot before checking confirmed duplicates and reading free seats. MH-07 creates the new hiker, reservation, seats, and requirements in the same transaction; a failure rolls all of them back.
@@ -228,7 +273,12 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 - MH-09 first takes the slot-creation advisory lock of MH-02, so it never runs together with a slot creation or another copy, then locks the slots of the source week and of the target weeks with one `FOR UPDATE` in ascending `id` order, checks that the target slots have no reservations, deletes them and creates the copies in one transaction. MH-01 and MH-07 take the same slot-row lock, so a booking cannot be made on a slot while it is being replaced. A slot belongs to the week in which it starts.
 - Lock order, to avoid deadlocks: the slot-creation advisory lock always comes before any slot row lock (MH-02 slot creation and table copy, MH-09), and when an operation locks several slot rows it locks them in ascending `id` order (MH-06 booking change, MH-09). MH-01, MH-07 and MH-10 lock a single slot.
 - MH-10 locks the slot row with `SELECT ... FOR UPDATE`, the same lock as MH-01 and MH-07, so a menu save waits for a booking on that slot to finish. After the lock it updates `menu` only if `start_at > clock_timestamp()`, so a save that waited past the start of the slot is refused. The list of previous menus groups the slots with `DISTINCT ON (menu COLLATE "C")`, so two menus are the same only if their bytes are equal.
+- MH-12 only reads: it takes no lock and does not wait for bookings, which can change the numbers right after the read.
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
 - Confirmation/update email sends happen after booking transactions commit and release their clients. SMTP failure does not roll back a reservation.
-- MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass.
+- MH-20 registers a hike in one transaction that first takes a transaction advisory lock for the hiker (`pg_advisory_xact_lock(hashtext('hike-overlap'), hiker_id)`). Two registrations of the same hiker run one after the other, so two overlapping hikes sent at the same time cannot both be saved. A single statement then checks the departure against `now()` and the overlap, and inserts the hike only if both pass. Since MH-22, a completed hike takes part in the overlap check only until it was completed: its interval is `[departure_at, LEAST(expected_return_at, completed_at))`, which is empty for a cancelled hike.
+- MH-23 inserts the `hike` row and its `hike_party_member` rows in the same MH-20 transaction, after the hiker's advisory lock: if a member is not valid or the hike overlaps, nothing is saved.
+- MH-22 completes a hike with a single `UPDATE ... SET completed_at = now() WHERE id = $1 AND hiker_id = $2 AND completed_at IS NULL`. Two concurrent requests cannot both complete the hike: the second one updates no row and gets `409`. Completing a hike only shortens its interval, so it does not need the MH-20 advisory lock: at worst a registration running at the same moment still sees the old interval and is refused, and the hiker can send it again.
+- MH-21 only reads the hikes, with the database clock, and takes no lock.
+- The MH-24 alert job runs every minute. A run first takes a session advisory lock with `pg_try_advisory_lock(hashtext('hike-alert-job'))` and releases it when it ends; if the lock is already taken, another run (also of another server process) is in progress and this run is skipped. So two runs never send the same email. One statement selects the hikes with `completed_at IS NULL` and `expected_return_at + interval '2 hours' <= now()`, computes `hours_late` as the whole hours since `expected_return_at`, capped at 6, and inserts the missing alerts with `ON CONFLICT DO NOTHING`. A second statement inserts a `returned` alert for each hike with `completed_at IS NOT NULL` that has a `missing` alert, again with `ON CONFLICT DO NOTHING`. The emails are sent after the commit, as for bookings, for the latest `missing` alert of each hike that is still missing and for every `returned` alert, when `email_sent_at IS NULL`, so an email that failed is retried at the next run; `email_sent_at` is updated for each email sent. A hike completed (MH-22) while the job runs gets at most one more missing alert, followed by its returned alert at the next run.
 - The [isolated test runner](testing.md#backend) applies this schema to a temporary search path and drops that schema when it finishes. It does not require seed data.

@@ -700,6 +700,54 @@ MH-11 reads the `slot.menu` column that staff update through MH-10.
 
 The frontend shows the menu with the same formatting rules as MH-10 (bold, italic, lists and sub-items, no raw HTML), and a "Menu not available yet" message when `menu` is `null`.
 
+### MH-12 — Monitor occupancy
+
+Staff (`employee` and `warden`) see, for every slot of a period, how many seats are booked and how many are still free, so they can monitor demand and prepare the meals accordingly. The data is read-only: it does not change slots or bookings.
+
+#### `GET /api/v1/staff/occupancy`
+
+- **Type:** GET, staff only.
+- **Parameters (query):** both required.
+  - `from`: format `YYYY-MM-DD`, first day of the period, in hut local time (Europe/Rome).
+  - `to`: format `YYYY-MM-DD`, last day of the period, included. Must not be before `from`.
+
+  Example: `GET /api/v1/staff/occupancy?from=2026-11-02&to=2026-11-08`
+
+- **Returns:** `200` with the slots that start in the period, past slots included, ordered by start and then by `id`, because MH-02 allows several slots that start at the same time. Empty list if there are none.
+
+```json
+[
+  {
+    "id": 7,
+    "startAt": "2026-11-02T11:00:00.000Z",
+    "endAt": "2026-11-02T12:00:00.000Z",
+    "totalSeats": 40,
+    "bookedSeats": 28,
+    "freeSeats": 12,
+    "reservationCount": 6,
+    "tables": [
+      { "tableNumber": 1, "seats": 4, "bookedSeats": 4, "freeSeats": 0 },
+      { "tableNumber": 2, "seats": 6, "bookedSeats": 3, "freeSeats": 3 }
+    ]
+  }
+]
+```
+
+**Rules:**
+
+- **What counts as booked:** only `confirmed` bookings. The seats of a cancelled booking (MH-08) are free again, as in MH-04. Bookings entered by staff (MH-07) count like web bookings.
+- **Fields:** `bookedSeats` is the sum of the seats taken by confirmed bookings, `freeSeats = totalSeats - bookedSeats`, and `reservationCount` is the number of confirmed bookings (parties) of the slot; it is a number, while `reservations` in the other APIs is a list of bookings. `tables` gives the same numbers for each table, ordered by table number.
+- **Period:** a slot belongs to the day on which it **starts**, in hut local time, as in MH-09. The day of a slot is computed in `Europe/Rome`, like the other day filters (`GET /api/v1/slots?date=`, `GET /api/v1/reservations?date=`), not by adding 24 hours per day in UTC: the days when daylight saving time starts or ends last 23 or 25 hours, and a slot near midnight would end up in the wrong day. The period is at most 31 days (`to - from <= 30`), so one request covers a month. The limit is a team choice, not a requirement of the story; for a longer period the frontend sends more requests. The frontend decides which period to offer: a single day (`from` equal to `to`) or a whole week.
+- **Past slots:** they are included, so staff can compare demand with previous meals. The numbers are not frozen: they are computed from the bookings as they are now.
+- The response does not contain the hikers or the requirements; the details of each booking are in `GET /api/v1/reservations` (MH-05).
+
+- **Errors:**
+  - `400 INVALID_INPUT`: `from` or `to` missing or not a valid date, `to` before `from`, or a period longer than 31 days.
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+
+The numbers are read from the `slot_table_free` view in a single query, so the totals of a slot and of its tables come from the same snapshot. The query takes no locks: a booking made right after the read is shown at the next refresh.
+
 ### MH-20 — Register a hike
 
 Before leaving, the hiker registers the planned hike, so the hut knows where to look if the hiker does not return as expected. A hike has a destination, a route, the planned departure date and time, the expected return date and time and, optionally, intermediate passage points. The two times follow the course clarification on MH-20: the expected return time is what lets the hut tell that a hiker has not returned as expected. To save time, the hiker can start from one of a few predefined hikes and change it; the saved hike is a copy, so changing it does not change the predefined one.
@@ -725,6 +773,8 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 
 #### `POST /api/v1/hikes`
 
+The whole endpoint is described here. MH-22 and MH-23 extend it: each point added by one of them is marked with the story.
+
 - **Type:** POST, logged-in `hiker` only. The hike is registered for the logged-in hiker.
 - **Parameters (body):**
   - `destination`: string, 1–200 characters after trimming.
@@ -732,6 +782,11 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   - `passagePoints`?: list of strings, at most 20, each 1–100 characters after trimming, in the order they are passed. Missing, `null`, or an empty list means no passage points.
   - `departureAt`: planned departure date and time, ISO 8601 with seconds and an offset (e.g. `2026-11-01T07:00:00+01:00` or `2026-11-01T06:00:00Z`).
   - `expectedReturnAt`: expected return date and time, in the same format.
+  - `partySize`? **(MH-23)**: positive integer (at most 2147483647, like the other integers of the API), the number of people on the hike, **the registering hiker included** (`1` means the hiker goes alone). Missing or `null` means the hiker did not say. There is no other upper limit, because neither the story nor its clarifications give one.
+  - `partyMembers`? **(MH-23)**: list of the other members whose details are known, the registering hiker excluded. Missing, `null` or an empty list means no details. Each member is an object with only these keys:
+    - `firstName`: string, 1–100 characters after trimming, without NUL characters;
+    - `lastName`: string, 1–100 characters after trimming, without NUL characters;
+    - `phone`?: phone number, same rule as the registration phone (at most 10 characters); missing, `null` or an empty string means no phone.
 
 ```json
 {
@@ -739,19 +794,29 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   "route": "Via the Chiaretto lake",
   "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
   "departureAt": "2026-11-01T07:00:00+01:00",
-  "expectedReturnAt": "2026-11-01T17:00:00+01:00"
+  "expectedReturnAt": "2026-11-01T17:00:00+01:00",
+  "partySize": 3,
+  "partyMembers": [
+    { "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+  ]
 }
 ```
+
+In this example the party has 3 people: the hiker, Marco Neri, and one person whose details are not known.
 
 - **Rules:**
   - `departureAt` and `expectedReturnAt` are both required.
   - `expectedReturnAt` must be after `departureAt`.
   - `departureAt` must be in the future: a hike must be registered before its planned start time, with no advance deadline or cutoff (registering even one minute before departure is allowed).
-  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
+  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress. **(MH-22)** A hike marked as completed counts only until it was completed, so a cancelled hike does not count at all. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
   - The departure is compared with the database clock. When the departure is in the past and the hike also overlaps, the answer is `422 DEPARTURE_IN_PAST`.
-  - The predefined hikes (see above) have no times: the hiker always enters them.
+  - The predefined hikes (see above) have no times and no party: the hiker always enters them.
+  - **(MH-23) Partial party details:** the members listed can be fewer than the party, but not more: the number of `partyMembers` must be at most `partySize - 1`.
+  - **(MH-23) Names need a number:** a non-empty `partyMembers` can be given only together with `partySize`, so staff always know how many people are out when they see some names. An empty list or `null` is accepted without `partySize`, so the frontend can always send the list.
+  - **(MH-23) Member objects:** unknown keys in a member are refused with `400`, like the new-hiker objects of MH-07. Names are saved trimmed.
+  - **(MH-23)** The party is saved together with the hike, in the same transaction, and cannot be changed later, like the rest of the hike. Party members are not users: they have no account and do not log in.
 
-- **Returns:** `201` with the registered hike. `createdAt` is the registration time.
+- **Returns:** `201` with the registered hike.
 
 ```json
 {
@@ -761,12 +826,32 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
   "departureAt": "2026-11-01T06:00:00.000Z",
   "expectedReturnAt": "2026-11-01T16:00:00.000Z",
-  "createdAt": "2026-11-01T05:45:00.000Z"
+  "createdAt": "2026-11-01T05:45:00.000Z",
+  "partySize": 3,
+  "partyMembers": [
+    { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+  ],
+  "completedAt": null,
+  "status": "planned",
+  "overdue": false
 }
 ```
 
+  - `createdAt`: the registration time.
+  - `partySize` **(MH-23)**: `null` when not given.
+  - `partyMembers` **(MH-23)**: the members with their `id`, in the order they were sent; an empty list when there are none.
+  - `completedAt` **(MH-22)**: when the hike was marked as completed, `null` otherwise.
+  - `status` **(MH-22)**, computed with the database clock:
+    - `planned`: not completed and not started yet;
+    - `in_progress`: not completed and already started, also when the expected return time has passed;
+    - `completed`: completed at or after the departure;
+    - `cancelled`: completed before the departure.
+  - `overdue` **(MH-22)**: `true` when the hike is `in_progress` and `expectedReturnAt <= now`, with the database clock, the same rule as MH-21; `false` otherwise. So the hiker's page can remind the hiker to mark the hike as completed without comparing times with the browser clock.
+
+  Adding fields is a backward-compatible change, so the endpoint stays in `/api/v1`.
+
 - **Errors:**
-  - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with seconds and an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON.
+  - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with seconds and an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON. **(MH-23)** Also: `partySize` not a positive integer, `partyMembers` not a list, a member that is not an object, has unknown keys, or has a missing, too long or NUL-containing name or an invalid phone, more members than `partySize - 1`, or a non-empty `partyMembers` without `partySize`.
   - `422 DEPARTURE_IN_PAST`: `departureAt` is not in the future (the hike has already started).
   - `409 OVERLAPPING_HIKE`: the hiker already has another hike whose `[departureAt, expectedReturnAt)` interval overlaps with the requested one.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
@@ -780,6 +865,209 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 - **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not a `hiker`).
 
 Temporary hikers (MH-07) cannot log in, so they cannot register a hike.
+
+### MH-21 — View active hikes
+
+Staff (`employee` and `warden`) see all the hikers who are currently on a hike registered with MH-20, so they can monitor their expected return times and notice who has not come back.
+
+#### `GET /api/v1/staff/hikes/active`
+
+- **Type:** GET, staff only.
+- **Parameters:** none.
+- **Returns:** `200` with the active hikes, ordered by `expectedReturnAt`, the earliest first, so the hikes that should be back first, and the overdue ones, are at the top. Hikes with the same `expectedReturnAt` are ordered by `id`, so the order does not change from one refresh to the next. Empty list if no hiker is on a hike.
+
+```json
+[
+  {
+    "id": 18,
+    "destination": "Monviso summit",
+    "route": "Via the Chiaretto lake",
+    "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+    "departureAt": "2026-11-01T06:00:00.000Z",
+    "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+    "overdue": false,
+    "missing": false,
+    "partySize": 3,
+    "hiker": {
+      "id": 4,
+      "firstName": "Anna",
+      "lastName": "Neri",
+      "phone": "3331234567"
+    }
+  }
+]
+```
+
+**Rules:**
+
+- **Active hike:** a hike is active when `departureAt <= now` and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
+- **Overdue:** `overdue` is `true` when `expectedReturnAt <= now` and the hike is still active, so a hike is already overdue at the exact instant of its expected return time. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice. `missing` is `true` when `expectedReturnAt + 2 hours <= now`: the hiker is then considered missing and staff are alerted ([MH-24](#mh-24--identify-overdue-hikers)).
+- **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
+- **Hiker:** only the hiker's name and `phone` (`null` if not given), which are enough to monitor the return times and call the hiker. `password_hash` and `salt` are never returned.
+- **Party (MH-23):** `partySize` is the number of people on the hike (`null` if the hiker did not give it), so staff know how many people are out.
+- **Not in this list (MH-25):** the hiker's email, emergency contact and notes, and the details of the party members, are not returned. Giving the warden the party, route and emergency information of an overdue hike, for the rescue services, is MH-25, which is not part of this sprint.
+- The list is read-only: staff cannot change or delete a hike from it.
+
+- **Errors:**
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+
+The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
+
+**Refresh:** to monitor the expected return times, the active hikes page requests the list again **every minute**, like the MH-24 pop-ups, so `overdue` and `missing` change on the page without a manual reload. The page also shows when the list was last updated.
+
+### MH-22 — Confirm safe arrival
+
+The hiker marks their own hike as safely completed, so the hut knows no follow-up action is required: the hike leaves the list of active hikes (MH-21). Following the course clarification on MH-22, a hike can also be marked as completed before it starts: this means the hike has been cancelled.
+
+#### `POST /api/v1/hikes/:id/complete`
+
+- **Type:** POST, logged-in `hiker` only, and only on their own hike.
+- **Parameters (path):** hike `id`. No body.
+- **Returns:** `200` with the hike, in the same format as `GET /api/v1/me/hikes`.
+
+```json
+{
+  "id": 18,
+  "destination": "Monviso summit",
+  "route": "Via the Chiaretto lake",
+  "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+  "departureAt": "2026-11-01T06:00:00.000Z",
+  "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+  "createdAt": "2026-10-31T18:45:00.000Z",
+  "partySize": 3,
+  "partyMembers": [
+    { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+  ],
+  "completedAt": "2026-11-01T15:20:00.000Z",
+  "status": "completed",
+  "overdue": false
+}
+```
+
+**Rules:**
+
+- **Any time:** a hike can be completed before it starts, while it is in progress, or after its expected return time (an overdue hike, MH-21). There is no time limit.
+- **Completed or cancelled:** `completedAt` is set to the current time of the database clock. If it is before `departureAt`, the hike was cancelled; otherwise it was completed after the hiker came back. Both are final: a completed hike cannot be reopened, changed or deleted.
+- **Only once:** a hike that is already completed or cancelled is refused, so `completedAt` keeps the first time.
+- **Only the hiker:** staff cannot complete a hike, following the story ("as a hiker"). An overdue hike stays in the staff list until the hiker marks it.
+- **Effect on other stories:** the hike is no longer active for staff (MH-21). If the hiker was already considered missing, staff and wardens get a return alert ([MH-24](#mh-24--identify-overdue-hikers)). A completed hike counts for the overlap rule of MH-20 only until `completedAt`, so after a cancellation, or after an early return, the hiker can register another hike in the freed time.
+
+**`completedAt`, `status` and `overdue` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get three new fields, so the hiker sees the state of each hike, knows when they are late, and the frontend knows when to show the button to complete it. They are described with the response of [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each marked **(MH-22)**.
+
+- **Errors:**
+  - `400 INVALID_INPUT`: `id` not a positive integer.
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not a `hiker` (e.g. staff).
+  - `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first (full hiker accounts created by staff in MH-07).
+  - `404 HIKE_NOT_FOUND`: the hike does not exist or belongs to another hiker.
+  - `409 HIKE_ALREADY_COMPLETED`: the hike is already completed or cancelled.
+
+### MH-23 — Register party members
+
+When registering a hike (MH-20), the hiker can give the number of people in the party and the details of the other members, so the hut knows who is taking part. Following the course clarifications on MH-23, both are optional: the hiker can give no information about the party, or give the number of people and the details of only some of them, because they may not know everyone.
+
+No new endpoint. MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, and the same two fields to the hiker's own hikes in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20) and `POST /api/v1/hikes/:id/complete` (MH-22). Staff see only `partySize` in the active hikes (MH-21) and in the alerts (MH-24); showing the party members to the warden is MH-25.
+
+The fields, their rules and their errors are described with the whole endpoint in [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each point marked **(MH-23)**, so the request can be read in one place. In short:
+
+- `partySize` counts the registering hiker too; `partyMembers` lists only the other members whose details are known, at most `partySize - 1`.
+- Both are optional: no information, or only some of the members, is accepted.
+- The party is saved with the hike and cannot be changed later.
+
+### MH-24 — Identify overdue hikers
+
+Staff are alerted when a hiker has not marked the hike as completed (MH-22) by the expected return time, so they can assess the situation and start the safety procedure. Following the notes of the story:
+
+- a hike that is not completed **2 hours** after its expected return time is considered **missing**, and an alert is sent;
+- a new alert is sent **every following hour**, until **6 hours** after the expected return time. So a missing hike has at most 5 alerts: at 2, 3, 4, 5 and 6 hours late. After the sixth hour no more alerts are sent, but the hike stays missing until it is completed;
+- each alert is a **pop-up** in the web app for staff and an **email to the wardens**.
+
+Alerts stop as soon as the hiker completes the hike: a completed hike is never missing. A cancelled hike (MH-22) is never missing either.
+
+**Return after an alert:** following the course clarification on MH-24, when a hiker who is already missing (at least one missing alert was created) completes the hike (MH-22), staff and wardens are told that the hiker is back, so they can stop any safety procedure they have started. This is a **return alert**: a pop-up for staff and an email to the wardens, the same recipients as the missing alerts. It is sent once per hike. A hike that is completed before it becomes missing, or cancelled, gets no return alert, because nobody was alerted about it.
+
+#### Alert job
+
+Nothing happens in the API when a hike becomes late, so the backend runs a job **every minute**, inside the API server process. A run starts only if no other run is in progress (see the [database reference](database.md)). Each run:
+
+1. finds the hikes that are not completed and are at least 2 hours past `expectedReturnAt`, using the database clock;
+2. for each of them computes the alert that is due, `hoursLate` = the whole hours passed since the expected return time, at most 6;
+3. saves the alert in `hike_alert` only if that hike has no alert yet with that `hoursLate`; the unique constraint makes sure each alert is created once, also when the server restarts;
+4. finds the hikes that have been completed and have at least one missing alert but no return alert yet, and saves a return alert for each of them (`kind: "returned"`), again at most once per hike;
+5. after the commit, emails to every user with role `warden` the **latest missing alert of each hike that is still missing** and **every return alert**, when their email has not been sent yet, and records `email_sent_at`. This includes the alerts just created and the ones whose email failed in a previous run, so an email is retried every minute until it is sent. A missing alert is no longer sent once the hike is completed, and when a newer missing alert of the same hike exists, only the newer one is sent.
+
+If the server was down or not reachable and several alerts of a hike are due at once, only the latest one is created and sent when it is available again, so wardens do not receive a burst of old alerts. This follows the course clarification on MH-24: in that case a single notification is enough. Alerts can arrive up to one minute late, because of the job interval.
+
+**`hoursLate` 6 means "at least 6 hours":** `hoursLate` stops at 6, the last alert, but a hike can be much later than that (an old hike never completed, or after the server was down). So when `hoursLate` is 6, the email subject and the pop-up say "at least 6 h late", and the pop-up also shows the expected return time, from which the real delay can be read.
+
+**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name and phone, the number of people in the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). The emergency contact, the notes and the party members are not included: giving them to the warden for the rescue services is MH-25, which is not part of this sprint. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 5). The pop-up does not depend on the email.
+
+**Return email:** same `EmailSender`, its own template, and the subject `Hiker returned – <first name> <last name>`. It says that the hiker has marked the hike as completed and no follow-up action is required, with the hiker's name, the hike (destination and route), the expected return time and the time the hike was completed, in hut local time. Same retry rule as the missing alerts.
+
+Return alerts can arrive up to one minute after the hiker completes the hike, because they are created by the job and not by `POST /api/v1/hikes/:id/complete`; this way the hiker's request does not wait for the email, and a failed email is retried like the others.
+
+#### `GET /api/v1/staff/hike-alerts`
+
+- **Type:** GET, staff only. Used by the frontend to show the pop-ups.
+- **Parameters:** none.
+- **Returns:** `200` with two kinds of alerts, told apart by `kind`:
+  - `"missing"`: the latest missing alert of each hike that is still missing, ordered by `expectedReturnAt`, the earliest first, then by `id`. Missing alerts of hikes that have been completed in the meantime are not returned.
+  - `"returned"`: the return alerts created in the last 24 hours, newest first, so a staff member who logs in some hours later still sees that the hiker is back. `hoursLate` is `null`, and `hike.completedAt` is the time the hike was completed.
+
+  The missing alerts come first. Empty list if there are none.
+
+```json
+[
+  {
+    "id": 73,
+    "kind": "missing",
+    "hoursLate": 3,
+    "createdAt": "2026-11-01T19:00:20.000Z",
+    "hike": {
+      "id": 18,
+      "destination": "Monviso summit",
+      "route": "Via the Chiaretto lake",
+      "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+      "departureAt": "2026-11-01T06:00:00.000Z",
+      "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+      "partySize": 3,
+      "hiker": {
+        "id": 4,
+        "firstName": "Anna",
+        "lastName": "Neri",
+        "phone": "3331234567"
+      }
+    }
+  },
+  {
+    "id": 75,
+    "kind": "returned",
+    "hoursLate": null,
+    "createdAt": "2026-11-01T19:31:05.000Z",
+    "hike": {
+      "id": 21,
+      "destination": "Rifugio Quintino Sella",
+      "route": "Via the Viso lakes",
+      "passagePoints": [],
+      "departureAt": "2026-11-01T07:00:00.000Z",
+      "expectedReturnAt": "2026-11-01T15:00:00.000Z",
+      "completedAt": "2026-11-01T19:30:40.000Z",
+      "partySize": 1,
+      "hiker": {
+        "id": 9,
+        "firstName": "Paolo",
+        "lastName": "Conti",
+        "phone": "3401234567"
+      }
+    }
+  }
+]
+```
+
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
+
+**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser. A missing alert shows the hiker and their phone, the hike, how many hours late it is ("at least 6 h" for the last alert) and a link to the active hikes page (MH-21). A return alert says that the hiker is back and no follow-up action is required, with the time the hike was completed, and looks clearly different from a missing alert. A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
 
 ---
 
@@ -813,6 +1101,12 @@ Temporary hikers (MH-07) cannot log in, so they cannot register a hike.
 | MH-10  | PUT    | `/api/v1/slots/:id/menu`                         | staff     |
 | MH-10  | GET    | `/api/v1/staff/menus`                            | staff     |
 | MH-11  | —      | `menu` in `GET /api/v1/slots?date=`              | public    |
+| MH-12  | GET    | `/api/v1/staff/occupancy?from=&to=`              | staff     |
 | MH-20  | GET    | `/api/v1/predefined-hikes`                       | hiker     |
 | MH-20  | POST   | `/api/v1/hikes`                                  | hiker     |
 | MH-20  | GET    | `/api/v1/me/hikes`                               | hiker     |
+| MH-21  | GET    | `/api/v1/staff/hikes/active`                     | staff     |
+| MH-22  | POST   | `/api/v1/hikes/:id/complete`                     | hiker     |
+| MH-23  | —      | `partySize`, `partyMembers` in `POST /api/v1/hikes` | hiker  |
+| MH-24  | GET    | `/api/v1/staff/hike-alerts`                      | staff     |
+| MH-24  | —      | email to the wardens, sent by the alert job      | —         |

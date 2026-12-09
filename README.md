@@ -44,7 +44,7 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
 
-The other stories remain product requirements.
+MH-12 (monitor occupancy), MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are planned for sprint 4: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
 
 See [context.md](context.md) for the full domain description and terminology.
 
