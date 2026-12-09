@@ -888,18 +888,11 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
     "overdue": false,
     "missing": false,
     "partySize": 3,
-    "partyMembers": [
-      { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
-    ],
     "hiker": {
       "id": 4,
       "firstName": "Anna",
       "lastName": "Neri",
-      "email": "anna@example.com",
-      "phone": "3331234567",
-      "emergencyContactName": "Marco Neri",
-      "emergencyContactPhone": "3337654321",
-      "notes": "Asthma, carries an inhaler"
+      "phone": "3331234567"
     }
   }
 ]
@@ -910,8 +903,9 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 - **Active hike:** a hike is active when `departureAt <= now` and it has not been marked as safely completed (MH-22). Hikes that have not started yet are not listed.
 - **Overdue:** `overdue` is `true` when `expectedReturnAt <= now` and the hike is still active, so a hike is already overdue at the exact instant of its expected return time. An overdue hike stays in the list until it is marked as completed, because that is exactly the case staff must notice. `missing` is `true` when `expectedReturnAt + 2 hours <= now`: the hiker is then considered missing and staff are alerted ([MH-24](#mh-24--identify-overdue-hikers)).
 - **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
-- **Hiker:** the hiker's contact details, emergency contact and `notes` are included, so staff can reach the hiker or the emergency contact without another request. The notes given at registration can contain health information, such as allergies or medical conditions, which is needed in a rescue; staff can already read them (see [Registration details](#authentication-api-shared-by-all-stories)). `phone`, the emergency contact fields and `notes` are `null` when the hiker did not give them. `password_hash` and `salt` are never returned.
-- **Party (MH-23):** the people on a hike are not only the hiker who registered it. Each hike has `partySize`, the number of people (`null` if the hiker did not give it), and `partyMembers`, the members whose details are known (possibly only some of them), so staff know how many people are out and who they are.
+- **Hiker:** only the hiker's name and `phone` (`null` if not given), which are enough to monitor the return times and call the hiker. `password_hash` and `salt` are never returned.
+- **Party (MH-23):** `partySize` is the number of people on the hike (`null` if the hiker did not give it), so staff know how many people are out.
+- **Not in this list (MH-25):** the hiker's email, emergency contact and notes, and the details of the party members, are not returned. Giving the warden the party, route and emergency information of an overdue hike, for the rescue services, is MH-25, which is not part of this sprint.
 - The list is read-only: staff cannot change or delete a hike from it.
 
 - **Errors:**
@@ -973,7 +967,7 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
 
 When registering a hike (MH-20), the hiker can give the number of people in the party and the details of the other members, so the hut knows who is taking part. Following the course clarifications on MH-23, both are optional: the hiker can give no information about the party, or give the number of people and the details of only some of them, because they may not know everyone.
 
-No new endpoint. MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, and the same two fields to every hike in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20), `GET /api/v1/staff/hikes/active` (MH-21) and `POST /api/v1/hikes/:id/complete` (MH-22).
+No new endpoint. MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, and the same two fields to the hiker's own hikes in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20) and `POST /api/v1/hikes/:id/complete` (MH-22). Staff see only `partySize` in the active hikes (MH-21) and in the alerts (MH-24); showing the party members to the warden is MH-25.
 
 The fields, their rules and their errors are described with the whole endpoint in [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each point marked **(MH-23)**, so the request can be read in one place. In short:
 
@@ -1007,7 +1001,7 @@ If the server was down or not reachable and several alerts of a hike are due at 
 
 **`hoursLate` 6 means "at least 6 hours":** `hoursLate` stops at 6, the last alert, but a hike can be much later than that (an old hike never completed, or after the server was down). So when `hoursLate` is 6, the email subject and the pop-up say "at least 6 h late", and the pop-up also shows the expected return time, from which the real delay can be read.
 
-**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name, phone, emergency contact and notes, the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). The notes can contain health information that is needed in a rescue. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 5). The pop-up does not depend on the email.
+**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name and phone, the number of people in the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). The emergency contact, the notes and the party members are not included: giving them to the warden for the rescue services is MH-25, which is not part of this sprint. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 5). The pop-up does not depend on the email.
 
 **Return email:** same `EmailSender`, its own template, and the subject `Hiker returned – <first name> <last name>`. It says that the hiker has marked the hike as completed and no follow-up action is required, with the hiker's name, the hike (destination and route), the expected return time and the time the hike was completed, in hut local time. Same retry rule as the missing alerts.
 
@@ -1038,18 +1032,11 @@ Return alerts can arrive up to one minute after the hiker completes the hike, be
       "departureAt": "2026-11-01T06:00:00.000Z",
       "expectedReturnAt": "2026-11-01T16:00:00.000Z",
       "partySize": 3,
-      "partyMembers": [
-        { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
-      ],
       "hiker": {
         "id": 4,
         "firstName": "Anna",
         "lastName": "Neri",
-        "email": "anna@example.com",
-        "phone": "3331234567",
-        "emergencyContactName": "Marco Neri",
-        "emergencyContactPhone": "3337654321",
-        "notes": "Asthma, carries an inhaler"
+        "phone": "3331234567"
       }
     }
   },
@@ -1067,16 +1054,11 @@ Return alerts can arrive up to one minute after the hiker completes the hike, be
       "expectedReturnAt": "2026-11-01T15:00:00.000Z",
       "completedAt": "2026-11-01T19:30:40.000Z",
       "partySize": 1,
-      "partyMembers": [],
       "hiker": {
         "id": 9,
         "firstName": "Paolo",
         "lastName": "Conti",
-        "email": "paolo@example.com",
-        "phone": "3401234567",
-        "emergencyContactName": null,
-        "emergencyContactPhone": null,
-        "notes": null
+        "phone": "3401234567"
       }
     }
   }
@@ -1085,7 +1067,7 @@ Return alerts can arrive up to one minute after the hiker completes the hike, be
 
 - **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
 
-**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser. A missing alert shows the hiker and their notes, the hike, how many hours late it is ("at least 6 h" for the last alert) and a link to the active hikes page (MH-21). A return alert says that the hiker is back and no follow-up action is required, with the time the hike was completed, and looks clearly different from a missing alert. A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
+**Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser. A missing alert shows the hiker and their phone, the hike, how many hours late it is ("at least 6 h" for the last alert) and a link to the active hikes page (MH-21). A return alert says that the hiker is back and no follow-up action is required, with the time the hike was completed, and looks clearly different from a missing alert. A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
 
 ---
 
