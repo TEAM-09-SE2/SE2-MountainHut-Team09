@@ -773,6 +773,8 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
 
 #### `POST /api/v1/hikes`
 
+The whole endpoint is described here. MH-22 and MH-23 extend it: each point added by one of them is marked with the story.
+
 - **Type:** POST, logged-in `hiker` only. The hike is registered for the logged-in hiker.
 - **Parameters (body):**
   - `destination`: string, 1–200 characters after trimming.
@@ -780,7 +782,11 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   - `passagePoints`?: list of strings, at most 20, each 1–100 characters after trimming, in the order they are passed. Missing, `null`, or an empty list means no passage points.
   - `departureAt`: planned departure date and time, ISO 8601 with seconds and an offset (e.g. `2026-11-01T07:00:00+01:00` or `2026-11-01T06:00:00Z`).
   - `expectedReturnAt`: expected return date and time, in the same format.
-  - `partySize`?, `partyMembers`?: the people taking part in the hike, see [MH-23](#mh-23--register-party-members).
+  - `partySize`? **(MH-23)**: positive integer (at most 2147483647, like the other integers of the API), the number of people on the hike, **the registering hiker included** (`1` means the hiker goes alone). Missing or `null` means the hiker did not say. There is no other upper limit, because neither the story nor its clarifications give one.
+  - `partyMembers`? **(MH-23)**: list of the other members whose details are known, the registering hiker excluded. Missing, `null` or an empty list means no details. Each member is an object with only these keys:
+    - `firstName`: string, 1–100 characters after trimming, without NUL characters;
+    - `lastName`: string, 1–100 characters after trimming, without NUL characters;
+    - `phone`?: phone number, same rule as the registration phone (at most 10 characters); missing, `null` or an empty string means no phone.
 
 ```json
 {
@@ -788,19 +794,29 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   "route": "Via the Chiaretto lake",
   "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
   "departureAt": "2026-11-01T07:00:00+01:00",
-  "expectedReturnAt": "2026-11-01T17:00:00+01:00"
+  "expectedReturnAt": "2026-11-01T17:00:00+01:00",
+  "partySize": 3,
+  "partyMembers": [
+    { "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+  ]
 }
 ```
+
+In this example the party has 3 people: the hiker, Marco Neri, and one person whose details are not known.
 
 - **Rules:**
   - `departureAt` and `expectedReturnAt` are both required.
   - `expectedReturnAt` must be after `departureAt`.
   - `departureAt` must be in the future: a hike must be registered before its planned start time, with no advance deadline or cutoff (registering even one minute before departure is allowed).
-  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress; a hike marked as completed (MH-22) counts only until it was completed, so a cancelled hike does not count at all. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
+  - Overlapping hikes are not allowed for the same hiker (issue 62): if the hiker already has a registered hike whose time window `[departureAt, expectedReturnAt)` overlaps with the new one, the latest registration is rejected. Every saved hike counts, also one in progress. **(MH-22)** A hike marked as completed counts only until it was completed, so a cancelled hike does not count at all. Adjacent hikes that touch at an endpoint (e.g. `08:00–12:00` and `12:00–16:00`) do not overlap and are allowed.
   - The departure is compared with the database clock. When the departure is in the past and the hike also overlaps, the answer is `422 DEPARTURE_IN_PAST`.
-  - The predefined hikes (see above) have no times: the hiker always enters them.
+  - The predefined hikes (see above) have no times and no party: the hiker always enters them.
+  - **(MH-23) Partial party details:** the members listed can be fewer than the party, but not more: the number of `partyMembers` must be at most `partySize - 1`.
+  - **(MH-23) Names need a number:** a non-empty `partyMembers` can be given only together with `partySize`, so staff always know how many people are out when they see some names. An empty list or `null` is accepted without `partySize`, so the frontend can always send the list.
+  - **(MH-23) Member objects:** unknown keys in a member are refused with `400`, like the new-hiker objects of MH-07. Names are saved trimmed.
+  - **(MH-23)** The party is saved together with the hike, in the same transaction, and cannot be changed later, like the rest of the hike. Party members are not users: they have no account and do not log in.
 
-- **Returns:** `201` with the registered hike. `createdAt` is the registration time.
+- **Returns:** `201` with the registered hike.
 
 ```json
 {
@@ -810,12 +826,32 @@ Before leaving, the hiker registers the planned hike, so the hut knows where to 
   "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
   "departureAt": "2026-11-01T06:00:00.000Z",
   "expectedReturnAt": "2026-11-01T16:00:00.000Z",
-  "createdAt": "2026-11-01T05:45:00.000Z"
+  "createdAt": "2026-11-01T05:45:00.000Z",
+  "partySize": 3,
+  "partyMembers": [
+    { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
+  ],
+  "completedAt": null,
+  "status": "planned",
+  "overdue": false
 }
 ```
 
+  - `createdAt`: the registration time.
+  - `partySize` **(MH-23)**: `null` when not given.
+  - `partyMembers` **(MH-23)**: the members with their `id`, in the order they were sent; an empty list when there are none.
+  - `completedAt` **(MH-22)**: when the hike was marked as completed, `null` otherwise.
+  - `status` **(MH-22)**, computed with the database clock:
+    - `planned`: not completed and not started yet;
+    - `in_progress`: not completed and already started, also when the expected return time has passed;
+    - `completed`: completed at or after the departure;
+    - `cancelled`: completed before the departure.
+  - `overdue` **(MH-22)**: `true` when the hike is `in_progress` and `expectedReturnAt <= now`, with the database clock, the same rule as MH-21; `false` otherwise. So the hiker's page can remind the hiker to mark the hike as completed without comparing times with the browser clock.
+
+  Adding fields is a backward-compatible change, so the endpoint stays in `/api/v1`.
+
 - **Errors:**
-  - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with seconds and an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON.
+  - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with seconds and an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON. **(MH-23)** Also: `partySize` not a positive integer, `partyMembers` not a list, a member that is not an object, has unknown keys, or has a missing, too long or NUL-containing name or an invalid phone, more members than `partySize - 1`, or a non-empty `partyMembers` without `partySize`.
   - `422 DEPARTURE_IN_PAST`: `departureAt` is not in the future (the hike has already started).
   - `409 OVERLAPPING_HIKE`: the hiker already has another hike whose `[departureAt, expectedReturnAt)` interval overlaps with the requested one.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
@@ -923,15 +959,7 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
 - **Only the hiker:** staff cannot complete a hike, following the story ("as a hiker"). An overdue hike stays in the staff list until the hiker marks it.
 - **Effect on other stories:** the hike is no longer active for staff (MH-21). A completed hike counts for the overlap rule of MH-20 only until `completedAt`, so after a cancellation, or after an early return, the hiker can register another hike in the freed time.
 
-**`completedAt`, `status` and `overdue` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get three new fields, so the hiker sees the state of each hike, knows when they are late, and the frontend knows when to show the button to complete it. Adding fields is a backward-compatible change, so it stays in `/api/v1`.
-
-- `completedAt`: when the hike was marked as completed, `null` otherwise.
-- `status`, computed with the database clock:
-  - `planned`: not completed and not started yet;
-  - `in_progress`: not completed and already started, also when the expected return time has passed;
-  - `completed`: completed at or after the departure;
-  - `cancelled`: completed before the departure.
-- `overdue`: `true` when the hike is `in_progress` and `expectedReturnAt <= now`, with the database clock, the same rule as MH-21; `false` otherwise. So the hiker's page can remind the hiker to mark the hike as completed without comparing times with the browser clock.
+**`completedAt`, `status` and `overdue` in the hike responses:** the hikes returned by `POST /api/v1/hikes` and `GET /api/v1/me/hikes` (MH-20) get three new fields, so the hiker sees the state of each hike, knows when they are late, and the frontend knows when to show the button to complete it. They are described with the response of [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each marked **(MH-22)**.
 
 - **Errors:**
   - `400 INVALID_INPUT`: `id` not a positive integer.
@@ -945,42 +973,13 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
 
 When registering a hike (MH-20), the hiker can give the number of people in the party and the details of the other members, so the hut knows who is taking part. Following the course clarifications on MH-23, both are optional: the hiker can give no information about the party, or give the number of people and the details of only some of them, because they may not know everyone.
 
-No new endpoint. MH-23 adds two optional fields to the body of `POST /api/v1/hikes` (MH-20), and the same two fields to every hike in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20), `GET /api/v1/staff/hikes/active` (MH-21) and `POST /api/v1/hikes/:id/complete` (MH-22). Adding optional fields is a backward-compatible change, so it stays in `/api/v1`.
+No new endpoint. MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, and the same two fields to every hike in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20), `GET /api/v1/staff/hikes/active` (MH-21) and `POST /api/v1/hikes/:id/complete` (MH-22).
 
-**New fields in the body of `POST /api/v1/hikes`:**
+The fields, their rules and their errors are described with the whole endpoint in [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each point marked **(MH-23)**, so the request can be read in one place. In short:
 
-- `partySize`?: integer from 1 to 50, the number of people on the hike, **the registering hiker included** (`1` means the hiker goes alone). Missing or `null` means the hiker did not say.
-- `partyMembers`?: list of the other members whose details are known, the registering hiker excluded. Missing, `null` or an empty list means no details. Each member has:
-  - `firstName`: string, 1–100 characters after trimming;
-  - `lastName`: string, 1–100 characters after trimming;
-  - `phone`?: phone number, same rule as the registration phone (at most 10 characters); missing, `null` or an empty string means no phone.
-
-```json
-{
-  "destination": "Monviso summit",
-  "route": "Via the Chiaretto lake",
-  "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
-  "departureAt": "2026-11-01T07:00:00+01:00",
-  "expectedReturnAt": "2026-11-01T17:00:00+01:00",
-  "partySize": 3,
-  "partyMembers": [
-    { "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" }
-  ]
-}
-```
-
-In this example the party has 3 people: the hiker, Marco Neri, and one person whose details are not known.
-
-**Rules:**
-
-- **Partial details:** the members listed can be fewer than the party, but not more: the number of `partyMembers` must be at most `partySize - 1`.
-- **Details need a number:** `partyMembers` can be given only together with `partySize`, so staff always know how many people are out when they see some names.
-- **At registration only:** the party is saved together with the hike, in the same transaction, and cannot be changed later, like the rest of the hike in MH-20.
-- **In the responses:** `partySize` is `null` when not given; `partyMembers` is the list of members with their `id`, in the order they were sent, and an empty list when there are none.
-- Party members are not users: they have no account and do not log in. The predefined hikes (MH-20) have no party.
-
-- **Errors** (in addition to those of MH-20):
-  - `400 INVALID_INPUT`: `partySize` not an integer from 1 to 50, `partyMembers` not a list, a member with a missing or invalid name or phone, more members than `partySize - 1`, or `partyMembers` given without `partySize`.
+- `partySize` counts the registering hiker too; `partyMembers` lists only the other members whose details are known, at most `partySize - 1`.
+- Both are optional: no information, or only some of the members, is accepted.
+- The party is saved with the hike and cannot be changed later.
 
 ### MH-24 — Identify overdue hikers
 

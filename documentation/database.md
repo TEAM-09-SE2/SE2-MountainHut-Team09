@@ -192,7 +192,7 @@ A hike registered by a hiker before departure (MH-20), so the hut knows where to
 | `expected_return_at` | `TIMESTAMPTZ` | NOT NULL, CHECK `expected_return_at > departure_at` | Expected return date and time                              |
 | `created_at`     | `TIMESTAMPTZ`   | NOT NULL, default `now()`                         | Registration time                                             |
 | `completed_at`   | `TIMESTAMPTZ`   |                                                   | When the hiker marked the hike as completed (MH-22); NULL if not completed |
-| `party_size`     | `INTEGER`       | CHECK `party_size BETWEEN 1 AND 50`               | Number of people on the hike, the registering hiker included (MH-23); NULL if not given |
+| `party_size`     | `INTEGER`       | CHECK `party_size > 0`                            | Number of people on the hike, the registering hiker included (MH-23); NULL if not given |
 
 `departure_at` and `expected_return_at` are required by the course clarification on MH-20: the expected return time is what lets the hut tell that a hiker has not returned as expected. The CHECK keeps the return after the departure. Two rules are not constraints, so the backend checks them when the hike is registered: the departure must be in the future (it depends on the current time), and the hike must not overlap another hike of the same hiker (issue 62).
 
@@ -227,7 +227,7 @@ The other members of the party of a hike whose details the hiker knows (MH-23). 
 | `last_name`  | `VARCHAR(100)` | NOT NULL, CHECK `length(trim(last_name)) > 0`   | Last name                                    |
 | `phone`      | `VARCHAR(10)`  |                                                 | Phone number, optional                       |
 
-Party members are a separate table, not an array like the passage points, because each member has several fields. They are not rows of `app_user`: they have no account and cannot log in. Two rules span several rows or tables, so the backend checks them when the hike is registered, not a constraint: the number of members must be at most `party_size - 1`, and members can be given only when `party_size` is not NULL. Hikes are never deleted; the `ON DELETE CASCADE` only keeps the members from being left without their hike.
+Party members are a separate table, not an array like the passage points, because each member has several fields. They are not rows of `app_user`: they have no account and cannot log in. Two rules span several rows or tables, so the backend checks them when the hike is registered, not a constraint: the number of members must be at most `party_size - 1`, and members can be given only when `party_size` is not NULL. `party_size` has no upper limit, because neither the story nor its clarifications give one. Names are saved trimmed; the backend refuses NUL characters, which PostgreSQL does not accept in text. Hikes are never deleted; the `ON DELETE CASCADE` only keeps the members from being left without their hike.
 
 ### 1.11 `hike_alert`
 
