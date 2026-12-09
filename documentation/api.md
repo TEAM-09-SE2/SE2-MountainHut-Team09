@@ -713,7 +713,7 @@ Staff (`employee` and `warden`) see, for every slot of a period, how many seats 
 
   Example: `GET /api/v1/staff/occupancy?from=2026-11-02&to=2026-11-08`
 
-- **Returns:** `200` with the slots that start in the period, past slots included, ordered by start. Empty list if there are none.
+- **Returns:** `200` with the slots that start in the period, past slots included, ordered by start and then by `id`, because MH-02 allows several slots that start at the same time. Empty list if there are none.
 
 ```json
 [
@@ -724,7 +724,7 @@ Staff (`employee` and `warden`) see, for every slot of a period, how many seats 
     "totalSeats": 40,
     "bookedSeats": 28,
     "freeSeats": 12,
-    "reservations": 6,
+    "reservationCount": 6,
     "tables": [
       { "tableNumber": 1, "seats": 4, "bookedSeats": 4, "freeSeats": 0 },
       { "tableNumber": 2, "seats": 6, "bookedSeats": 3, "freeSeats": 3 }
@@ -736,8 +736,8 @@ Staff (`employee` and `warden`) see, for every slot of a period, how many seats 
 **Rules:**
 
 - **What counts as booked:** only `confirmed` bookings. The seats of a cancelled booking (MH-08) are free again, as in MH-04. Bookings entered by staff (MH-07) count like web bookings.
-- **Fields:** `bookedSeats` is the sum of the seats taken by confirmed bookings, `freeSeats = totalSeats - bookedSeats`, and `reservations` is the number of confirmed bookings (parties) of the slot. `tables` gives the same numbers for each table, ordered by table number.
-- **Period:** a slot belongs to the day on which it **starts**, in hut local time, as in MH-09. The period is at most 31 days (`to - from <= 30`), so one request covers a month. The limit is a team choice, not a requirement of the story; for a longer period the frontend sends more requests. The frontend decides which period to offer: a single day (`from` equal to `to`) or a whole week.
+- **Fields:** `bookedSeats` is the sum of the seats taken by confirmed bookings, `freeSeats = totalSeats - bookedSeats`, and `reservationCount` is the number of confirmed bookings (parties) of the slot; it is a number, while `reservations` in the other APIs is a list of bookings. `tables` gives the same numbers for each table, ordered by table number.
+- **Period:** a slot belongs to the day on which it **starts**, in hut local time, as in MH-09. The day of a slot is computed in `Europe/Rome`, like the other day filters (`GET /api/v1/slots?date=`, `GET /api/v1/reservations?date=`), not by adding 24 hours per day in UTC: the days when daylight saving time starts or ends last 23 or 25 hours, and a slot near midnight would end up in the wrong day. The period is at most 31 days (`to - from <= 30`), so one request covers a month. The limit is a team choice, not a requirement of the story; for a longer period the frontend sends more requests. The frontend decides which period to offer: a single day (`from` equal to `to`) or a whole week.
 - **Past slots:** they are included, so staff can compare demand with previous meals. The numbers are not frozen: they are computed from the bookings as they are now.
 - The response does not contain the hikers or the requirements; the details of each booking are in `GET /api/v1/reservations` (MH-05).
 

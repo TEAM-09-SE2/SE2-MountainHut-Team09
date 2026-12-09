@@ -257,7 +257,7 @@ Computes the free seats left at each table, counting only `confirmed` bookings, 
 | `seats`         | `INTEGER` | Total seats  |
 | `free_seats`    | `BIGINT`  | Free seats   |
 
-MH-12 adds no table, column or view. The booked seats of a table are `seats - free_seats`; the totals of a slot are the sums over its tables, and the number of bookings of a slot is the count of its `confirmed` rows in `reservation`. Both are read in a single query, so they come from the same snapshot.
+MH-12 adds no table, column or view. The booked seats of a table are `seats - free_seats`; the totals of a slot are the sums over its tables, and the number of bookings of a slot is the count of its `confirmed` rows in `reservation`. Both are read in a single query, so they come from the same snapshot. The period is filtered on `(s.start_at AT TIME ZONE 'Europe/Rome')::date BETWEEN from AND to`, like the other day filters, so the days of the daylight saving change are handled correctly, and the slots are ordered by `start_at, id`.
 
 ## Transactions and local verification
 
