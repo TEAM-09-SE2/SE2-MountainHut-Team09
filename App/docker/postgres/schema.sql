@@ -3,7 +3,7 @@
 -- app_user: registered users (hiker, employee, warden) and temporary hikers (is_temporary = true)
 CREATE TABLE IF NOT EXISTS app_user (
     id SERIAL PRIMARY KEY,
-    email VARCHAR(255) UNIQUE,
+    email VARCHAR(255) CONSTRAINT app_user_email_key UNIQUE,
     password_hash VARCHAR(64),
     salt VARCHAR(32),
     first_name VARCHAR(100) NOT NULL,
@@ -43,7 +43,9 @@ CREATE TABLE IF NOT EXISTS slot_table (
     slot_id INTEGER NOT NULL REFERENCES slot(id) ON DELETE CASCADE,
     table_number INTEGER NOT NULL,
     seats INTEGER NOT NULL CHECK (seats > 0),
-    UNIQUE (slot_id, table_number)
+    CONSTRAINT slot_table_slot_id_table_number_key UNIQUE (slot_id, table_number),
+    -- Target of the composite foreign key from reservation_seat.
+    CONSTRAINT slot_table_slot_unique UNIQUE (id, slot_id)
 );
 
 -- reservation: hiker bookings for a slot.
@@ -61,13 +63,12 @@ CREATE TABLE IF NOT EXISTS reservation (
     cancelled_by INTEGER REFERENCES app_user(id),
     -- Cancelled bookings always have both cancelled_at and cancelled_by; confirmed bookings have neither.
     CHECK ((status = 'cancelled') = (cancelled_at IS NOT NULL)),
-    CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL))
+    CHECK ((status = 'cancelled') = (cancelled_by IS NOT NULL)),
+    -- Target of the composite foreign key from reservation_seat.
+    CONSTRAINT reservation_slot_unique UNIQUE (id, slot_id)
 );
 
 -- reservation_seat: seat allocations per table for a reservation.
-ALTER TABLE reservation ADD CONSTRAINT reservation_slot_unique UNIQUE (id, slot_id);
-ALTER TABLE slot_table ADD CONSTRAINT slot_table_slot_unique UNIQUE (id, slot_id);
-
 CREATE TABLE IF NOT EXISTS reservation_seat (
     reservation_id INTEGER NOT NULL,
     slot_table_id INTEGER NOT NULL,
@@ -93,7 +94,7 @@ CREATE TABLE IF NOT EXISTS reservation_requirement (
 CREATE TABLE IF NOT EXISTS password_reset_token (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    token_hash VARCHAR(64) NOT NULL CONSTRAINT password_reset_token_token_hash_key UNIQUE,
     expires_at TIMESTAMPTZ NOT NULL,
     used_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -108,8 +109,34 @@ CREATE TABLE IF NOT EXISTS hike (
     passage_points TEXT[] NOT NULL DEFAULT '{}',
     departure_at TIMESTAMPTZ NOT NULL,
     expected_return_at TIMESTAMPTZ NOT NULL CHECK (expected_return_at > departure_at),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ,
+    party_size INTEGER CHECK (party_size > 0)
 );
+
+-- hike_party_member: other known members of a hike's party (the registering hiker excluded).
+CREATE TABLE IF NOT EXISTS hike_party_member (
+    id SERIAL PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hike(id) ON DELETE CASCADE,
+    first_name VARCHAR(100) NOT NULL CHECK (length(trim(first_name)) > 0),
+    last_name VARCHAR(100) NOT NULL CHECK (length(trim(last_name)) > 0),
+    phone VARCHAR(10)
+);
+
+-- hike_alert: missing-hiker alerts (2 to 6 hours late) and the returned alert after a missing hike is completed.
+CREATE TABLE IF NOT EXISTS hike_alert (
+    id SERIAL PRIMARY KEY,
+    hike_id INTEGER NOT NULL REFERENCES hike(id) ON DELETE CASCADE,
+    kind VARCHAR(10) NOT NULL CHECK (kind IN ('missing', 'returned')),
+    hours_late INTEGER,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    email_sent_at TIMESTAMPTZ,
+    CHECK ((kind = 'missing' AND hours_late BETWEEN 2 AND 6) OR (kind = 'returned' AND hours_late IS NULL))
+);
+
+-- At most one missing alert per hike and hours_late, and at most one returned alert per hike.
+CREATE UNIQUE INDEX IF NOT EXISTS hike_alert_missing_unique ON hike_alert (hike_id, hours_late) WHERE kind = 'missing';
+CREATE UNIQUE INDEX IF NOT EXISTS hike_alert_returned_unique ON hike_alert (hike_id) WHERE kind = 'returned';
 
 -- predefined_hike: preset hike templates hikers can copy into a new hike.
 CREATE TABLE IF NOT EXISTS predefined_hike (
