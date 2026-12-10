@@ -814,7 +814,7 @@ In this example the party has 3 people: the hiker, Marco Neri, and one person wh
   - **(MH-23) Partial party details:** the members listed can be fewer than the party, but not more: the number of `partyMembers` must be at most `partySize - 1`.
   - **(MH-23) Names need a number:** a non-empty `partyMembers` can be given only together with `partySize`, so staff always know how many people are out when they see some names. An empty list or `null` is accepted without `partySize`, so the frontend can always send the list.
   - **(MH-23) Member objects:** unknown keys in a member are refused with `400`, like the new-hiker objects of MH-07. Names are saved trimmed.
-  - **(MH-23)** The party is saved together with the hike, in the same transaction, and cannot be changed later, like the rest of the hike. Party members are not users: they have no account and do not log in.
+  - **(MH-23)** The party is saved together with the hike, in the same transaction, and can be updated before `departureAt` via `PATCH /api/v1/hikes/:id`. Party members are not users: they have no account and do not log in.
 
 - **Returns:** `201` with the registered hike.
 
@@ -965,15 +965,64 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
 
 ### MH-23 — Register party members
 
-When registering a hike (MH-20), the hiker can give the number of people in the party and the details of the other members, so the hut knows who is taking part. Following the course clarifications on MH-23, both are optional: the hiker can give no information about the party, or give the number of people and the details of only some of them, because they may not know everyone.
+When registering a hike (MH-20), the hiker can give the number of people in the party and the details of the other members, so the hut knows who is taking part. Following the course clarifications on MH-23, both are optional: the hiker can give no information about the party, or give the number of people and the details of only some of them, because they may not know everyone. Additionally, until the hike's departure time (`departureAt`), the hiker can add or update the party size and party members of their registered hike.
 
-No new endpoint. MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, and the same two fields to the hiker's own hikes in the responses: `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20) and `POST /api/v1/hikes/:id/complete` (MH-22). Staff see only `partySize` in the active hikes (MH-21) and in the alerts (MH-24); showing the party members to the warden is MH-25.
+MH-23 adds two optional fields, `partySize` and `partyMembers`, to the body of `POST /api/v1/hikes`, introduces [`PATCH /api/v1/hikes/:id`](#patch-apiv1hikesid) to update them before departure, and includes the same two fields on the hiker's own hikes in the responses of `POST /api/v1/hikes`, `GET /api/v1/me/hikes` (MH-20), `PATCH /api/v1/hikes/:id` (MH-23), and `POST /api/v1/hikes/:id/complete` (MH-22). Staff see only `partySize` in the active hikes (MH-21) and in the alerts (MH-24); showing the party members to the warden is MH-25.
 
-The fields, their rules and their errors are described with the whole endpoint in [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20), each point marked **(MH-23)**, so the request can be read in one place. In short:
+The fields, their rules and their errors are described in [`POST /api/v1/hikes`](#post-apiv1hikes) (MH-20) and [`PATCH /api/v1/hikes/:id`](#patch-apiv1hikesid) (MH-23). In short:
 
 - `partySize` counts the registering hiker too; `partyMembers` lists only the other members whose details are known, at most `partySize - 1`.
 - Both are optional: no information, or only some of the members, is accepted.
-- The party is saved with the hike and cannot be changed later.
+- Until `departureAt`, the hiker can update `partySize` and `partyMembers` through `PATCH /api/v1/hikes/:id`.
+
+#### `PATCH /api/v1/hikes/:id`
+
+- **Type:** PATCH, logged-in `hiker` only, and only on their own hike.
+- **Parameters (path):** hike `id` (positive integer, `1..2147483647`).
+- **Parameters (body):** `partySize`? and `partyMembers`? (same types and rules as `POST /api/v1/hikes` above; unknown keys are rejected with `400 INVALID_INPUT`).
+
+```json
+{
+  "partySize": 3,
+  "partyMembers": [
+    { "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" },
+    { "firstName": "Elena", "lastName": "Bianchi", "phone": null }
+  ]
+}
+```
+
+- **Returns:** `200` with the updated hike, in the same format as `GET /api/v1/me/hikes`, with `partyMembers` ordered by insertion.
+
+```json
+{
+  "id": 18,
+  "destination": "Monviso summit",
+  "route": "Via the Chiaretto lake",
+  "passagePoints": ["Chiaretto lake", "Viso Mozzo"],
+  "departureAt": "2026-11-01T06:00:00.000Z",
+  "expectedReturnAt": "2026-11-01T16:00:00.000Z",
+  "createdAt": "2026-11-01T05:45:00.000Z",
+  "partySize": 3,
+  "partyMembers": [
+    { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" },
+    { "id": 6, "firstName": "Elena", "lastName": "Bianchi", "phone": null }
+  ]
+}
+```
+
+**Rules:**
+
+- **Before departure only:** the party can be updated at any time until `departureAt` (`departureAt > now` on the database clock), with no advance cutoff. Once the hike has started, or if it has been completed or cancelled (MH-22), updates are refused.
+- **Full replacement:** `partySize` and `partyMembers` replace the currently stored party details atomically in one transaction (omitting them or passing `null` / `[]` clears the party).
+- **Same validation as `POST /api/v1/hikes`:** `partyMembers` can have at most `partySize - 1` items, a non-empty `partyMembers` requires `partySize`, names are trimmed (1–100 chars, no NUL), and `phone` accepts digits only (max 10 chars) or `null` / empty string.
+
+- **Errors:**
+  - `400 INVALID_INPUT`: `id` not a positive integer, malformed JSON body, unknown keys, invalid `partySize` or `partyMembers`, more members than `partySize - 1`, or non-empty `partyMembers` without `partySize`.
+  - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
+  - `403 FORBIDDEN_ROLE`: user is not a `hiker`.
+  - `404 HIKE_NOT_FOUND`: the hike does not exist or belongs to another hiker.
+  - `409 HIKE_ALREADY_COMPLETED`: the hike is already completed or cancelled.
+  - `422 DEPARTURE_IN_PAST`: the hike has already started (`departureAt <= now`).
 
 ### MH-24 — Identify overdue hikers
 
@@ -1108,5 +1157,6 @@ Return alerts can arrive up to one minute after the hiker completes the hike, be
 | MH-21  | GET    | `/api/v1/staff/hikes/active`                     | staff     |
 | MH-22  | POST   | `/api/v1/hikes/:id/complete`                     | hiker     |
 | MH-23  | —      | `partySize`, `partyMembers` in `POST /api/v1/hikes` | hiker  |
+| MH-23  | PATCH  | `/api/v1/hikes/:id`                              | hiker     |
 | MH-24  | GET    | `/api/v1/staff/hike-alerts`                      | staff     |
 | MH-24  | —      | email to the wardens, sent by the alert job      | —         |

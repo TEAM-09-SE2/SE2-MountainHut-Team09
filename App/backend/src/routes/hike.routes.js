@@ -14,7 +14,7 @@ hikeRouter.get(
   hikeController.getPredefinedHikes,
 );
 
-// MH-20: register a planned hike before departure (logged-in hikers only)
+// MH-20 + MH-23: register a planned hike before departure (logged-in hikers only)
 hikeRouter.post(
   "/hikes",
   requireAuth,
@@ -22,12 +22,20 @@ hikeRouter.post(
   hikeController.registerHike,
 );
 
-// MH-20: list hikes registered by the logged-in hiker
+// MH-20 + MH-23: list hikes registered by the logged-in hiker
 hikeRouter.get(
   "/me/hikes",
   requireAuth,
   requireRole(ROLE_HIKER),
   hikeController.getMyHikes,
+);
+
+// MH-23: update party size and party members before departure (logged-in hikers only)
+hikeRouter.patch(
+  "/hikes/:id",
+  requireAuth,
+  requireRole(ROLE_HIKER),
+  hikeController.updateHikeParty,
 );
 
 export default hikeRouter;
