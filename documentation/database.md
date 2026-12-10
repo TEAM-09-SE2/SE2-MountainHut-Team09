@@ -1,6 +1,6 @@
 # Mountain Hut — Database Organization
 
-The schema source of truth is [`App/docker/postgres/schema.sql`](../App/docker/postgres/schema.sql). Apply it once to a new, empty database; it is not a migration runner, because its `ALTER TABLE ... ADD CONSTRAINT` statements are not idempotent. Local development uses PostgreSQL, not MySQL; Docker is optional.
+The schema source of truth is [`App/docker/postgres/schema.sql`](../App/docker/postgres/schema.sql). Apply it to a new, empty database. Running it again is harmless, because it only uses `CREATE TABLE IF NOT EXISTS`, `CREATE UNIQUE INDEX IF NOT EXISTS` and `CREATE OR REPLACE VIEW`, but it is not a migration runner: an existing table is skipped as it is, so it does not get the new columns or constraints. Local development uses PostgreSQL, not MySQL; Docker is optional.
 
 This guide describes the schema used by the Mountain Hut application.
 
@@ -244,8 +244,8 @@ The alerts about missing hikers (MH-24). A hike that is not completed 2 hours af
 
 ```sql
 CHECK ((kind = 'missing' AND hours_late BETWEEN 2 AND 6) OR (kind = 'returned' AND hours_late IS NULL))
-CREATE UNIQUE INDEX ON hike_alert (hike_id, hours_late) WHERE kind = 'missing';
-CREATE UNIQUE INDEX ON hike_alert (hike_id) WHERE kind = 'returned';
+CREATE UNIQUE INDEX hike_alert_missing_unique ON hike_alert (hike_id, hours_late) WHERE kind = 'missing';
+CREATE UNIQUE INDEX hike_alert_returned_unique ON hike_alert (hike_id) WHERE kind = 'returned';
 ```
 
 The two partial unique indexes make each alert happen once: at most one missing alert per hike and `hours_late`, and at most one returned alert per hike. The job inserts with `ON CONFLICT DO NOTHING`, so a restart of the server never creates the same alert twice. When several alerts of a hike are due at once (the server was down or not reachable), the job inserts only the highest `hours_late`, so some values can be skipped; the course clarification on MH-24 allows a single notification in this case.

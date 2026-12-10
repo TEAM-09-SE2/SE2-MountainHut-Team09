@@ -75,6 +75,11 @@ Then open in your browser:
   hiker      mountainhut.09+sara@gmail.com    Hiker123!
   hiker      mountainhut.09+tom@gmail.com     Hiker123!
   hiker      mountainhut.09+elena@gmail.com   Fake123!      (must change it at first sign-in)
+  hiker      mountainhut.09+nicolo@gmail.com  Hiker123!
+  hiker      mountainhut.09+chiara@gmail.com  Hiker123!
+  hiker      mountainhut.09+matteo@gmail.com  Hiker123!
+  hiker      mountainhut.09+laura@gmail.com   Fake123!      (must change it at first sign-in)
+  hiker      mountainhut.09+mariachiara@gmail.com  Hiker123!
 
 Every email also appears in the inbox above. To receive the emails in your own
 mailbox, register a new hiker with your own address.
@@ -87,6 +92,10 @@ mailbox, register a new hiker with your own address.
   Fresh test data:       docker rm -f mountainhut
                          docker volume rm mountainhut-data
                          then run the command of step 1 again
+
+The test data (meal slots, bookings, hikes) covers last week, this week and
+next week, counted from the day the container was first started. To move it
+to the current week, get fresh test data as above.
 
 
 5. IF SOMETHING GOES WRONG

@@ -93,7 +93,7 @@ See the [backend architecture and component reference](App/backend/README.md) an
   </a>
 </p>
 
-The schema has nine tables and one derived view. The diagram shows the booking tables: `app_user`, `slot`, `slot_table`, `reservation`, `reservation_seat`, `reservation_requirement`, `password_reset_token`, and the `slot_table_free` view. Each slot stores its own menu. For MH-20, `hike` holds the hikes registered by each hiker, and `predefined_hike` the proposed hikes a hiker can start from. Regular users have credentials; temporary hikers have neither email nor password. Staff-entered reservations record `created_by`. Recovery tokens are stored only as hashes. Slot capacity is the sum of its table seat counts; the availability view subtracts confirmed allocations. Composite foreign keys keep every reservation and its tables in the same slot.
+The schema has eleven tables and one derived view. The diagram shows the booking tables: `app_user`, `slot`, `slot_table`, `reservation`, `reservation_seat`, `reservation_requirement`, `password_reset_token`, and the `slot_table_free` view. Each slot stores its own menu. For MH-20, `hike` holds the hikes registered by each hiker, and `predefined_hike` the proposed hikes a hiker can start from. `hike_party_member` holds the known members of a hike party (MH-23), and `hike_alert` the alerts sent when a hiker is missing or returns (MH-24). Regular users have credentials; temporary hikers have neither email nor password. Staff-entered reservations record `created_by`. Recovery tokens are stored only as hashes. Slot capacity is the sum of its table seat counts; the availability view subtracts confirmed allocations. Composite foreign keys keep every reservation and its tables in the same slot.
 
 The complete schema is in [`schema.sql`](App/docker/postgres/schema.sql); see the [database reference](documentation/database.md) for keys, constraints, and query behavior.
 
@@ -173,16 +173,23 @@ The test data includes these accounts. They are test accounts: never use these p
 | hiker           | Sara Conti      | `mountainhut.09+sara@gmail.com`   | `Hiker123!`                | No                   |
 | hiker           | Tom Smith       | `mountainhut.09+tom@gmail.com`    | `Hiker123!`                | No                   |
 | hiker           | Elena Fontana   | `mountainhut.09+elena@gmail.com`  | `Fake123!`                 | Yes                  |
+| hiker           | Nicolò D'Amico  | `mountainhut.09+nicolo@gmail.com` | `Hiker123!`                | No                   |
+| hiker           | Chiara Ferrari  | `mountainhut.09+chiara@gmail.com` | `Hiker123!`                | No                   |
+| hiker           | Matteo Ricci    | `mountainhut.09+matteo@gmail.com` | `Hiker123!`                | No                   |
+| hiker           | Laura Bassi     | `mountainhut.09+laura@gmail.com`  | `Fake123!`                 | Yes                  |
+| hiker           | Maria Chiara De Luca | `mountainhut.09+mariachiara@gmail.com` | `Hiker123!`     | No                   |
 | temporary hiker | Giovanni Riva | N/A                              | Cannot log in              | N/A                  |
+| temporary hiker | Rosa Bruno    | N/A                              | Cannot log in              | N/A                  |
+| temporary hiker | Paolo Gallo   | N/A                              | Cannot log in              | N/A                  |
 
-Alessandro and Elena must change their temporary password at first sign-in. Giovanni is a guest recorded by staff and cannot sign in.
+Alessandro, Elena and Laura must change their temporary password at first sign-in. Giovanni, Rosa and the temporary Paolo Gallo are guests recorded by staff and cannot sign in; the temporary Paolo Gallo has the same name as the registered hiker but a different phone.
 
 ### What to try
 
 | Role | Test users | Stories |
 | --- | --- | --- |
 | Visitor | none | See meal times, free seats and menus under **Meals & menus** (MH-11), check availability (MH-04), register |
-| Hiker | Anna, Paolo, Sara, Tom | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike under **My hikes** (MH-20) |
+| Hiker | Anna, Paolo, Sara, Tom, Nicolò, Chiara, Matteo, Maria Chiara; Elena and Laura must change their password first | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike under **My hikes** (MH-20) |
 | Employee | Giulia, Luca | Define slots and tables, or copy a whole week, under **Time slots** (MH-02, MH-09), write the menus under **Menus** (MH-10), see a day's bookings and cancellations (MH-05, MH-08), reserve for a hiker (MH-07) |
 | Warden | Marco | Everything an employee does, plus employee accounts |
 
@@ -245,7 +252,7 @@ The backend connects to PostgreSQL through `pg`. The local workflow below uses P
 
    `schema.sql` is not a migration runner; apply it only when initializing an empty database. See [database documentation](documentation/database.md).
 
-4. For a demo with [test users and future meal slots](#test-users), load the seed into the new disposable database before starting the app. The seed replaces existing data in the target schema.
+4. For a demo with [test users](#test-users), meal slots, reservations and hikes, load the seed into the new disposable database before starting the app. The seed replaces existing data in the target schema.
 
    ```powershell
    psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U mountainhut_app -d mountainhut_db -f App\docker\postgres\seed.sql
@@ -303,7 +310,7 @@ Without a local SMTP server, bookings still commit, but may return `confirmation
 docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
 ```
 
-PostgreSQL only runs those scripts when it initializes the database. The seed places meal slots relative to the day it runs. To refresh them in a disposable development database, run the seed again. This replaces the contents:
+PostgreSQL only runs those scripts when it initializes the database. The seed places slots, reservations and hikes in last week, this week and next week, counted from the day it runs. To refresh them in a disposable development database, run the seed again. This replaces the contents:
 
 ```bash
 docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < postgres/seed.sql
