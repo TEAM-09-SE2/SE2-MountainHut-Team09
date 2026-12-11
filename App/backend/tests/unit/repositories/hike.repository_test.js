@@ -30,6 +30,8 @@ const mappedHike = {
   departureAt: "2099-11-01T06:00:00.000Z",
   expectedReturnAt: "2099-11-01T16:00:00.000Z",
   createdAt: "2099-10-31T08:00:00.000Z",
+  partySize: null,
+  partyMembers: [],
 };
 
 const newHike = {
@@ -88,6 +90,7 @@ void describe("createHike_unit", () => {
       ["Chiaretto lake", "Viso Mozzo"],
       "2099-11-01T06:00:00.000Z",
       "2099-11-01T16:00:00.000Z",
+      null,
     ]);
     assert.equal(client.release.mock.callCount(), 1);
   });
