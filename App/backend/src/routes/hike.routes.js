@@ -30,4 +30,12 @@ hikeRouter.get(
   hikeController.getMyHikes,
 );
 
+// MH-22: mark one's own hike as completed, or cancel it before departure (logged-in hikers only)
+hikeRouter.post(
+  "/hikes/:id/complete",
+  requireAuth,
+  requireRole(ROLE_HIKER),
+  hikeController.completeHike,
+);
+
 export default hikeRouter;
