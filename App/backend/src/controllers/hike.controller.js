@@ -19,7 +19,7 @@ async function getMyHikes(req, res) {
 }
 
 // GET /api/v1/staff/hikes/active (staff only)
-async function getActiveHikes(req, res) {
+async function getActiveHikes(_req, res) {
   const hikes = await hikeService.getActiveHikes();
   res.status(200).json(hikes);
 }

@@ -1,4 +1,5 @@
 import pool from "./connection.js";
+import { MISSING_AFTER_HOURS } from "../utils/hikeRules.js";
 
 const FIND_PREDEFINED_HIKES_QUERY = `
   SELECT id, destination, route, passage_points
@@ -44,6 +45,27 @@ const FIND_HIKES_BY_HIKER_QUERY = `
   FROM hike
   WHERE hiker_id = $1
   ORDER BY departure_at DESC, id DESC
+`;
+
+const FIND_ACTIVE_HIKES_QUERY = `
+  SELECT h.id,
+         h.destination,
+         h.route,
+         h.passage_points,
+         h.departure_at,
+         h.expected_return_at,
+         h.expected_return_at <= now() AS overdue,
+         h.expected_return_at + make_interval(hours => $1::int) <= now() AS missing,
+         h.party_size,
+         u.id AS hiker_id,
+         u.first_name,
+         u.last_name,
+         u.phone
+  FROM hike h
+  JOIN app_user u ON u.id = h.hiker_id
+  WHERE h.departure_at <= now()
+    AND h.completed_at IS NULL
+  ORDER BY h.expected_return_at ASC, h.id ASC
 `;
 
 function mapPredefinedHike(row) {
@@ -141,28 +163,9 @@ async function findHikesByHikerId(hikerId) {
 
 // MH-21: list the active hikes of all hikers, earliest expected return first
 async function findActiveHikes() {
-  // Hikes started and not completed, with overdue/missing flags computed with the DB clock
-  const query = `
-    SELECT h.id,
-           h.destination,
-           h.route,
-           h.passage_points,
-           h.departure_at,
-           h.expected_return_at,
-           h.expected_return_at <= now() AS overdue,
-           h.expected_return_at + interval '2 hours' <= now() AS missing,
-           h.party_size,
-           u.id AS hiker_id,
-           u.first_name,
-           u.last_name,
-           u.phone
-    FROM hike h
-    JOIN app_user u ON u.id = h.hiker_id
-    WHERE h.departure_at <= now()
-      AND h.completed_at IS NULL
-    ORDER BY h.expected_return_at ASC, h.id ASC
-  `;
-  const { rows } = await pool.query(query);
+  const { rows } = await pool.query(FIND_ACTIVE_HIKES_QUERY, [
+    MISSING_AFTER_HOURS,
+  ]);
   return rows.map(mapActiveHike);
 }
 
