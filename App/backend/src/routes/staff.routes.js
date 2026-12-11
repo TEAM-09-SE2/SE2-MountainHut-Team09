@@ -1,6 +1,7 @@
 import express from "express";
 import staffController from "../controllers/staff.controller.js";
 import hikersController from "../controllers/hikers.controller.js";
+import hikeController from "../controllers/hike.controller.js";
 import staffReservationsController from "../controllers/staffReservations.controller.js";
 import { listMenusController } from "../controllers/slot.controllers.js";
 import { requireAuth } from "../middlewares/auth.js";
@@ -41,6 +42,13 @@ staffRouter.get(
   requireAuth,
   requireRole("employee", "warden"),
   listMenusController,
+);
+
+staffRouter.get(
+  "/staff/hikes/active",
+  requireAuth,
+  requireRole("employee", "warden"),
+  hikeController.getActiveHikes,
 );
 
 export default staffRouter;

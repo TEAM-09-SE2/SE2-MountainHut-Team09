@@ -67,6 +67,26 @@ function mapHike(row) {
   };
 }
 
+function mapActiveHike(row) {
+  return {
+    id: row.id,
+    destination: row.destination,
+    route: row.route,
+    passagePoints: row.passage_points ?? [],
+    departureAt: new Date(row.departure_at).toISOString(),
+    expectedReturnAt: new Date(row.expected_return_at).toISOString(),
+    overdue: row.overdue,
+    missing: row.missing,
+    partySize: row.party_size ?? null,
+    hiker: {
+      id: row.hiker_id,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      phone: row.phone ?? null,
+    },
+  };
+}
+
 // MH-20: list all predefined hikes ordered by destination
 async function findAllPredefinedHikes() {
   const { rows } = await pool.query(FIND_PREDEFINED_HIKES_QUERY);
@@ -119,8 +139,36 @@ async function findHikesByHikerId(hikerId) {
   return rows.map(mapHike);
 }
 
+// MH-21: list the active hikes of all hikers, earliest expected return first
+async function findActiveHikes() {
+  // Hikes started and not completed, with overdue/missing flags computed with the DB clock
+  const query = `
+    SELECT h.id,
+           h.destination,
+           h.route,
+           h.passage_points,
+           h.departure_at,
+           h.expected_return_at,
+           h.expected_return_at <= now() AS overdue,
+           h.expected_return_at + interval '2 hours' <= now() AS missing,
+           h.party_size,
+           u.id AS hiker_id,
+           u.first_name,
+           u.last_name,
+           u.phone
+    FROM hike h
+    JOIN app_user u ON u.id = h.hiker_id
+    WHERE h.departure_at <= now()
+      AND h.completed_at IS NULL
+    ORDER BY h.expected_return_at ASC, h.id ASC
+  `;
+  const { rows } = await pool.query(query);
+  return rows.map(mapActiveHike);
+}
+
 export default {
   findAllPredefinedHikes,
   createHike,
   findHikesByHikerId,
+  findActiveHikes,
 };
