@@ -30,9 +30,9 @@ hikeRouter.get(
   hikeController.getMyHikes,
 );
 
-// MH-23: update party size and party members before departure (logged-in hikers only)
-hikeRouter.patch(
-  "/hikes/:id",
+// MH-23: replace the party (size and members) before departure (logged-in hikers only)
+hikeRouter.put(
+  "/hikes/:id/party",
   requireAuth,
   requireRole(ROLE_HIKER),
   hikeController.updateHikeParty,

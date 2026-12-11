@@ -18,7 +18,7 @@ async function getMyHikes(req, res) {
   res.status(200).json(hikes);
 }
 
-// PATCH /api/v1/hikes/:id (hiker only, MH-23)
+// PUT /api/v1/hikes/:id/party (hiker only, MH-23)
 async function updateHikeParty(req, res) {
   const hike = await hikeService.updateHikeParty(
     req.user.id,
