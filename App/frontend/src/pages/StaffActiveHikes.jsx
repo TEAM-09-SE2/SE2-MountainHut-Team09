@@ -54,7 +54,9 @@ export default function StaffActiveHikes() {
 
   useEffect(() => {
     void load();
-    const timer = setInterval(load, REFRESH_INTERVAL);
+    const timer = setInterval(() => {
+      void load();
+    }, REFRESH_INTERVAL);
     return () => {
       clearInterval(timer);
       //The answer to a pending request is ignored

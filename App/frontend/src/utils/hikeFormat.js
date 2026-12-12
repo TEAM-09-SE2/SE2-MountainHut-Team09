@@ -203,8 +203,10 @@ export const hikeStatus = (hike, now = new Date()) => {
 };
 
 //The state of an active hike for staff (MH-21): the server decides it, with its own clock
-export const activeHikeStatus = (hike) =>
-  hike.missing ? "missing" : hike.overdue ? "late" : "in-progress";
+export const activeHikeStatus = (hike) => {
+  if (hike.missing) return "missing";
+  return hike.overdue ? "late" : "in-progress";
+};
 
 //The API considers a hiker missing 2 hours after the expected return
 const MISSING_AFTER_MINUTES = 120;
@@ -223,6 +225,9 @@ export const lateLabel = (hike, now = new Date()) => {
   const days = Math.floor(total / 1440);
   const hours = Math.floor((total % 1440) / 60);
   const minutes = total % 60;
-  if (days > 0) return `${days} ${days === 1 ? "day" : "days"}${hours ? ` ${hours} h` : ""}`;
-  return [hours && `${hours} h`, minutes && `${minutes} min`].filter(Boolean).join(" ");
+  const parts =
+    days > 0
+      ? [`${days} ${days === 1 ? "day" : "days"}`, hours && `${hours} h`]
+      : [hours && `${hours} h`, minutes && `${minutes} min`];
+  return parts.filter(Boolean).join(" ");
 };
