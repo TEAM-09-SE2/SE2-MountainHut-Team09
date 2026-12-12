@@ -180,8 +180,14 @@ async function getMyHikes(hikerId) {
   return hikeRepository.findHikesByHikerId(hikerId);
 }
 
+// MH-21: list the hikes currently in progress, for staff
+async function getActiveHikes() {
+  return hikeRepository.findActiveHikes();
+}
+
 export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
+  getActiveHikes,
 };
