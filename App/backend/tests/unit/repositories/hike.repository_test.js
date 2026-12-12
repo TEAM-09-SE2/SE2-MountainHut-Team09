@@ -45,11 +45,21 @@ void describe("findAllPredefinedHikes_unit", () => {
   // Verifies the predefined hikes are read ordered by destination and mapped to camelCase.
   void it("returns the predefined hikes ordered by destination", async () => {
     const queryMock = mockQuery([
-      { id: 1, destination: "Monviso summit", route: "Via the Chiaretto lake", passage_points: ["Viso Mozzo"] },
+      {
+        id: 1,
+        destination: "Monviso summit",
+        route: "Via the Chiaretto lake",
+        passage_points: ["Viso Mozzo"],
+      },
     ]);
 
     assert.deepEqual(await hikeRepository.findAllPredefinedHikes(), [
-      { id: 1, destination: "Monviso summit", route: "Via the Chiaretto lake", passagePoints: ["Viso Mozzo"] },
+      {
+        id: 1,
+        destination: "Monviso summit",
+        route: "Via the Chiaretto lake",
+        passagePoints: ["Viso Mozzo"],
+      },
     ]);
     assert.match(queryMock.mock.calls[0].arguments[0], /ORDER BY destination/);
   });
@@ -71,14 +81,25 @@ function mockClient(row, failure) {
   return client;
 }
 
-const statements = (client) => client.query.mock.calls.map((call) => call.arguments[0].trim().split(/\s+/)[0]);
+const statements = (client) =>
+  client.query.mock.calls.map(
+    (call) => call.arguments[0].trim().split(/\s+/)[0],
+  );
 
 void describe("createHike_unit", () => {
   // Verifies the hike is saved in a transaction after the hiker's lock, with the values as parameters, and returned.
   void it("locks the hiker, saves the hike and returns it", async () => {
-    const client = mockClient({ departure_ok: true, no_overlap: true, ...hikeRow });
+    const client = mockClient({
+      departure_ok: true,
+      no_overlap: true,
+      ...hikeRow,
+    });
 
-    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: true, noOverlap: true, hike: mappedHike });
+    assert.deepEqual(await hikeRepository.createHike(newHike), {
+      departureOk: true,
+      noOverlap: true,
+      hike: mappedHike,
+    });
     assert.deepEqual(statements(client), ["BEGIN", "SELECT", "WITH", "COMMIT"]);
     assert.deepEqual(client.query.mock.calls[1].arguments[1], [4]);
     assert.deepEqual(client.query.mock.calls[2].arguments[1], [
@@ -96,7 +117,11 @@ void describe("createHike_unit", () => {
   void it("returns hike null when a check fails", async () => {
     mockClient({ departure_ok: true, no_overlap: false, id: null });
 
-    assert.deepEqual(await hikeRepository.createHike(newHike), { departureOk: true, noOverlap: false, hike: null });
+    assert.deepEqual(await hikeRepository.createHike(newHike), {
+      departureOk: true,
+      noOverlap: false,
+      hike: null,
+    });
   });
 
   // Verifies a database error rolls the transaction back, releases the client and is passed on.
@@ -104,8 +129,16 @@ void describe("createHike_unit", () => {
     const failure = new Error("database unavailable");
     const client = mockClient(null, failure);
 
-    await assert.rejects(hikeRepository.createHike(newHike), (error) => error === failure);
-    assert.deepEqual(statements(client), ["BEGIN", "SELECT", "WITH", "ROLLBACK"]);
+    await assert.rejects(
+      hikeRepository.createHike(newHike),
+      (error) => error === failure,
+    );
+    assert.deepEqual(statements(client), [
+      "BEGIN",
+      "SELECT",
+      "WITH",
+      "ROLLBACK",
+    ]);
     assert.equal(client.release.mock.callCount(), 1);
   });
 });
@@ -117,5 +150,92 @@ void describe("findHikesByHikerId_unit", () => {
 
     assert.deepEqual(await hikeRepository.findHikesByHikerId(4), [mappedHike]);
     assert.deepEqual(queryMock.mock.calls[0].arguments[1], [4]);
+  });
+});
+
+const activeHikeRow = {
+  id: 18,
+  destination: "Monviso summit",
+  route: "Via the Chiaretto lake",
+  passage_points: ["Chiaretto lake", "Viso Mozzo"],
+  departure_at: new Date("2026-11-01T06:00:00.000Z"),
+  expected_return_at: new Date("2026-11-01T16:00:00.000Z"),
+  overdue: true,
+  missing: false,
+  party_size: 3,
+  hiker_id: 4,
+  first_name: "Anna",
+  last_name: "Neri",
+  phone: "3331234567",
+};
+
+const mappedActiveHike = {
+  id: 18,
+  destination: "Monviso summit",
+  route: "Via the Chiaretto lake",
+  passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+  departureAt: "2026-11-01T06:00:00.000Z",
+  expectedReturnAt: "2026-11-01T16:00:00.000Z",
+  overdue: true,
+  missing: false,
+  partySize: 3,
+  hiker: { id: 4, firstName: "Anna", lastName: "Neri", phone: "3331234567" },
+};
+
+void describe("findActiveHikes_unit", () => {
+  // Verifies the active hikes are mapped to camelCase, with the hiker as a nested object.
+  void it("returns the active hikes with their hiker", async () => {
+    mockQuery([activeHikeRow]);
+
+    assert.deepEqual(await hikeRepository.findActiveHikes(), [
+      mappedActiveHike,
+    ]);
+  });
+
+  // Verifies the query keeps only started and not completed hikes, in a stable order, and gets the missing threshold.
+  void it("filters and orders the hikes and passes the 2 hours threshold", async () => {
+    const queryMock = mockQuery([]);
+
+    await hikeRepository.findActiveHikes();
+
+    const [sql, params] = queryMock.mock.calls[0].arguments;
+    assert.match(sql, /departure_at <= now\(\)/);
+    assert.match(sql, /completed_at IS NULL/);
+    assert.match(sql, /ORDER BY h\.expected_return_at ASC, h\.id ASC/);
+    assert.deepEqual(params, [2]);
+  });
+
+  // Verifies the optional values that were not given are returned as null.
+  void it("returns partySize and phone null when they are not given", async () => {
+    mockQuery([{ ...activeHikeRow, party_size: null, phone: null }]);
+
+    const [hike] = await hikeRepository.findActiveHikes();
+
+    assert.equal(hike.partySize, null);
+    assert.equal(hike.hiker.phone, null);
+  });
+
+  // Verifies private data of the hiker never reaches the response, even if the query returned it.
+  void it("does not return private data of the hiker", async () => {
+    mockQuery([
+      {
+        ...activeHikeRow,
+        email: "anna@example.com",
+        password_hash: "hash",
+        salt: "salt",
+        notes: "Asthma",
+      },
+    ]);
+
+    assert.deepEqual(await hikeRepository.findActiveHikes(), [
+      mappedActiveHike,
+    ]);
+  });
+
+  // Verifies an empty list is returned when no hiker is on a hike.
+  void it("returns an empty list when there are no active hikes", async () => {
+    mockQuery([]);
+
+    assert.deepEqual(await hikeRepository.findActiveHikes(), []);
   });
 });

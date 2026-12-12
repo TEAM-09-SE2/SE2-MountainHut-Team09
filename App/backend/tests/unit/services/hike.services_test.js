@@ -58,7 +58,10 @@ void describe("registerHike_unit", () => {
 
     const result = await hikeService.registerHike(
       HIKER_ID,
-      validBody({ destination: "  Monviso summit ", passagePoints: [" Chiaretto lake", "Viso Mozzo "] }),
+      validBody({
+        destination: "  Monviso summit ",
+        passagePoints: [" Chiaretto lake", "Viso Mozzo "],
+      }),
     );
 
     assert.deepEqual(result, savedHike);
@@ -79,7 +82,10 @@ void describe("registerHike_unit", () => {
     delete withoutPoints.passagePoints;
 
     await hikeService.registerHike(HIKER_ID, withoutPoints);
-    await hikeService.registerHike(HIKER_ID, validBody({ passagePoints: null }));
+    await hikeService.registerHike(
+      HIKER_ID,
+      validBody({ passagePoints: null }),
+    );
 
     assert.deepEqual(createMock.mock.calls[0].arguments[0].passagePoints, []);
     assert.deepEqual(createMock.mock.calls[1].arguments[0].passagePoints, []);
@@ -93,33 +99,53 @@ void describe("registerHike_unit", () => {
 
   // Verifies a missing text field is rejected.
   void it("rejects a missing destination", async () => {
-    await assertInvalidInput(validBody({ destination: undefined }), "destination is required.");
+    await assertInvalidInput(
+      validBody({ destination: undefined }),
+      "destination is required.",
+    );
   });
 
   // Verifies a text containing a NUL character is rejected.
   void it("rejects a destination with a NUL character", async () => {
-    await assertInvalidInput(validBody({ destination: "Monviso\u0000summit" }), "destination cannot contain NUL characters.");
+    await assertInvalidInput(
+      validBody({ destination: "Monviso\u0000summit" }),
+      "destination cannot contain NUL characters.",
+    );
   });
 
   // Verifies the length limit of 200 characters is inclusive and an empty text is rejected.
   void it("accepts a destination of 200 characters and rejects 201 or an empty one", async () => {
     const createMock = mockCreateHike();
-    await hikeService.registerHike(HIKER_ID, validBody({ destination: "a".repeat(200) }));
+    await hikeService.registerHike(
+      HIKER_ID,
+      validBody({ destination: "a".repeat(200) }),
+    );
     assert.equal(createMock.mock.callCount(), 1);
 
-    await assertInvalidInput(validBody({ destination: "a".repeat(201) }), "destination must be between 1 and 200 characters.");
-    await assertInvalidInput(validBody({ destination: "   " }), "destination must be between 1 and 200 characters.");
+    await assertInvalidInput(
+      validBody({ destination: "a".repeat(201) }),
+      "destination must be between 1 and 200 characters.",
+    );
+    await assertInvalidInput(
+      validBody({ destination: "   " }),
+      "destination must be between 1 and 200 characters.",
+    );
   });
 
   // Verifies passagePoints must be a list.
   void it("rejects passagePoints that is not a list", async () => {
-    await assertInvalidInput(validBody({ passagePoints: "Viso Mozzo" }), "passagePoints must be an array of strings.");
+    await assertInvalidInput(
+      validBody({ passagePoints: "Viso Mozzo" }),
+      "passagePoints must be an array of strings.",
+    );
   });
 
   // Verifies at most 20 passage points are accepted.
   void it("rejects more than 20 passage points", async () => {
     await assertInvalidInput(
-      validBody({ passagePoints: Array.from({ length: 21 }, (_, i) => `Point ${i + 1}`) }),
+      validBody({
+        passagePoints: Array.from({ length: 21 }, (_, i) => `Point ${i + 1}`),
+      }),
       "passagePoints cannot contain more than 20 items.",
     );
   });
@@ -146,12 +172,18 @@ void describe("registerHike_unit", () => {
 
   // Verifies a time of day that does not exist is rejected.
   void it("rejects an invalid time", async () => {
-    await assertInvalidInput(validBody({ departureAt: "2099-11-01T24:00:00Z" }), "departureAt contains an invalid time.");
+    await assertInvalidInput(
+      validBody({ departureAt: "2099-11-01T24:00:00Z" }),
+      "departureAt contains an invalid time.",
+    );
   });
 
   // Verifies a calendar day that does not exist is rejected.
   void it("rejects an invalid calendar date", async () => {
-    await assertInvalidInput(validBody({ departureAt: "2099-02-30T07:00:00Z" }), "departureAt contains an invalid calendar date.");
+    await assertInvalidInput(
+      validBody({ departureAt: "2099-02-30T07:00:00Z" }),
+      "departureAt contains an invalid calendar date.",
+    );
   });
 
   // Verifies the return must come after the departure.
@@ -188,7 +220,14 @@ void describe("registerHike_unit", () => {
 void describe("getPredefinedHikes_unit", () => {
   // Verifies the predefined hikes of the repository are returned unchanged.
   void it("returns the predefined hikes of the repository", async () => {
-    const hikes = [{ id: 1, destination: "Monviso summit", route: "Via the lake", passagePoints: [] }];
+    const hikes = [
+      {
+        id: 1,
+        destination: "Monviso summit",
+        route: "Via the lake",
+        passagePoints: [],
+      },
+    ];
     mock.method(hikeRepository, "findAllPredefinedHikes", async () => hikes);
 
     assert.equal(await hikeService.getPredefinedHikes(), hikes);
@@ -198,9 +237,28 @@ void describe("getPredefinedHikes_unit", () => {
 void describe("getMyHikes_unit", () => {
   // Verifies the hikes are read for the given hiker and returned unchanged.
   void it("returns the hikes of the given hiker", async () => {
-    const listMock = mock.method(hikeRepository, "findHikesByHikerId", async () => [savedHike]);
+    const listMock = mock.method(
+      hikeRepository,
+      "findHikesByHikerId",
+      async () => [savedHike],
+    );
 
     assert.deepEqual(await hikeService.getMyHikes(HIKER_ID), [savedHike]);
     assert.deepEqual(listMock.mock.calls[0].arguments, [HIKER_ID]);
+  });
+});
+
+void describe("getActiveHikes_unit", () => {
+  // Verifies the active hikes of the repository are returned unchanged.
+  void it("returns the active hikes of the repository", async () => {
+    const activeHikes = [{ id: 18, overdue: true, missing: false }];
+    const findMock = mock.method(
+      hikeRepository,
+      "findActiveHikes",
+      async () => activeHikes,
+    );
+
+    assert.deepEqual(await hikeService.getActiveHikes(), activeHikes);
+    assert.equal(findMock.mock.callCount(), 1);
   });
 });

@@ -20,6 +20,7 @@ let baseUrl;
 let ada;
 let grace;
 let giulia;
+let marco;
 let nextStart = 24;
 
 const inHours = (hours) => new Date(Date.now() + hours * HOUR).toISOString();
@@ -98,6 +99,7 @@ before(async () => {
   ada = await createUser("hiker", "Ada", "Lovelace");
   grace = await createUser("hiker", "Grace", "Hopper");
   giulia = await createUser("employee", "Giulia", "Bianchi");
+  marco = await createUser("warden", "Marco", "Rossi");
   await pool.query(
     "INSERT INTO predefined_hike (destination, route, passage_points) VALUES ($1, 'Via the Chiaretto lake', ARRAY['Chiaretto lake', 'Viso Mozzo'])",
     [PREDEFINED_DESTINATION],
@@ -229,5 +231,96 @@ void describe("GET /api/v1/me/hikes end-to-end", () => {
   // Verifies staff cannot use the API.
   void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
     assertError(await request("GET", "/me/hikes", giulia), 403, "FORBIDDEN_ROLE");
+  });
+});
+
+void describe("GET /api/v1/staff/hikes/active end-to-end", () => {
+  // Inserts a hike directly in the database, because the API refuses a departure in the past, and returns its id.
+  async function insertHike(hiker, departureAt, expectedReturnAt) {
+    const { rows: [hike] } = await pool.query(
+      `INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at, party_size)
+       VALUES ($1, 'Monviso summit', 'Via the Chiaretto lake', ARRAY['Chiaretto lake'], $2, $3, 3) RETURNING id`,
+      [hiker.id, departureAt, expectedReturnAt],
+    );
+    return hike.id;
+  }
+
+  async function activeHikes(user) {
+    const response = await request("GET", "/staff/hikes/active", user);
+    assert.equal(response.status, 200);
+    return response.body;
+  }
+
+  // Verifies both staff roles see an active hike with the name and phone of the hiker, and no other personal data.
+  void it("answers 200 with the active hikes to employees and wardens", async () => {
+    await pool.query("UPDATE app_user SET phone = '3331234567', notes = 'Asthma' WHERE id = $1", [ada.id]);
+    const departureAt = inHours(-2);
+    const expectedReturnAt = inHours(4);
+    const id = await insertHike(ada, departureAt, expectedReturnAt);
+
+    for (const user of [giulia, marco]) {
+      assert.deepEqual((await activeHikes(user)).find((hike) => hike.id === id), {
+        id,
+        destination: "Monviso summit",
+        route: "Via the Chiaretto lake",
+        passagePoints: ["Chiaretto lake"],
+        departureAt,
+        expectedReturnAt,
+        overdue: false,
+        missing: false,
+        partySize: 3,
+        hiker: { id: ada.id, firstName: "Ada", lastName: "Lovelace", phone: "3331234567" },
+      });
+    }
+  });
+
+  // Verifies a hike registered by a hiker appears only when it starts, and leaves the list when it is completed.
+  void it("lists a registered hike from its departure until it is completed", async () => {
+    const { status, body: { id } } = await request("POST", "/hikes", ada, validHike());
+    assert.equal(status, 201);
+    const isListed = async () => (await activeHikes(giulia)).some((hike) => hike.id === id);
+
+    assert.equal(await isListed(), false);
+
+    // The departure time is moved to the past instead of waiting for it.
+    await pool.query("UPDATE hike SET departure_at = now() - interval '1 hour' WHERE id = $1", [id]);
+    assert.equal(await isListed(), true);
+
+    await pool.query("UPDATE hike SET completed_at = now() WHERE id = $1", [id]);
+    assert.equal(await isListed(), false);
+  });
+
+  // Verifies the late hikes are flagged and come first, so staff notice who has not come back.
+  void it("lists the missing and overdue hikes first with their flags", async () => {
+    const onTime = await insertHike(ada, inHours(-8), inHours(3));
+    const overdue = await insertHike(grace, inHours(-8), inHours(-1));
+    const missing = await insertHike(ada, inHours(-8), inHours(-3));
+    const inserted = [onTime, overdue, missing];
+
+    const hikes = (await activeHikes(giulia)).filter((hike) => inserted.includes(hike.id));
+
+    assert.deepEqual(hikes.map((hike) => ({ id: hike.id, overdue: hike.overdue, missing: hike.missing })), [
+      { id: missing, overdue: true, missing: true },
+      { id: overdue, overdue: true, missing: false },
+      { id: onTime, overdue: false, missing: false },
+    ]);
+  });
+
+  // Verifies the API requires a login.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    assertError(await request("GET", "/staff/hikes/active"), 401, "NOT_AUTHENTICATED");
+  });
+
+  // Verifies hikers cannot see the active hikes.
+  void it("answers 403 FORBIDDEN_ROLE to a hiker", async () => {
+    assertError(await request("GET", "/staff/hikes/active", ada), 403, "FORBIDDEN_ROLE");
+  });
+
+  // Verifies staff with a temporary password must change it before using the API.
+  void it("answers 403 PASSWORD_CHANGE_REQUIRED to staff with a temporary password", async () => {
+    const newEmployee = await createUser("employee", "Sara", "Verdi");
+    await pool.query("UPDATE app_user SET must_change_password = true WHERE id = $1", [newEmployee.id]);
+
+    assertError(await request("GET", "/staff/hikes/active", newEmployee), 403, "PASSWORD_CHANGE_REQUIRED");
   });
 });

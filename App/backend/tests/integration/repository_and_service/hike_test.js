@@ -1,4 +1,4 @@
-import { after, before, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
@@ -189,5 +189,116 @@ void describe("hike repository and service integration", () => {
         { destination: `${PREDEFINED_PREFIX} B`, route: "Route B", passagePoints: [] },
       ],
     );
+  });
+});
+
+void describe("active hikes repository and service integration", () => {
+  let client;
+
+  // Each test runs in a transaction that is rolled back: now() does not change inside it, so the exact time limits can be checked.
+  beforeEach(async () => {
+    client = await pool.connect();
+    await client.query("BEGIN");
+    mock.method(pool, "query", (...args) => client.query(...args));
+  });
+
+  afterEach(async () => {
+    mock.reset();
+    try {
+      await client.query("ROLLBACK");
+    } finally {
+      client.release();
+    }
+  });
+
+  // Inserts a hike directly in the database, with the times given as intervals from now(), and returns its row.
+  async function insertHike({ hikerId = ada.id, departure = "-5 hours", expectedReturn = "3 hours", completed = null, partySize = null } = {}) {
+    const { rows: [hike] } = await client.query(
+      `INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at, completed_at, party_size)
+       VALUES ($1, 'Monviso summit', 'Via the Chiaretto lake', ARRAY['Chiaretto lake', 'Viso Mozzo'],
+               now() + $2::interval, now() + $3::interval, now() + $4::interval, $5)
+       RETURNING *`,
+      [hikerId, departure, expectedReturn, completed, partySize],
+    );
+    return hike;
+  }
+
+  const findActive = async (id) => (await hikeService.getActiveHikes()).find((hike) => hike.id === id);
+
+  // Uses PostgreSQL to verify an active hike is returned with its hiker and only the documented fields.
+  void it("returns an active hike with its hiker", async () => {
+    await client.query("UPDATE app_user SET phone = '3331234567', notes = 'Asthma' WHERE id = $1", [ada.id]);
+    const stored = await insertHike({ partySize: 3 });
+
+    assert.deepEqual(await findActive(stored.id), {
+      id: stored.id,
+      destination: "Monviso summit",
+      route: "Via the Chiaretto lake",
+      passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+      departureAt: stored.departure_at.toISOString(),
+      expectedReturnAt: stored.expected_return_at.toISOString(),
+      overdue: false,
+      missing: false,
+      partySize: 3,
+      hiker: { id: ada.id, firstName: "Ada", lastName: "Lovelace", phone: "3331234567" },
+    });
+  });
+
+  // Uses PostgreSQL to verify the party size and the phone are null when the hiker did not give them.
+  void it("returns partySize and phone null when they are not given", async () => {
+    const hike = await findActive((await insertHike()).id);
+
+    assert.equal(hike.partySize, null);
+    assert.equal(hike.hiker.phone, null);
+  });
+
+  // Uses PostgreSQL to verify a hike is listed from the exact instant of its departure, and not before.
+  void it("lists a hike only from its departure time", async () => {
+    const starting = await insertHike({ departure: "0 seconds" });
+    const notStarted = await insertHike({ hikerId: grace.id, departure: "1 second" });
+
+    assert.ok(await findActive(starting.id));
+    assert.equal(await findActive(notStarted.id), undefined);
+  });
+
+  // Uses PostgreSQL to verify completed hikes are not listed, even when the expected return time has passed.
+  void it("does not list completed hikes", async () => {
+    const inTime = await insertHike({ completed: "-1 hour" });
+    const late = await insertHike({ hikerId: grace.id, expectedReturn: "-3 hours", completed: "-1 hour" });
+
+    assert.equal(await findActive(inTime.id), undefined);
+    assert.equal(await findActive(late.id), undefined);
+  });
+
+  // Uses PostgreSQL to verify when a hike becomes overdue and then missing, at the exact limits and one second before them.
+  void it("marks a hike as overdue at its expected return and as missing 2 hours later", async () => {
+    const cases = [
+      { expectedReturn: "1 second", overdue: false, missing: false },
+      { expectedReturn: "0 seconds", overdue: true, missing: false },
+      { expectedReturn: "-01:59:59", overdue: true, missing: false },
+      { expectedReturn: "-2 hours", overdue: true, missing: true },
+    ];
+
+    for (const { expectedReturn, overdue, missing } of cases) {
+      const hike = await findActive((await insertHike({ expectedReturn })).id);
+
+      assert.ok(hike, `hike with expected return ${expectedReturn} is not listed`);
+      assert.deepEqual({ overdue: hike.overdue, missing: hike.missing }, { overdue, missing }, `expected return ${expectedReturn}`);
+    }
+  });
+
+  // Uses PostgreSQL to verify the hikes of all hikers are listed earliest expected return first, and by id when it is the same.
+  void it("lists the hikes of all hikers ordered by expected return and id", async () => {
+    const last = await insertHike({ expectedReturn: "5 hours" });
+    const sameTimeFirst = await insertHike({ hikerId: grace.id, expectedReturn: "2 hours" });
+    const sameTimeSecond = await insertHike({ expectedReturn: "2 hours" });
+    const overdue = await insertHike({ hikerId: grace.id, expectedReturn: "-1 hour" });
+    // Updating the row moves it after the others in the table, so the order by id cannot come from the insertion order.
+    await client.query("UPDATE hike SET route = route WHERE id = $1", [sameTimeFirst.id]);
+    const inserted = [last, sameTimeFirst, sameTimeSecond, overdue].map((hike) => hike.id);
+
+    const ids = (await hikeService.getActiveHikes()).map((hike) => hike.id).filter((id) => inserted.includes(id));
+
+    assert.deepEqual(ids, [overdue.id, sameTimeFirst.id, sameTimeSecond.id, last.id]);
   });
 });

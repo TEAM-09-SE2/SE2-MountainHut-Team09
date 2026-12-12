@@ -13,6 +13,7 @@ let baseUrl;
 
 const ADA = { id: 12, first_name: "Ada", last_name: "Lovelace", role: "hiker" };
 const GIULIA = { id: 3, first_name: "Giulia", last_name: "Bianchi", role: "employee" };
+const MARCO = { id: 1, first_name: "Marco", last_name: "Rossi", role: "warden" };
 
 const savedHike = {
   id: 18,
@@ -43,7 +44,7 @@ before(async () => {
 
 beforeEach(() => {
   mock.method(console, "error", () => {});
-  mock.method(authRepository, "findUserById", async (id) => [ADA, GIULIA].find((user) => user.id === id) ?? null);
+  mock.method(authRepository, "findUserById", async (id) => [ADA, GIULIA, MARCO].find((user) => user.id === id) ?? null);
 });
 
 afterEach(() => {
@@ -70,6 +71,7 @@ function loginCookie({ id, role }) {
 
 const hikerCookie = loginCookie({ id: 12, role: "hiker" });
 const employeeCookie = loginCookie({ id: 3, role: "employee" });
+const wardenCookie = loginCookie({ id: 1, role: "warden" });
 
 async function request(method, path, cookie, body) {
   const headers = {};
@@ -169,5 +171,76 @@ void describe("hike endpoints access", () => {
 
     assert.equal(response.status, 403);
     assert.equal(response.body.error, "FORBIDDEN_ROLE");
+  });
+});
+
+void describe("GET /api/v1/staff/hikes/active", () => {
+  const activeHike = {
+    id: 18,
+    destination: "Monviso summit",
+    route: "Via the Chiaretto lake",
+    passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+    departureAt: "2026-11-01T06:00:00.000Z",
+    expectedReturnAt: "2026-11-01T16:00:00.000Z",
+    overdue: true,
+    missing: false,
+    partySize: 3,
+    hiker: { id: 12, firstName: "Ada", lastName: "Lovelace", phone: "3331234567" },
+  };
+
+  // Verifies both staff roles get 200 with the active hikes.
+  void it("answers 200 with the active hikes to employees and wardens", async () => {
+    mock.method(hikeRepository, "findActiveHikes", async () => [activeHike]);
+
+    for (const cookie of [employeeCookie, wardenCookie]) {
+      const response = await request("GET", "/staff/hikes/active", cookie);
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(response.body, [activeHike]);
+    }
+  });
+
+  // Verifies an empty list is answered with 200 when no hiker is on a hike.
+  void it("answers 200 with an empty list when there are no active hikes", async () => {
+    mock.method(hikeRepository, "findActiveHikes", async () => []);
+
+    const response = await request("GET", "/staff/hikes/active", employeeCookie);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, []);
+  });
+
+  // Verifies the list requires a logged-in user and the hikes are not read.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    const findMock = mock.method(hikeRepository, "findActiveHikes", async () => [activeHike]);
+
+    const response = await request("GET", "/staff/hikes/active");
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error, "NOT_AUTHENTICATED");
+    assert.equal(findMock.mock.callCount(), 0);
+  });
+
+  // Verifies hikers cannot see the active hikes of the other hikers.
+  void it("answers 403 FORBIDDEN_ROLE to a hiker", async () => {
+    const findMock = mock.method(hikeRepository, "findActiveHikes", async () => [activeHike]);
+
+    const response = await request("GET", "/staff/hikes/active", hikerCookie);
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error, "FORBIDDEN_ROLE");
+    assert.equal(findMock.mock.callCount(), 0);
+  });
+
+  // Verifies staff with a temporary password must change it before seeing the list.
+  void it("answers 403 PASSWORD_CHANGE_REQUIRED to staff with a temporary password", async () => {
+    mock.method(authRepository, "findUserById", async () => ({ ...GIULIA, mustChangePassword: true }));
+    const findMock = mock.method(hikeRepository, "findActiveHikes", async () => [activeHike]);
+
+    const response = await request("GET", "/staff/hikes/active", employeeCookie);
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error, "PASSWORD_CHANGE_REQUIRED");
+    assert.equal(findMock.mock.callCount(), 0);
   });
 });
