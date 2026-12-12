@@ -89,6 +89,17 @@ export const isoToHutDateTimeInput = (isoString) => {
 export const formatHikeDateTime = (isoString) =>
   `${formatLongDate(isoString)}, ${formatTime(isoString)}`;
 
+//"Sun 1 Nov, 07:00", in hut time, where there is little space
+export const formatShortHikeDateTime = (isoString) => {
+  const date = new Date(isoString).toLocaleDateString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: HUT_TIME_ZONE,
+  });
+  return `${date}, ${formatTime(isoString)}`;
+};
+
 const validateText = (value, label, maxLength) => {
   const count = charCount(value);
   if (count === 0) return `${label} is required.`;
@@ -189,4 +200,34 @@ export const hikeStatus = (hike, now = new Date()) => {
   if (new Date(hike.departureAt).getTime() > time) return "upcoming";
   if (new Date(hike.expectedReturnAt).getTime() > time) return "in-progress";
   return "past";
+};
+
+//The state of an active hike for staff (MH-21): the server decides it, with its own clock
+export const activeHikeStatus = (hike) => {
+  if (hike.missing) return "missing";
+  return hike.overdue ? "late" : "in-progress";
+};
+
+//The API considers a hiker missing 2 hours after the expected return
+const MISSING_AFTER_MINUTES = 120;
+
+/**
+ * How late an overdue hike is: "50 min", "2 h 40 min", "1 day 3 h".
+ * The browser clock may differ from the server's: the result never contradicts `missing`.
+ */
+export const lateLabel = (hike, now = new Date()) => {
+  const elapsed = Math.floor((now.getTime() - new Date(hike.expectedReturnAt).getTime()) / 60000);
+  const total = hike.missing
+    ? Math.max(elapsed, MISSING_AFTER_MINUTES)
+    : Math.min(Math.max(elapsed, 0), MISSING_AFTER_MINUTES - 1);
+
+  if (total < 1) return "less than 1 min";
+  const days = Math.floor(total / 1440);
+  const hours = Math.floor((total % 1440) / 60);
+  const minutes = total % 60;
+  const parts =
+    days > 0
+      ? [`${days} ${days === 1 ? "day" : "days"}`, hours && `${hours} h`]
+      : [hours && `${hours} h`, minutes && `${minutes} min`];
+  return parts.filter(Boolean).join(" ");
 };

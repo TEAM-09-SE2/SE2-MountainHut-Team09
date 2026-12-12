@@ -74,10 +74,10 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Staff have up to six links: a smaller gap keeps them on one line at 1024px */}
+            {/* Staff have up to seven links: a smaller gap keeps them on one line at 1024px */}
             <nav
               className={`hidden lg:flex col-span-6 justify-center whitespace-nowrap ${
-                isStaff ? "gap-x-4 xl:gap-x-8" : "gap-x-8"
+                isStaff ? "gap-x-3 xl:gap-x-8" : "gap-x-8"
               }`}
             >
               <a href="/" className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors">
@@ -135,6 +135,12 @@ export default function Navbar() {
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
                     Bookings
+                  </Link>
+                  <Link
+                    to="/staff/hikes"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Active hikes
                   </Link>
                   <Link
                     to="/staff/slots"
@@ -274,6 +280,12 @@ export default function Navbar() {
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                   >
                     Bookings
+                  </Link>
+                  <Link
+                    to="/staff/hikes"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Active hikes
                   </Link>
                   <Link
                     to="/staff/slots"
