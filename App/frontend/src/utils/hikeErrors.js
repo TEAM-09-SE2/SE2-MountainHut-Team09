@@ -74,3 +74,11 @@ export const describeMyHikesError = (err) => {
   if (err.status >= 500) return "Something went wrong on our side while loading your hikes.";
   return err.message || "Unable to load your hikes.";
 };
+
+//What to show when staff cannot load the active hikes (401 is handled by the page)
+export const describeActiveHikesError = (err) => {
+  if (err.status === undefined) return NETWORK_ERROR;
+  if (err.status === 403) return "Only staff can see the active hikes.";
+  if (err.status >= 500) return "Something went wrong on our side while loading the active hikes.";
+  return err.message || "Unable to load the active hikes.";
+};

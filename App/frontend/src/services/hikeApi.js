@@ -62,3 +62,14 @@ export const fetchMyHikes = async () => {
   });
   return handleResponse(response);
 };
+
+/**
+ * Staff only (MH-21): the hikes in progress of all hikers, earliest expected return first.
+ */
+export const fetchActiveHikes = async () => {
+  const response = await fetch(`${API_BASE_URL}/staff/hikes/active`, {
+    method: "GET",
+    credentials: "include",
+  });
+  return handleResponse(response);
+};
