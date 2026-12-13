@@ -2,12 +2,16 @@ import hikeRepository from "../database/hike.repository.js";
 import {
   BadRequestError,
   ConflictError,
+  NotFoundError,
   UnprocessableEntityError,
 } from "../errors/ErrorClass.js";
+import { isPositivePostgresInteger } from "../utils/reservationValidation.js";
 
 const ERROR_INVALID_INPUT = "INVALID_INPUT";
 const ERROR_DEPARTURE_IN_PAST = "DEPARTURE_IN_PAST";
 const ERROR_OVERLAPPING_HIKE = "OVERLAPPING_HIKE";
+const ERROR_HIKE_NOT_FOUND = "HIKE_NOT_FOUND";
+const ERROR_HIKE_ALREADY_COMPLETED = "HIKE_ALREADY_COMPLETED";
 
 const NUL_CHAR = "\u0000";
 const MAX_DESTINATION_LENGTH = 200;
@@ -180,8 +184,41 @@ async function getMyHikes(hikerId) {
   return hikeRepository.findHikesByHikerId(hikerId);
 }
 
+// The :id path parameter: digits only, so "1e3", " 7" or "7.0" are refused
+function parseHikeId(value) {
+  const hikeId =
+    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!isPositivePostgresInteger(hikeId)) {
+    throwInvalidInput("Hike id must be an integer greater than 0.");
+  }
+  return hikeId;
+}
+
+// MH-22: the logged-in hiker marks their own hike as completed, at any time;
+// before the departure this cancels the hike. A hike is completed only once.
+async function completeHike(hikerId, rawHikeId) {
+  const hikeId = parseHikeId(rawHikeId);
+
+  const { found, hike } = await hikeRepository.completeHike(hikerId, hikeId);
+
+  // Same answer for another hiker's hike, so hike ids of others are not revealed
+  if (!found) {
+    throw new NotFoundError("The hike does not exist.", ERROR_HIKE_NOT_FOUND);
+  }
+
+  if (!hike) {
+    throw new ConflictError(
+      "The hike is already completed or cancelled.",
+      ERROR_HIKE_ALREADY_COMPLETED,
+    );
+  }
+
+  return hike;
+}
+
 export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
+  completeHike,
 };

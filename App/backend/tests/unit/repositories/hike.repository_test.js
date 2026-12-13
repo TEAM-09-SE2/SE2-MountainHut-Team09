@@ -20,6 +20,9 @@ const hikeRow = {
   departure_at: new Date("2099-11-01T06:00:00.000Z"),
   expected_return_at: new Date("2099-11-01T16:00:00.000Z"),
   created_at: new Date("2099-10-31T08:00:00.000Z"),
+  completed_at: null,
+  status: "planned",
+  overdue: false,
 };
 
 const mappedHike = {
@@ -30,6 +33,9 @@ const mappedHike = {
   departureAt: "2099-11-01T06:00:00.000Z",
   expectedReturnAt: "2099-11-01T16:00:00.000Z",
   createdAt: "2099-10-31T08:00:00.000Z",
+  completedAt: null,
+  status: "planned",
+  overdue: false,
 };
 
 const newHike = {
