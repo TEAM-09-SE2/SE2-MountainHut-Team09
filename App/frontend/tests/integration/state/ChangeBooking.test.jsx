@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import ChangeBooking from "../../../src/pages/ChangeBooking";
 import {
   fetchMyReservations,
@@ -49,9 +49,16 @@ function renderChangeBooking() {
 }
 
 beforeEach(() => {
+  // Fixed clock before the mocked slots, so the date input is not below its min (today)
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-01T10:00:00.000Z"));
   vi.clearAllMocks();
   fetchMyReservations.mockResolvedValue([MOCK_BOOKING]);
   fetchSlotsByDate.mockResolvedValue(MOCK_SLOTS);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("ChangeBooking Flow", () => {
