@@ -1,10 +1,11 @@
 import React from "react";
-import { Clock, Flag, MapPin } from "lucide-react";
-import { formatHikeDateTime } from "../../utils/hikeFormat";
+import { CheckCircle2, Clock, Flag, MapPin, XCircle } from "lucide-react";
+import { formatHikeDateTime, hikeStatus } from "../../utils/hikeFormat";
 
 //Route, passage points and times of a registered hike (confirmation page and "My hikes")
 export default function HikeDetails({ hike }) {
   const points = hike.passagePoints ?? [];
+  const status = hikeStatus(hike);
 
   return (
     <dl className="grid gap-4 text-sm">
@@ -52,13 +53,31 @@ export default function HikeDetails({ hike }) {
         </div>
       </div>
 
-      {hike.createdAt && (
-        <div>
-          <dt className="sr-only">Registered</dt>
-          <dd className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" /> Registered on{" "}
-            {formatHikeDateTime(hike.createdAt)}
-          </dd>
+      {(hike.createdAt || hike.completedAt) && (
+        <div className="flex flex-wrap gap-x-6 gap-y-1.5">
+          {hike.createdAt && (
+            <div>
+              <dt className="sr-only">Registered</dt>
+              <dd className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                <Clock className="w-3.5 h-3.5" aria-hidden="true" /> Registered on{" "}
+                {formatHikeDateTime(hike.createdAt)}
+              </dd>
+            </div>
+          )}
+          {hike.completedAt && (
+            <div>
+              <dt className="sr-only">{status === "cancelled" ? "Cancelled at" : "Completed at"}</dt>
+              <dd className="inline-flex items-center gap-1.5 text-xs text-slate-600 font-medium">
+                {status === "cancelled" ? (
+                  <XCircle className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                )}
+                {status === "cancelled" ? "Cancelled on " : "Completed on "}
+                {formatHikeDateTime(hike.completedAt)}
+              </dd>
+            </div>
+          )}
         </div>
       )}
     </dl>
