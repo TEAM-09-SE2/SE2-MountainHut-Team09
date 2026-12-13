@@ -1,56 +1,101 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle, Loader2, Mountain, RefreshCcw } from "lucide-react";
+import { AlertCircle, Check, Loader2, Mountain, RefreshCcw } from "lucide-react";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import BackToHomeLink from "../components/common/BackToHomeLink";
 import ActiveHikeCard from "../components/hike/ActiveHikeCard";
 import ActiveHikesSummary from "../components/hike/ActiveHikesSummary";
 import { useAuth } from "../context/AuthContext";
+import { fetchCurrentUser } from "../services/authApi";
 import { fetchActiveHikes } from "../services/hikeApi";
 import { formatTime } from "../utils/bookingFormat";
 import { describeActiveHikesError } from "../utils/hikeErrors";
 
 const REFRESH_INTERVAL = 60 * 1000;
+//How long "Updated" stays after the user refreshes the list
+const UPDATED_NOTICE_TIME = 2000;
 
 //MH-21: the hikers currently on a hike, in the order of the API (earliest expected return first)
 export default function StaffActiveHikes() {
   const { setUser } = useAuth();
   const [hikes, setHikes] = useState(null);
   const [updatedAt, setUpdatedAt] = useState(null);
-  const [loading, setLoading] = useState(true);
+  //Only for a refresh asked by the user: the automatic ones are silent
+  const [refreshing, setRefreshing] = useState(false);
+  const [justUpdated, setJustUpdated] = useState(false);
   const [error, setError] = useState("");
   //Only the answer to the latest request is used, so a slow one cannot bring back an old list
   const latestRequest = useRef(0);
+  //Refresh or Retry: only one of them is on the page
+  const refreshButton = useRef(null);
 
+  //True when the list has been updated
   const load = useCallback(async () => {
     latestRequest.current += 1;
     const request = latestRequest.current;
-    setLoading(true);
     try {
       const list = await fetchActiveHikes();
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       setHikes(list);
       setUpdatedAt(new Date());
       setError("");
+      return true;
     } catch (err) {
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       if (err.status === 401) {
         //Session expired: the route guard sends the user to the login page
         setUser(null);
-        return;
+        return false;
       }
       if (err.code === "PASSWORD_CHANGE_REQUIRED") {
         setUser((current) => (current ? { ...current, mustChangePassword: true } : current));
-        return;
+        return false;
       }
-      //No longer staff: the hikers' data must not stay on the page.
-      //With any other error the last list stays, with the time it was read.
-      if (err.status === 403) setHikes(null);
+      //With any other error the last list stays, with the time it was read
+      if (err.status === 403) {
+        //No longer staff: the hikers' data must not stay on the page. The route guard
+        //leaves the page when it gets the new role.
+        setHikes(null);
+        try {
+          const currentUser = await fetchCurrentUser();
+          if (request !== latestRequest.current) return false;
+          setUser(currentUser);
+        } catch (userError) {
+          if (request !== latestRequest.current) return false;
+          if (userError.status === 401) {
+            setUser(null);
+            return false;
+          }
+        }
+      }
       setError(describeActiveHikesError(err));
-    } finally {
-      if (request === latestRequest.current) setLoading(false);
+      return false;
     }
   }, [setUser]);
+
+  const refresh = async () => {
+    //The button is aria-disabled, so it keeps the keyboard focus but can still be clicked
+    if (refreshing) return;
+    setRefreshing(true);
+    setJustUpdated(false);
+    const updated = await load();
+    setRefreshing(false);
+    setJustUpdated(updated);
+  };
+
+  //Refresh and Retry take each other's place: the keyboard focus moves to the new button
+  useEffect(() => {
+    if (!refreshing) return undefined;
+    return () => {
+      if (document.activeElement === document.body) refreshButton.current?.focus();
+    };
+  }, [refreshing]);
+
+  useEffect(() => {
+    if (!justUpdated) return undefined;
+    const timer = setTimeout(() => setJustUpdated(false), UPDATED_NOTICE_TIME);
+    return () => clearTimeout(timer);
+  }, [justUpdated]);
 
   useEffect(() => {
     void load();
@@ -79,14 +124,39 @@ export default function StaffActiveHikes() {
             </p>
           </div>
           {hikes && (
-            <p className="text-sm text-slate-600">
-              Last updated at <span className="font-semibold">{formatTime(updatedAt)}</span>
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {/* Always on the page, so screen readers announce the text when it appears */}
+              <div role="status">
+                {justUpdated && (
+                  <p className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-800">
+                    <Check className="w-4 h-4" aria-hidden="true" /> Updated
+                  </p>
+                )}
+              </div>
+              {!justUpdated && (
+                <p className="text-sm text-slate-600">
+                  Last updated at <span className="font-semibold">{formatTime(updatedAt)}</span>
+                </p>
+              )}
+              {/* After an error there is Retry, which does the same */}
+              {!error && (
+                <button
+                  ref={refreshButton}
+                  type="button"
+                  onClick={refresh}
+                  aria-disabled={refreshing}
+                  className="cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-60 inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:border-emerald-600 transition-colors"
+                >
+                  <RefreshCcw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />{" "}
+                  Refresh
+                </button>
+              )}
+            </div>
           )}
         </div>
 
         {/* Only the first load: the automatic refreshes do not hide the list */}
-        {loading && !hikes && !error && (
+        {!hikes && !error && (
           <div role="status" className="flex items-center justify-center gap-2 py-16 text-slate-500">
             <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> Loading the active hikes…
           </div>
@@ -105,12 +175,13 @@ export default function StaffActiveHikes() {
               </span>
             </span>
             <button
+              ref={refreshButton}
               type="button"
-              onClick={load}
-              disabled={loading}
-              className="cursor-pointer disabled:cursor-default disabled:opacity-60 inline-flex items-center gap-1.5 font-medium hover:underline"
+              onClick={refresh}
+              aria-disabled={refreshing}
+              className="cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-60 inline-flex items-center gap-1.5 font-medium hover:underline"
             >
-              <RefreshCcw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />{" "}
+              <RefreshCcw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />{" "}
               Retry
             </button>
           </div>
