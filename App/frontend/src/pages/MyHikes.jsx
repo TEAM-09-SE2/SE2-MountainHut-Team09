@@ -294,6 +294,7 @@ export default function MyHikes() {
         <ConfirmDialog
           title={confirmIsPlanned ? "Cancel planned hike?" : "Mark hike as completed?"}
           confirmLabel={confirmIsPlanned ? "Cancel hike" : "Mark as completed"}
+          cancelLabel={confirmIsPlanned ? "Keep hike" : "Not yet"}
           busyLabel={confirmIsPlanned ? "Cancelling hike…" : "Marking as completed…"}
           danger={confirmIsPlanned}
           busy={submitting}
