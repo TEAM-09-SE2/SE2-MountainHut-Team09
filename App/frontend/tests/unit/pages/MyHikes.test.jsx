@@ -155,7 +155,7 @@ describe("MyHikes", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText(/Mark hike as completed\?/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/cannot be undone/i)).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: /^Cancel$/i }));
+    await user.click(within(dialog).getByRole("button", { name: /^Not yet$/i }));
     expect(completeHike).not.toHaveBeenCalled();
 
     // Confirming calls completeHike and updates the card in the list
@@ -202,6 +202,7 @@ describe("MyHikes", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText(/Cancel planned hike\?/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/has not started yet.*cancel it/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /^Keep hike$/i })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole("button", { name: /Cancel hike/i }));
 
