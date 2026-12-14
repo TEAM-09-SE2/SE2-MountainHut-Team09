@@ -30,7 +30,8 @@ async function deleteTestSlots() {
   await pool.query("DELETE FROM slot WHERE created_by = $1", [employee]);
 }
 
-const createSlot = (startAt, endAt, seatsByTable = { 1: 4 }) => insertSlot(employee, startAt, endAt, seatsByTable);
+const DEFAULT_TABLES = Object.freeze({ 1: 4 });
+const createSlot = (startAt, endAt, seatsByTable = DEFAULT_TABLES) => insertSlot(employee, startAt, endAt, seatsByTable);
 
 // Inserts a booking whose seats are split over the given tables ({ tableNumber: seats }).
 async function insertBooking(slotId, seatsByTable, { status = "confirmed", hikerId = hiker, createdBy = null } = {}) {

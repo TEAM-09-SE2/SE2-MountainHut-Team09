@@ -16,6 +16,8 @@ import { insertBooking, insertSlot, purgeTestUsers } from "../helpers/testData.j
 const TEST_EMAIL_PATTERN = "occupancy-e2e-%";
 const TEMPORARY_LAST_NAME = "OccupancyE2ETemporary";
 const PASSWORD = "password123";
+const NEW_PASSWORD = `Pw-${randomUUID()}`;
+const DEFAULT_TABLES = Object.freeze({ 1: 4 });
 const JWT_SECRET = "occupancy-e2e-test-secret";
 const MAIL_FROM = "Mountain Hut <noreply@mountainhut.local>";
 const originalEnv = saveEnv();
@@ -50,7 +52,7 @@ async function purgeSlotsAndBookings() {
 }
 
 // Creates a slot (tables as { tableNumber: seats }) and returns it in the format of the occupancy API.
-async function createSlot(startAt, endAt, seatsByTable = { 1: 4 }) {
+async function createSlot(startAt, endAt, seatsByTable = DEFAULT_TABLES) {
   const id = await insertSlot(giulia.id, startAt, endAt, seatsByTable);
   return { id, startAt: new Date(startAt).toISOString(), endAt: new Date(endAt).toISOString() };
 }
@@ -105,7 +107,7 @@ async function slotSnapshot(slotId) {
 
 const assertError = (response, status, code) => {
   assert.equal(response.status, status);
-  assert.deepEqual(Object.keys(response.body).sort(), ["error", "message"]);
+  assert.deepEqual(Object.keys(response.body).sort((a, b) => a.localeCompare(b)), ["error", "message"]);
   assert.equal(response.body.error, code);
   assert.equal(typeof response.body.message, "string");
 };
@@ -349,7 +351,7 @@ void describe("Monitor occupancy end to end", () => {
 
     assertError(await occupancy(newcomer, "2076-02-14", "2076-02-14"), 403, "PASSWORD_CHANGE_REQUIRED");
 
-    const changed = await request("PUT", "/auth/password", newcomer, { currentPassword: PASSWORD, newPassword: "NewOccupancy123!" });
+    const changed = await request("PUT", "/auth/password", newcomer, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
     assert.equal(changed.status, 204);
     const response = await occupancy(newcomer, "2076-02-14", "2076-02-14");
 
