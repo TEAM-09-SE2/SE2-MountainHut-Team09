@@ -9,6 +9,13 @@ const toDateString = (utcDate) => utcDate.toISOString().slice(0, 10);
 
 export const MAX_COPY_WEEKS = 12;
 
+//A real calendar day in YYYY-MM-DD with a plausible year (e.g. read from a link)
+export const isValidDay = (value) => {
+  if (!/^(19|20|21)\d{2}-\d{2}-\d{2}$/.test(value ?? "")) return false;
+  const time = Date.parse(`${value}T12:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+};
+
 export const addDays = (date, days) =>
   toDateString(new Date(toUtcDate(date).getTime() + days * DAY_MS));
 

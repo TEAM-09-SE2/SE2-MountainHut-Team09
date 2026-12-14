@@ -74,10 +74,10 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Staff have up to six links: a smaller gap keeps them on one line at 1024px */}
+            {/* Staff have up to seven links: a short "Reserve" and a smaller gap keep them on one line at 1024px */}
             <nav
               className={`hidden lg:flex col-span-6 justify-center whitespace-nowrap ${
-                isStaff ? "gap-x-4 xl:gap-x-8" : "gap-x-8"
+                isStaff ? "gap-x-3 xl:gap-x-6" : "gap-x-8"
               }`}
             >
               <a href="/" className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors">
@@ -126,9 +126,10 @@ export default function Navbar() {
                 <>
                   <Link
                     to="/staff/reserve"
+                    title="Reserve for a hiker"
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
-                    Reserve for a hiker
+                    Reserve
                   </Link>
                   <Link
                     to="/staff/bookings"
@@ -147,6 +148,12 @@ export default function Navbar() {
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
                     Menus
+                  </Link>
+                  <Link
+                    to="/staff/occupancy"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Occupancy
                   </Link>
                   {isWarden && (
                     <Link
@@ -286,6 +293,12 @@ export default function Navbar() {
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                   >
                     Menus
+                  </Link>
+                  <Link
+                    to="/staff/occupancy"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Occupancy
                   </Link>
                   {isWarden && (
                     <Link

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   CalendarSearch,
@@ -31,6 +31,7 @@ import {
   peopleLabel,
   todayAtHut,
 } from "../utils/bookingFormat";
+import { isValidDay } from "../utils/weeks";
 
 const STATUS_OPTIONS = [
   { value: "", label: "All" },
@@ -211,8 +212,14 @@ function BookingCard({ booking }) {
 //MH-05 & MH-07: the staff choose a day (and optionally a slot or a status) and see the bookings
 //MH-08: staff see cancelled bookings and who cancelled them, but only the hiker can cancel
 export default function StaffBookings() {
-  const [date, setDate] = useState(todayAtHut());
-  const [slotId, setSlotId] = useState("");
+  //?date=YYYY-MM-DD&slot=id opens the bookings of that day (and slot); the slot needs its day
+  const [searchParams] = useSearchParams();
+  const linkedDate = isValidDay(searchParams.get("date")) ? searchParams.get("date") : null;
+  const linkedSlot = searchParams.get("slot");
+  const [date, setDate] = useState(linkedDate ?? todayAtHut());
+  const [slotId, setSlotId] = useState(
+    linkedDate && /^[1-9]\d*$/.test(linkedSlot ?? "") ? linkedSlot : "",
+  );
   const [status, setStatus] = useState("");
 
   const [slots, setSlots] = useState([]);
