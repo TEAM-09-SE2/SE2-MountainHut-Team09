@@ -41,9 +41,15 @@ before(async () => {
   baseUrl = `http://127.0.0.1:${server.address().port}/api/v1`;
 });
 
+let findUserByIdMock;
+
 beforeEach(() => {
   mock.method(console, "error", () => {});
-  mock.method(authRepository, "findUserById", async (id) => [ADA, GIULIA].find((user) => user.id === id) ?? null);
+  findUserByIdMock = mock.method(
+    authRepository,
+    "findUserById",
+    async (id) => [ADA, GIULIA].find((user) => user.id === id) ?? null,
+  );
 });
 
 afterEach(() => {
@@ -169,5 +175,89 @@ void describe("hike endpoints access", () => {
 
     assert.equal(response.status, 403);
     assert.equal(response.body.error, "FORBIDDEN_ROLE");
+  });
+});
+
+void describe("POST /api/v1/hikes/:id/complete", () => {
+  const completedHike = {
+    ...savedHike,
+    completedAt: "2099-11-01T15:20:00.000Z",
+    status: "completed",
+    overdue: false,
+  };
+
+  // Verifies a logged-in hiker gets 200 with the updated hike.
+  void it("answers 200 with the completed hike", async () => {
+    const completeMock = mock.method(hikeRepository, "completeHike", async () => ({
+      found: true,
+      hike: completedHike,
+    }));
+
+    const response = await request("POST", "/hikes/18/complete", hikerCookie);
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(response.body, completedHike);
+    assert.deepEqual(completeMock.mock.calls[0].arguments, [12, 18]);
+  });
+
+  // Verifies a non-integer hike id is rejected with 400 INVALID_INPUT.
+  void it("answers 400 INVALID_INPUT for an invalid hike id", async () => {
+    const completeMock = mock.method(hikeRepository, "completeHike");
+
+    const response = await request("POST", "/hikes/not-a-number/complete", hikerCookie);
+
+    assert.equal(response.status, 400);
+    assert.equal(response.body.error, "INVALID_INPUT");
+    assert.equal(completeMock.mock.callCount(), 0);
+  });
+
+  // Verifies an unknown hike or another hiker's hike is rejected with 404 HIKE_NOT_FOUND.
+  void it("answers 404 HIKE_NOT_FOUND when the hike is not found", async () => {
+    mock.method(hikeRepository, "completeHike", async () => ({ found: false, hike: null }));
+
+    const response = await request("POST", "/hikes/18/complete", hikerCookie);
+
+    assert.equal(response.status, 404);
+    assert.equal(response.body.error, "HIKE_NOT_FOUND");
+  });
+
+  // Verifies a hike already completed or cancelled is rejected with 409 HIKE_ALREADY_COMPLETED.
+  void it("answers 409 HIKE_ALREADY_COMPLETED when the hike was already completed", async () => {
+    mock.method(hikeRepository, "completeHike", async () => ({ found: true, hike: null }));
+
+    const response = await request("POST", "/hikes/18/complete", hikerCookie);
+
+    assert.equal(response.status, 409);
+    assert.equal(response.body.error, "HIKE_ALREADY_COMPLETED");
+  });
+
+  // Verifies unauthenticated requests are rejected with 401 NOT_AUTHENTICATED.
+  void it("answers 401 NOT_AUTHENTICATED without a login", async () => {
+    const response = await request("POST", "/hikes/18/complete");
+
+    assert.equal(response.status, 401);
+    assert.equal(response.body.error, "NOT_AUTHENTICATED");
+  });
+
+  // Verifies staff cannot complete hikes (403 FORBIDDEN_ROLE).
+  void it("answers 403 FORBIDDEN_ROLE to staff", async () => {
+    const response = await request("POST", "/hikes/18/complete", employeeCookie);
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error, "FORBIDDEN_ROLE");
+  });
+
+  // Verifies a hiker with a temporary password must change it first (403 PASSWORD_CHANGE_REQUIRED).
+  // Verifies a hiker with a temporary password must change it first (403 PASSWORD_CHANGE_REQUIRED).
+  void it("answers 403 PASSWORD_CHANGE_REQUIRED when password change is pending", async () => {
+    findUserByIdMock.mock.mockImplementation(async () => ({
+      ...ADA,
+      mustChangePassword: true,
+    }));
+
+    const response = await request("POST", "/hikes/18/complete", hikerCookie);
+
+    assert.equal(response.status, 403);
+    assert.equal(response.body.error, "PASSWORD_CHANGE_REQUIRED");
   });
 });
