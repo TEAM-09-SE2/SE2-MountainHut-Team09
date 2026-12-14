@@ -91,6 +91,8 @@ void describe("hike repository and service integration", () => {
       departureAt: body.departureAt,
       expectedReturnAt: body.expectedReturnAt,
       createdAt: stored.created_at.toISOString(),
+      partySize: null,
+      partyMembers: [],
     });
     assert.equal(stored.destination, "Monviso summit");
     assert.deepEqual(stored.passage_points, ["Chiaretto lake", "Viso Mozzo"]);

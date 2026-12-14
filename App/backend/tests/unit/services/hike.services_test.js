@@ -69,6 +69,8 @@ void describe("registerHike_unit", () => {
       passagePoints: ["Chiaretto lake", "Viso Mozzo"],
       departureAt: "2099-11-01T06:00:00.000Z",
       expectedReturnAt: "2099-11-01T16:00:00.000Z",
+      partySize: null,
+      partyMembers: [],
     });
   });
 

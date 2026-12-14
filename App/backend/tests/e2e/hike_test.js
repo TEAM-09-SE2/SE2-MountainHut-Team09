@@ -162,7 +162,13 @@ void describe("POST /api/v1/hikes end-to-end", () => {
     const response = await request("POST", "/hikes", ada, body);
 
     assert.equal(response.status, 201);
-    assert.deepEqual(response.body, { id: response.body.id, ...body, createdAt: response.body.createdAt });
+    assert.deepEqual(response.body, {
+      id: response.body.id,
+      ...body,
+      createdAt: response.body.createdAt,
+      partySize: null,
+      partyMembers: [],
+    });    
     // The saved hike is a copy: the predefined hike keeps its own passage points.
     assert.deepEqual((await predefinedHike(ada)).passagePoints, ["Chiaretto lake", "Viso Mozzo"]);
   });
