@@ -74,11 +74,22 @@ function SlotCard({ slot, date, status }) {
 
 //The single day: one card per slot, stacked on small screens
 export default function DayOccupancyView({ date, slots, statusOf }) {
+  const { booked, capacity } = slots.reduce(
+    (total, slot) => ({ booked: total.booked + slot.bookedSeats, capacity: total.capacity + slot.totalSeats }),
+    { booked: 0, capacity: 0 },
+  );
+
   return (
-    <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Slots of the day">
-      {slots.map((slot) => (
-        <SlotCard key={slot.id} slot={slot} date={date} status={statusOf(slot)} />
-      ))}
-    </ul>
+    <>
+      <section aria-labelledby="occupancy-day-total" className="mb-4 rounded-2xl border border-slate-100 bg-white p-4">
+        <h2 id="occupancy-day-total" className="font-bold">Daily total</h2>
+        <p className="text-sm text-slate-600">{seatsLabel(booked)} booked out of {capacity}</p>
+      </section>
+      <ul className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Slots of the day">
+        {slots.map((slot) => (
+          <SlotCard key={slot.id} slot={slot} date={date} status={statusOf(slot)} />
+        ))}
+      </ul>
+    </>
   );
 }
