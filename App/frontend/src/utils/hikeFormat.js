@@ -183,10 +183,22 @@ export const isHikeFormDirty = (values) =>
       values.expectedReturnAt,
   );
 
-//Where a hike is with respect to now, for the "My hikes" list
+const KNOWN_HIKE_STATUSES = new Set(["planned", "in_progress", "completed", "cancelled"]);
+
+// State of a hike for the "My hikes" list: uses the server `status` when present,
+// with a fallback for partial objects in unit tests.
 export const hikeStatus = (hike, now = new Date()) => {
-  const time = now.getTime();
-  if (new Date(hike.departureAt).getTime() > time) return "upcoming";
-  if (new Date(hike.expectedReturnAt).getTime() > time) return "in-progress";
-  return "past";
+  if (hike?.status && KNOWN_HIKE_STATUSES.has(hike.status)) {
+    return hike.status;
+  }
+  if (hike?.completedAt) {
+    return new Date(hike.completedAt).getTime() < new Date(hike.departureAt).getTime()
+      ? "cancelled"
+      : "completed";
+  }
+  return new Date(hike.departureAt).getTime() > now.getTime() ? "planned" : "in_progress";
 };
+
+// True when the server marks the active hike as past its expected return time
+export const isHikeOverdue = (hike) =>
+  hikeStatus(hike) === "in_progress" && Boolean(hike?.overdue);

@@ -18,8 +18,15 @@ async function getMyHikes(req, res) {
   res.status(200).json(hikes);
 }
 
+// POST /api/v1/hikes/:id/complete (hiker only, own hikes)
+async function completeHike(req, res) {
+  const hike = await hikeService.completeHike(req.user.id, req.params.id);
+  res.status(200).json(hike);
+}
+
 export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
+  completeHike,
 };

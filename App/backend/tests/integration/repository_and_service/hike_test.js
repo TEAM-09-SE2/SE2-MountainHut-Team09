@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 
 import pool from "../../../src/database/connection.js";
-import { ConflictError, UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
+import { ConflictError, NotFoundError, UnprocessableEntityError } from "../../../src/errors/ErrorClass.js";
 import hikeService from "../../../src/services/hike.service.js";
 import { purgeTestUsers } from "../../helpers/testData.js";
 
@@ -91,6 +91,9 @@ void describe("hike repository and service integration", () => {
       departureAt: body.departureAt,
       expectedReturnAt: body.expectedReturnAt,
       createdAt: stored.created_at.toISOString(),
+      completedAt: null,
+      status: "planned",
+      overdue: false,
     });
     assert.equal(stored.destination, "Monviso summit");
     assert.deepEqual(stored.passage_points, ["Chiaretto lake", "Viso Mozzo"]);
@@ -189,5 +192,131 @@ void describe("hike repository and service integration", () => {
         { destination: `${PREDEFINED_PREFIX} B`, route: "Route B", passagePoints: [] },
       ],
     );
+  });
+
+  // Uses PostgreSQL to verify a hike completed after departure gets status "completed" and overdue false.
+  void it("marks an in-progress overdue hike as completed and clears overdue", async () => {
+    const { rows: [inserted] } = await pool.query(
+      `INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
+       VALUES ($1, 'Overdue summit', 'Via Sud', '{}', $2::timestamptz, $3::timestamptz)
+       RETURNING id`,
+      [ada.id, inHours(-5), inHours(-1)],
+    );
+
+    const beforeList = await hikeService.getMyHikes(ada.id);
+    const beforeHike = beforeList.find((h) => h.id === inserted.id);
+    assert.equal(beforeHike.status, "in_progress");
+    assert.equal(beforeHike.overdue, true);
+
+    const completed = await hikeService.completeHike(ada.id, String(inserted.id));
+
+    assert.equal(completed.id, inserted.id);
+    assert.equal(completed.status, "completed");
+    assert.equal(completed.overdue, false);
+    assert.ok(completed.completedAt);
+    assert.ok(new Date(completed.completedAt).getTime() >= new Date(completed.departureAt).getTime());
+  });
+
+  // Uses PostgreSQL to verify completing a planned hike before its departure marks it as cancelled.
+  void it("marks a planned hike completed before departure as cancelled", async () => {
+    const registered = await hikeService.registerHike(ada.id, hikeBody({ destination: "Cancelled hike" }));
+    assert.equal(registered.status, "planned");
+
+    const cancelled = await hikeService.completeHike(ada.id, String(registered.id));
+
+    assert.equal(cancelled.id, registered.id);
+    assert.equal(cancelled.status, "cancelled");
+    assert.equal(cancelled.overdue, false);
+    assert.ok(new Date(cancelled.completedAt).getTime() < new Date(cancelled.departureAt).getTime());
+  });
+
+  // Uses PostgreSQL to verify a hike can be completed only once and preserves the first completedAt.
+  void it("refuses completing an already completed or cancelled hike with 409 HIKE_ALREADY_COMPLETED", async () => {
+    const registered = await hikeService.registerHike(ada.id, hikeBody({ destination: "Complete once" }));
+    const first = await hikeService.completeHike(ada.id, String(registered.id));
+
+    await assertRejected(
+      hikeService.completeHike(ada.id, String(registered.id)),
+      ConflictError,
+      409,
+      "HIKE_ALREADY_COMPLETED",
+    );
+
+    const [stored] = (await pool.query("SELECT completed_at FROM hike WHERE id = $1", [registered.id])).rows;
+    assert.equal(stored.completed_at.toISOString(), first.completedAt);
+  });
+
+  // Uses PostgreSQL to verify two concurrent completion calls succeed once and reject the second with 409.
+  void it("completes the hike once when two requests arrive at the same time", async () => {
+    const registered = await hikeService.registerHike(ada.id, hikeBody({ destination: "Concurrent complete" }));
+
+    const results = await Promise.allSettled([
+      hikeService.completeHike(ada.id, String(registered.id)),
+      hikeService.completeHike(ada.id, String(registered.id)),
+    ]);
+
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+    const rejected = results.find((r) => r.status === "rejected");
+    assert.equal(rejected.reason.statusCode, 409);
+    assert.equal(rejected.reason.code, "HIKE_ALREADY_COMPLETED");
+  });
+
+  // Uses PostgreSQL to verify a hiker cannot complete another hiker's hike or a non-existent hike.
+  void it("refuses completing another hiker's hike or a missing hike with 404 HIKE_NOT_FOUND", async () => {
+    const adasHike = await hikeService.registerHike(ada.id, hikeBody({ destination: "Ada private hike" }));
+
+    await assertRejected(
+      hikeService.completeHike(grace.id, String(adasHike.id)),
+      NotFoundError,
+      404,
+      "HIKE_NOT_FOUND",
+    );
+    await assertRejected(
+      hikeService.completeHike(ada.id, "99999999"),
+      NotFoundError,
+      404,
+      "HIKE_NOT_FOUND",
+    );
+  });
+
+  // Uses PostgreSQL to verify MH-20 overlap rules with MH-22:
+  // cancelled hikes do not block overlaps; completed hikes count only until completedAt.
+  void it("allows rebooking after cancellation and after early completion", async () => {
+    // 1) Cancelled hike frees the entire window
+    const cancelledWindow = nextWindow();
+    const toCancel = await hikeService.registerHike(grace.id, hikeBody(cancelledWindow));
+    await hikeService.completeHike(grace.id, String(toCancel.id));
+
+    const rebookedAfterCancel = await hikeService.registerHike(grace.id, hikeBody(cancelledWindow));
+    assert.equal(rebookedAfterCancel.departureAt, cancelledWindow.departureAt);
+
+    // 2) Early-completed hike counts only on [departureAt, completedAt)
+    const { rows: [earlyRow] } = await pool.query(
+      `INSERT INTO hike (hiker_id, destination, route, passage_points, departure_at, expected_return_at)
+       VALUES ($1, 'Early finish', 'Via Nord', '{}', $2::timestamptz, $3::timestamptz)
+       RETURNING id`,
+      [grace.id, inHours(-1), inHours(6)],
+    );
+
+    // Before early completion, a hike inside [now, expectedReturnAt) overlaps and is refused
+    await assertRejected(
+      hikeService.registerHike(
+        grace.id,
+        hikeBody({ departureAt: inHours(0.1), expectedReturnAt: inHours(3) }),
+      ),
+      ConflictError,
+      409,
+      "OVERLAPPING_HIKE",
+    );
+
+    // After early completion, the remaining window [completedAt, expectedReturnAt) is freed
+    const earlyCompleted = await hikeService.completeHike(grace.id, String(earlyRow.id));
+    assert.equal(earlyCompleted.status, "completed");
+
+    const afterEarlyReturn = await hikeService.registerHike(
+      grace.id,
+      hikeBody({ departureAt: inHours(0.1), expectedReturnAt: inHours(3) }),
+    );
+    assert.equal(afterEarlyReturn.status, "planned");
   });
 });
