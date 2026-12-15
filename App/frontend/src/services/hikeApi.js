@@ -83,3 +83,15 @@ export const updateHikeParty = async (hikeId, party) => {
   });
   return handleResponse(response);
 };
+
+/**
+ * Marks a registered hike as safely completed (or cancels it if before departure).
+ * @param {number|string} hikeId
+ */
+export const completeHike = async (hikeId) => {
+  const response = await fetch(`${API_BASE_URL}/hikes/${hikeId}/complete`, {
+    method: "POST",
+    credentials: "include",
+  });
+  return handleResponse(response);
+};

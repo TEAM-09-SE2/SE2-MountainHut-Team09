@@ -115,6 +115,10 @@ Logged-in hikers list the predefined hikes with `GET /api/v1/predefined-hikes`, 
 
 The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database without seed data has none. A development database created from an older `schema.sql` may lack the `hike`, `predefined_hike`, `hike_party_member` and `hike_alert` tables, the `completed_at` and `party_size` columns of `hike`, or the `CHECK` constraints of `hike` and `predefined_hike` on `destination` and `route`. Recreate it from the current `schema.sql` and `seed.sql` if its data can be lost.
 
+## Safe arrival (MH-22)
+
+A logged-in hiker marks one of their own hikes as completed with `POST /api/v1/hikes/:id/complete`, at any time. The backend sets `hike.completed_at` once, with the database clock; a hike completed before its departure is cancelled. The hike responses of MH-20 also return `completedAt`, `status` (`planned`, `in_progress`, `completed`, `cancelled`) and `overdue`, computed in SQL with `now()`, so no status column is stored. In the MH-20 overlap check, a completed hike counts only until `completed_at` and a cancelled one not at all. The update keeps `completed_at IS NULL` in its `WHERE`, so two requests at the same time complete the hike once: the second one gets `409 HIKE_ALREADY_COMPLETED`. See the [MH-22 API contract](../../documentation/api.md#mh-22--confirm-safe-arrival).
+
 ## Story implementation guides
 
 - [MH-01 - Book a table](../../documentation/stories_detail/MH-01-book-a-table.md)

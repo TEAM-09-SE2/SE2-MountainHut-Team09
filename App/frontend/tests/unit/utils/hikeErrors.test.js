@@ -1,4 +1,5 @@
 import {
+  describeCompleteHikeError,
   describeLoadError,
   describeMyHikesError,
   describeRegisterError,
@@ -91,6 +92,37 @@ describe("hikeErrors", () => {
       expect(describeMyHikesError({})).toMatch(/could not reach the server/i);
       expect(describeMyHikesError({ status: 403 })).toBe("Only hikers can see registered hikes.");
       expect(describeMyHikesError({ status: 502 })).toMatch(/Something went wrong on our side/i);
+    });
+  });
+
+  describe("describeCompleteHikeError", () => {
+    it("maps 401 and PASSWORD_CHANGE_REQUIRED to auth handoffs", () => {
+      expect(describeCompleteHikeError({ status: 401 })).toEqual({ auth: "login" });
+      expect(describeCompleteHikeError({ code: "PASSWORD_CHANGE_REQUIRED" })).toEqual({
+        auth: "password",
+      });
+    });
+
+    it("maps 403, 404, 409 and 400 errors to user-friendly messages", () => {
+      expect(describeCompleteHikeError({ status: 403, code: "FORBIDDEN_ROLE" })).toEqual({
+        message: "Only hikers can mark a hike as completed.",
+      });
+      expect(describeCompleteHikeError({ status: 409, code: "HIKE_ALREADY_COMPLETED" })).toEqual({
+        message: "This hike has already been marked as completed or cancelled.",
+      });
+      expect(describeCompleteHikeError({ status: 404, code: "HIKE_NOT_FOUND" })).toEqual({
+        message: "This hike could not be found or does not belong to your account.",
+      });
+      expect(describeCompleteHikeError({ status: 400 })).toEqual({
+        message: "The selected hike is not valid.",
+      });
+    });
+
+    it("handles network errors and 5xx responses", () => {
+      expect(describeCompleteHikeError({}).message).toMatch(/could not reach the server/i);
+      expect(describeCompleteHikeError({ status: 500 }).message).toMatch(
+        /Something went wrong on our side/i,
+      );
     });
   });
 });

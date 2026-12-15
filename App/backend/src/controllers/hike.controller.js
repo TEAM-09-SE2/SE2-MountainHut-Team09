@@ -28,9 +28,16 @@ async function updateHikeParty(req, res) {
   res.status(200).json(hike);
 }
 
+// POST /api/v1/hikes/:id/complete (hiker only, own hikes)
+async function completeHike(req, res) {
+  const hike = await hikeService.completeHike(req.user.id, req.params.id);
+  res.status(200).json(hike);
+}
+
 export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
   updateHikeParty,
+  completeHike,
 };

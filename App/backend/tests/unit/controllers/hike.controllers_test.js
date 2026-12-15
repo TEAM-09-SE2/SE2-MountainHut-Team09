@@ -89,3 +89,36 @@ void describe("hikeController.getMyHikes", () => {
     assert.deepEqual(res.body, [registeredHike]);
   });
 });
+
+void describe("hikeController.completeHike", () => {
+  // Verifies the hike id and logged-in hiker id are passed to the service and answered with 200.
+  void it("completes the hike for the logged-in hiker and answers 200", async () => {
+    const completed = {
+      ...registeredHike,
+      completedAt: "2099-11-01T15:20:00.000Z",
+      status: "completed",
+      overdue: false,
+    };
+    const completeMock = mock.method(hikeService, "completeHike", async () => completed);
+    const res = createResponse();
+
+    await hikeController.completeHike({ user: hiker, params: { id: "18" } }, res);
+
+    assert.deepEqual(completeMock.mock.calls[0].arguments, [4, "18"]);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, completed);
+  });
+
+  // Verifies a service error reaches the error handler and no response is sent.
+  void it("propagates service errors without answering", async () => {
+    const failure = new ConflictError("The hike is already completed or cancelled.", "HIKE_ALREADY_COMPLETED");
+    mock.method(hikeService, "completeHike", async () => {
+      throw failure;
+    });
+    const res = createResponse();
+
+    await assert.rejects(hikeController.completeHike({ user: hiker, params: { id: "18" } }, res), (error) => error === failure);
+    assert.equal(res.status.mock.callCount(), 0);
+    assert.equal(res.json.mock.callCount(), 0);
+  });
+});

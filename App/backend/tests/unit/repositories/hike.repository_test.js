@@ -20,6 +20,9 @@ const hikeRow = {
   departure_at: new Date("2099-11-01T06:00:00.000Z"),
   expected_return_at: new Date("2099-11-01T16:00:00.000Z"),
   created_at: new Date("2099-10-31T08:00:00.000Z"),
+  completed_at: null,
+  status: "planned",
+  overdue: false,
 };
 
 const mappedHike = {
@@ -32,6 +35,9 @@ const mappedHike = {
   createdAt: "2099-10-31T08:00:00.000Z",
   partySize: null,
   partyMembers: [],
+  completedAt: null,
+  status: "planned",
+  overdue: false,
 };
 
 const newHike = {
@@ -120,5 +126,67 @@ void describe("findHikesByHikerId_unit", () => {
 
     assert.deepEqual(await hikeRepository.findHikesByHikerId(4), [mappedHike]);
     assert.deepEqual(queryMock.mock.calls[0].arguments[1], [4]);
+  });
+});
+
+void describe("completeHike_unit", () => {
+  const completedRow = {
+    id: 18,
+    destination: "Monviso summit",
+    route: "Via the Chiaretto lake",
+    passage_points: ["Chiaretto lake", "Viso Mozzo"],
+    departure_at: new Date("2099-11-01T06:00:00.000Z"),
+    expected_return_at: new Date("2099-11-01T16:00:00.000Z"),
+    created_at: new Date("2099-10-31T08:00:00.000Z"),
+    completed_at: new Date("2099-11-01T15:20:00.000Z"),
+    status: "completed",
+    overdue: false,
+  };
+
+  const mappedCompletedHike = {
+    id: 18,
+    destination: "Monviso summit",
+    route: "Via the Chiaretto lake",
+    passagePoints: ["Chiaretto lake", "Viso Mozzo"],
+    departureAt: "2099-11-01T06:00:00.000Z",
+    expectedReturnAt: "2099-11-01T16:00:00.000Z",
+    createdAt: "2099-10-31T08:00:00.000Z",
+    completedAt: "2099-11-01T15:20:00.000Z",
+    status: "completed",
+    overdue: false,
+  };
+
+  // Verifies an open hike of the hiker is updated once and returned mapped to camelCase.
+  void it("completes the hike and returns found true with the mapped hike", async () => {
+    const queryMock = mock.method(pool, "query", async () => ({ rows: [completedRow] }));
+
+    const result = await hikeRepository.completeHike(4, 18);
+
+    assert.deepEqual(result, { found: true, hike: mappedCompletedHike });
+    assert.equal(queryMock.mock.callCount(), 1);
+    assert.deepEqual(queryMock.mock.calls[0].arguments[1], [18, 4]);
+  });
+
+  // Verifies an already completed or cancelled hike of the hiker returns found true and hike null.
+  void it("returns found true and hike null when the hike was already completed", async () => {
+    const queryMock = mock.method(pool, "query", async (sql) =>
+      /UPDATE hike/.test(sql) ? { rows: [] } : { rows: [{ "?column?": 1 }] },
+    );
+
+    const result = await hikeRepository.completeHike(4, 18);
+
+    assert.deepEqual(result, { found: true, hike: null });
+    assert.equal(queryMock.mock.callCount(), 2);
+    assert.deepEqual(queryMock.mock.calls[1].arguments[1], [18, 4]);
+  });
+
+  // Verifies a missing hike or a hike belonging to another hiker returns found false and hike null.
+  void it("returns found false and hike null when the hike does not belong to the hiker", async () => {
+    const queryMock = mock.method(pool, "query", async () => ({ rows: [] }));
+
+    const result = await hikeRepository.completeHike(4, 999);
+
+    assert.deepEqual(result, { found: false, hike: null });
+    assert.equal(queryMock.mock.callCount(), 2);
   });
 });
