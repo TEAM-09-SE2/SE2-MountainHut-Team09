@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import HikeAlerts from "./components/alerts/HikeAlerts";
 import Home from "./pages/Home";
 import LoginPage from "./components/auth/LoginPage";
 import RegisterPage from "./components/auth/RegisterPage";
@@ -128,6 +129,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        {/* MH-24: the missing hiker alerts pop up over every page while staff are logged in */}
+        <HikeAlerts />
       </BrowserRouter>
     </AuthProvider>
   );

@@ -6,7 +6,8 @@ const FOCUSABLE =
 
 //A modal dialog: the page behind can't be scrolled, clicked or reached with Tab or a screen reader.
 //The focus starts on `initialFocusRef` (or the panel) and goes back to the opener when it closes.
-//Escape or a click outside calls `onClose`, except while `busy`.
+//Escape or a click outside calls `onClose`, except while `busy`. With `closeOnOutsideClick`
+//false only Escape and the dialog's own buttons close it.
 export default function ModalDialog({
   role = "dialog",
   labelledBy,
@@ -14,6 +15,7 @@ export default function ModalDialog({
   initialFocusRef,
   returnFocusRef,
   busy = false,
+  closeOnOutsideClick = true,
   onClose,
   className = "max-w-md",
   children,
@@ -25,6 +27,9 @@ export default function ModalDialog({
   useEffect(() => {
     const opener = document.activeElement;
     const appRoot = document.getElementById("root");
+    //A dialog can open over another one (an MH-24 alert over a page's dialog): the page behind
+    //stays locked until the dialog that locked it closes
+    const pageWasLocked = appRoot?.hasAttribute("inert");
     const { overflow, paddingRight } = document.body.style;
     const scrollbarWidth =
       window.innerWidth - document.documentElement.clientWidth;
@@ -37,7 +42,7 @@ export default function ModalDialog({
     (initialFocusRef?.current ?? panelRef.current)?.focus();
 
     return () => {
-      appRoot?.removeAttribute("inert");
+      if (!pageWasLocked) appRoot?.removeAttribute("inert");
       document.body.style.overflow = overflow;
       document.body.style.paddingRight = paddingRight;
       //Back to the button that opened the dialog, or to a fallback when that button is gone
@@ -62,7 +67,7 @@ export default function ModalDialog({
       }
     };
     const handleOutsideClick = (event) => {
-      if (event.target === backdrop) close();
+      if (closeOnOutsideClick && event.target === backdrop) close();
     };
 
     overlay.addEventListener("keydown", handleKeyDown);
@@ -71,7 +76,7 @@ export default function ModalDialog({
       overlay.removeEventListener("keydown", handleKeyDown);
       backdrop.removeEventListener("mousedown", handleOutsideClick);
     };
-  }, [busy, onClose]);
+  }, [busy, closeOnOutsideClick, onClose]);
 
   //The overlay scrolls, so a dialog taller than the screen (big text zoom, phone in landscape)
   //can still be read to the end
