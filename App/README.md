@@ -16,7 +16,7 @@ The application includes MH-01 through MH-08 and MH-20. See the [implementation 
 ## Run locally without Docker
 
 1. Start a local PostgreSQL service, create an application role and `mountainhut_db`, then configure `App/docker/.env` with the local connection values, a private `JWT_SECRET`, and `CLIENT_URL=http://localhost:5173`. See the [repository setup guide](../README.md#local-postgresql-no-docker).
-2. Apply `docker/postgres/schema.sql` once to the empty database. For a disposable demo database, also apply `docker/postgres/seed.sql` to load test users and slots.
+2. Apply `docker/postgres/schema.sql` once to the empty database. For a disposable demo database, also apply `docker/postgres/seed.sql` to load test users, slots, reservations and hikes.
 3. Run the backend commands in one terminal at the repository root.
 
    ```powershell

@@ -8,7 +8,7 @@ See the [implementation status](../../documentation/implementation-status.md) fo
 
 1. Start PostgreSQL and create an application role plus an empty `mountainhut_db` database.
 2. If `App/docker/.env` does not exist, copy `App/docker/.env.example` to that path. Set the local database values (`DB_HOST=localhost`, `DB_PORT=5432`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`), replace the example `JWT_SECRET`, and set `CLIENT_URL` to the frontend origin used for CORS and password-reset links.
-3. Apply `App/docker/postgres/schema.sql` once to the empty database. Do not rerun it as a migration; it contains `ALTER TABLE ... ADD CONSTRAINT` statements.
+3. Apply `App/docker/postgres/schema.sql` to the empty database. Running it again is harmless, but it is not a migration: existing tables are skipped and do not get new columns or constraints.
 4. Run the backend in `App/backend`.
 
    ```powershell
@@ -113,7 +113,7 @@ The public `GET /api/v1/slots?date=` returns the `menu` of each slot (`null` whe
 
 Logged-in hikers list the predefined hikes with `GET /api/v1/predefined-hikes`, register a hike with `POST /api/v1/hikes` and list their own hikes with `GET /api/v1/me/hikes`. The departure must be in the future and the hike must not overlap another hike of the same hiker. A per-hiker advisory lock makes these checks and the insert run one at a time for each hiker. See the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike).
 
-The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database without seed data has none. A development database created from an older `schema.sql` may lack the `hike` and `predefined_hike` tables, or their `CHECK` constraints on `destination` and `route`. Recreate it from the current `schema.sql` and `seed.sql` if its data can be lost.
+The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database without seed data has none. A development database created from an older `schema.sql` may lack the `hike`, `predefined_hike`, `hike_party_member` and `hike_alert` tables, the `completed_at` and `party_size` columns of `hike`, or the `CHECK` constraints of `hike` and `predefined_hike` on `destination` and `route`. Recreate it from the current `schema.sql` and `seed.sql` if its data can be lost.
 
 ## Story implementation guides
 
