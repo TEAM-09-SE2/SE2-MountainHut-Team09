@@ -21,6 +21,13 @@ const hikerName = ({ hiker }) => `${hiker.firstName} ${hiker.lastName}`;
 export const hoursLateLabel = (hoursLate) =>
   hoursLate >= LAST_ALERT_HOURS ? `at least ${LAST_ALERT_HOURS} h` : `${hoursLate} h`;
 
+// The MH-21 page. Without CLIENT_URL the email is still sent, only without the link.
+function activeHikesUrl() {
+  const clientUrl = process.env.CLIENT_URL;
+  if (!clientUrl) return undefined;
+  return new URL("staff/hikes", clientUrl.endsWith("/") ? clientUrl : `${clientUrl}/`).toString();
+}
+
 function buildAlertEmail(alert) {
   const { hike } = alert;
   if (alert.kind === "returned") {
@@ -50,6 +57,7 @@ function buildAlertEmail(alert) {
       departure: formatDateTime(hike.departureAt),
       expectedReturn: formatDateTime(hike.expectedReturnAt),
       hoursLabel,
+      activeHikesUrl: activeHikesUrl(),
     }),
   };
 }

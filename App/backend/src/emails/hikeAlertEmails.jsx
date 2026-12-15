@@ -68,6 +68,8 @@ export function MissingHikerEmail({
   departure,
   expectedReturn,
   hoursLabel,
+  // Link to the active hikes page; left out when CLIENT_URL is not set
+  activeHikesUrl,
 }) {
   requireText({ hikerName, destination, route, departure, expectedReturn, hoursLabel }, "missing hiker email");
 
@@ -99,6 +101,13 @@ export function MissingHikerEmail({
       </Detail>
       <Detail label="Departure">{departure}</Detail>
       <Detail label="Expected return">{expectedReturn}</Detail>
+      {activeHikesUrl && (
+        <Section style={styles.buttonWrapper}>
+          <a href={activeHikesUrl} style={styles.button}>
+            Open active hikes
+          </a>
+        </Section>
+      )}
     </Layout>
   );
 }
@@ -155,6 +164,17 @@ const styles = {
     letterSpacing: "0.5px",
     textTransform: "uppercase",
     margin: "0",
+  },
+  buttonWrapper: { textAlign: "center", marginTop: "8px" },
+  button: {
+    backgroundColor: "#2E5138",
+    borderRadius: "8px",
+    color: "#F4F2EA",
+    display: "inline-block",
+    fontSize: "15px",
+    fontWeight: "600",
+    padding: "12px 28px",
+    textDecoration: "none",
   },
   notice: {
     backgroundColor: "#FEF3C7",
