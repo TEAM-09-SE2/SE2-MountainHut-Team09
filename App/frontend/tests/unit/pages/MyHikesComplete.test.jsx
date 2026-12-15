@@ -85,7 +85,7 @@ describe("MyHikes – confirm safe arrival (MH-22)", () => {
 
     const planned = await screen.findByTestId("hike-22");
     const started = screen.getByTestId("hike-18");
-    expect(within(planned).getAllByRole("button").map((b) => b.textContent.trim())).toEqual([CANCEL]);
+    expect(within(planned).getAllByRole("button").map((b) => b.textContent.trim())).toEqual(["Edit party", CANCEL]);
     expect(within(started).getAllByRole("button").map((b) => b.textContent.trim())).toEqual([COMPLETE]);
   });
 

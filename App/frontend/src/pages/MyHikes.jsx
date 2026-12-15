@@ -61,8 +61,8 @@ function HikeCard({
   const overdue = isHikeOverdue(hike);
   const canComplete = status === "planned" || status === "in_progress";
   const isFinal = status === "completed" || status === "cancelled";
-  // MH-23: the party can be changed until the departure
-  const editableParty = !isFinal && canEditParty(hike);
+  // MH-23: the party can be changed until the departure (only while planned)
+  const editableParty = status === "planned" && canEditParty(hike);
 
   return (
     <li
