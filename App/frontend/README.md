@@ -35,7 +35,7 @@ Every API client builds its URLs from `API_ORIGIN` in `src/api/apiOrigin.js`, wh
 | `/staff/bookings?date=&slot=` | Employee or warden | Filter bookings by day, slot, and status, and see when and by whom a booking was cancelled (MH-05/MH-07/MH-08) |
 | `/staff/reserve` | Employee or warden | Book for an existing, full new, or temporary hiker (MH-07) |
 | `/staff/menus?date=&slot=` | Employee or warden | Write, reuse, and remove the menu of each slot until it starts (MH-10) |
-| `/staff/occupancy?view=&date=&slot=` | Employee or warden | Booked and free seats of every slot of a week or a day, per table, read only (MH-12) |
+| `/staff/occupancy?view=&date=&slot=` | Employee or warden | Booked and free seats by slot and table for a week or day, with a daily total (MH-12) |
 | `/staff/employees` | Warden | List and create employee accounts |
 
 `AuthProvider` stores login results and loads `/auth/me` on startup. Both endpoints return `mustChangePassword`. `ProtectedRoute` checks the session and allowed roles. `PasswordChangeGate` redirects users with a temporary password to `/change-password`, where they can also sign out.

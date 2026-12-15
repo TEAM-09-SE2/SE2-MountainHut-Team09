@@ -35,6 +35,7 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | MH-09 | [Repeat a weekly schedule](stories_detail/MH-09-repeat-a-weekly-schedule.md) | Staff copy-week flow and API to repeat a week's meal slots across 1 to 12 future weeks, optionally copying menus |
 | MH-10 | [Define menus](stories_detail/MH-10-define-menus.md) | Staff menus page and API for writing, reusing, and removing slot menus until the slot starts |
 | MH-11 | [View meal details](stories_detail/MH-11-view-meal-details.md) | Public meals page with the slots of a day, their seats and their menus; `menu` in the public slot list |
+| MH-12 | [Monitor occupancy](api.md#mh-12--monitor-occupancy) | Staff occupancy page with week and day views, totals by slot and table, and a daily kitchen total |
 | MH-20 | [Register a hike](stories_detail/MH-20-register-a-hike.md) | Hikers register planned hikes, typed or from a predefined hike, and see their own hikes |
 
 ### Planned for sprint 4
@@ -43,13 +44,10 @@ These stories are designed in the API and database references, but not implement
 
 | Story | Design | Availability on this branch |
 | --- | --- | --- |
-| MH-12 | [Monitor occupancy](api.md#mh-12--monitor-occupancy) | Not implemented |
 | MH-21 | [View active hikes](api.md#mh-21--view-active-hikes) | Not implemented; uses the completion of MH-22 and the party of MH-23 |
 | MH-22 | [Confirm safe arrival](api.md#mh-22--confirm-safe-arrival) | Not implemented; changes the overlap rule of MH-20 |
 | MH-23 | [Register party members](api.md#mh-23--register-party-members) | Not implemented; extends hike registration (MH-20) |
 | MH-24 | [Identify overdue hikers](api.md#mh-24--identify-overdue-hikers) | Not implemented; depends on MH-21 and MH-22 |
-
-The other stories from MH-12 onwards are product requirements, not implemented capabilities. Prototype frames and schema fields alone do not establish that an application flow is available.
 
 ## Keeping the guides aligned
 

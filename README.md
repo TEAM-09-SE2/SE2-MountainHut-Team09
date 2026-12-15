@@ -6,7 +6,7 @@
   <p><strong>React 18</strong> · <strong>Vite 8</strong> · <strong>Express 5</strong> · <strong>PostgreSQL</strong></p>
 </div>
 
-The application includes MH-01 through MH-11 and MH-20 (register a hike), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
+The application includes MH-01 through MH-12 and MH-20 (register a hike), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
 
 Developed by Team 09 as the semester project for the **Software Engineering II** course at Politecnico di Torino.
 
@@ -42,9 +42,10 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-09 | Repeat a weekly schedule | Staff copy the meal slots and tables of one week into 1 to 12 future weeks, optionally with their menus. Target weeks with bookings are never replaced. |
 | MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
 | MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
+| MH-12 | Monitor occupancy | Staff see booked and free seats by week, day, slot and table, with a daily total for the kitchen. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
 
-MH-12 (monitor occupancy), MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are planned for sprint 4: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
+MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are planned for sprint 4. Their API and database designs are in the [API reference](documentation/api.md) and the [database reference](documentation/database.md).
 
 See [context.md](context.md) for the full domain description and terminology.
 
