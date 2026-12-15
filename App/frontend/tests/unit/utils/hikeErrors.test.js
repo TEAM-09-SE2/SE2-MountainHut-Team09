@@ -17,6 +17,15 @@ describe("hikeErrors", () => {
       });
     });
 
+    it("maps 400 party validation messages to the party section", () => {
+      const result = describeRegisterError({
+        status: 400,
+        message: "partyMembers cannot have more members than partySize - 1",
+      });
+      expect(result.field).toBe("party");
+      expect(result.message).toMatch(/members need a number of people/i);
+    });
+
     it("maps 409 OVERLAPPING_HIKE to a form-level conflict message", () => {
       const result = describeRegisterError({ status: 409, code: "OVERLAPPING_HIKE" });
       expect(result.field).toBeUndefined();

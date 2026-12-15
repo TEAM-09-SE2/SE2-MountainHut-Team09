@@ -259,3 +259,144 @@ describe("RegisterHike integration", () => {
     expect(await screen.findByText("My hikes destination page")).toBeInTheDocument();
   });
 });
+
+describe("RegisterHike party integration (MH-23)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    fetchPredefinedHikes.mockResolvedValue(PROPOSED_HIKES);
+  });
+
+  function renderHikerRegisterPage() {
+    useAuth.mockReturnValue({
+      user: { id: 1, firstName: "Alice", lastName: "Rossi", role: "hiker", mustChangePassword: false },
+      setUser: vi.fn(),
+    });
+
+    return render(
+      <MemoryRouter initialEntries={["/my-hikes/new"]}>
+        <Routes>
+          <Route path="/my-hikes/new" element={<RegisterHike />} />
+          <Route path="/my-hikes" element={<div>My hikes destination page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("updates the live 'Who is going' summary panel and keeps party details when choosing a predefined hike", async () => {
+    const user = userEvent.setup();
+    renderHikerRegisterPage();
+
+    const summary = screen.getByTestId("party-summary");
+    expect(summary).toHaveTextContent("Not given");
+
+    await user.type(screen.getByLabelText(/how many people are going/i), "3");
+    await user.click(screen.getByRole("button", { name: /add a member\s*\(2 more\)/i }));
+    await user.type(screen.getByLabelText("First name *"), "Marco");
+    await user.type(screen.getByLabelText("Last name *"), "Neri");
+    await user.type(screen.getByLabelText("Phone · optional"), "3337654321");
+
+    expect(summary).toHaveTextContent("3 people");
+    expect(summary).toHaveTextContent("Alice Rossi");
+    expect(summary).toHaveTextContent("Marco Neri");
+    expect(summary).toHaveTextContent("1 person without details");
+
+    // Selecting a predefined hike preserves the entered party
+    const useButton = await screen.findByRole("button", {
+      name: /use the hike to monviso summit/i,
+    });
+    await user.click(useButton);
+
+    expect(screen.getByLabelText(/destination/i)).toHaveValue("Monviso summit");
+    expect(screen.getByLabelText(/how many people are going/i)).toHaveValue("3");
+    expect(screen.getByLabelText("First name *")).toHaveValue("Marco");
+  });
+
+  it("asks confirmation before leaving when only party fields were filled", async () => {
+    const user = userEvent.setup();
+    renderHikerRegisterPage();
+    await screen.findByText("Monviso summit");
+
+    await user.type(screen.getByLabelText(/how many people are going/i), "2");
+    await user.click(screen.getByRole("button", { name: /^cancel$/i }));
+
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("submits partySize and partyMembers and displays the saved party on the confirmation screen", async () => {
+    const user = userEvent.setup();
+    registerHike.mockResolvedValueOnce({
+      id: 42,
+      destination: "Monviso summit",
+      route: "Via the Chiaretto lake",
+      passagePoints: [],
+      departureAt: "2099-11-01T06:00:00.000Z",
+      expectedReturnAt: "2099-11-01T16:00:00.000Z",
+      createdAt: "2099-10-31T08:00:00.000Z",
+      partySize: 3,
+      partyMembers: [{ id: 7, firstName: "Marco", lastName: "Neri", phone: "3337654321" }],
+    });
+
+    renderHikerRegisterPage();
+    await screen.findByText("Monviso summit");
+
+    await user.type(screen.getByLabelText(/destination/i), "Monviso summit");
+    await user.type(screen.getByLabelText(/route description/i), "Via the Chiaretto lake");
+    fireEvent.change(screen.getByLabelText(/planned departure/i), {
+      target: { value: "2099-11-01T07:00" },
+    });
+    fireEvent.change(screen.getByLabelText(/expected return/i), {
+      target: { value: "2099-11-01T17:00" },
+    });
+
+    await user.type(screen.getByLabelText(/how many people are going/i), "3");
+    await user.click(screen.getByRole("button", { name: /add a member\s*\(2 more\)/i }));
+    await user.type(screen.getByLabelText("First name *"), "Marco");
+    await user.type(screen.getByLabelText("Last name *"), "Neri");
+    await user.type(screen.getByLabelText("Phone · optional"), "3337654321");
+
+    await user.click(screen.getByRole("button", { name: /register hike/i }));
+
+    expect(registerHike).toHaveBeenCalledWith({
+      destination: "Monviso summit",
+      route: "Via the Chiaretto lake",
+      passagePoints: [],
+      departureAt: "2099-11-01T07:00:00+01:00",
+      expectedReturnAt: "2099-11-01T17:00:00+01:00",
+      partySize: 3,
+      partyMembers: [{ firstName: "Marco", lastName: "Neri", phone: "3337654321" }],
+    });
+
+    expect(await screen.findByText("Your itinerary and your party have been saved.")).toBeInTheDocument();
+    const savedParty = screen.getByTestId("hike-party");
+    expect(savedParty).toHaveTextContent("3 people");
+    expect(savedParty).toHaveTextContent("Alice Rossi");
+    expect(savedParty).toHaveTextContent("Marco Neri");
+    expect(savedParty).toHaveTextContent("1 person without details");
+  });
+
+  it("shows backend 400 party errors under the party section", async () => {
+    const user = userEvent.setup();
+    registerHike.mockRejectedValueOnce(
+      Object.assign(new Error("partyMembers cannot exceed partySize - 1"), {
+        status: 400,
+        code: "INVALID_INPUT",
+      }),
+    );
+
+    renderHikerRegisterPage();
+    await screen.findByText("Monviso summit");
+
+    await user.type(screen.getByLabelText(/destination/i), "Monviso summit");
+    await user.type(screen.getByLabelText(/route description/i), "Via the Chiaretto lake");
+    fireEvent.change(screen.getByLabelText(/planned departure/i), {
+      target: { value: "2099-11-01T07:00" },
+    });
+    fireEvent.change(screen.getByLabelText(/expected return/i), {
+      target: { value: "2099-11-01T17:00" },
+    });
+
+    await user.click(screen.getByRole("button", { name: /register hike/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/members need a number of people/i);
+  });
+});
