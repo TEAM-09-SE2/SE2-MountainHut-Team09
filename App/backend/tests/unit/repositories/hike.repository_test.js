@@ -151,6 +151,8 @@ void describe("completeHike_unit", () => {
     departureAt: "2099-11-01T06:00:00.000Z",
     expectedReturnAt: "2099-11-01T16:00:00.000Z",
     createdAt: "2099-10-31T08:00:00.000Z",
+    partySize: null,
+    partyMembers: [],
     completedAt: "2099-11-01T15:20:00.000Z",
     status: "completed",
     overdue: false,

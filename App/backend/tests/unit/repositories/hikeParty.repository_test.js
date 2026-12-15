@@ -17,6 +17,9 @@ const hikeRow = {
   expected_return_at: new Date("2099-11-01T16:00:00.000Z"),
   created_at: new Date("2099-10-31T08:00:00.000Z"),
   party_size: 3,
+  completed_at: null,
+  status: "planned",
+  overdue: false,
 };
 
 const mappedHike = (partyMembers) => ({
@@ -29,6 +32,9 @@ const mappedHike = (partyMembers) => ({
   createdAt: "2099-10-31T08:00:00.000Z",
   partySize: 3,
   partyMembers,
+  completedAt: null,
+  status: "planned",
+  overdue: false,
 });
 
 const marco = { firstName: "Marco", lastName: "Neri", phone: "3337654321" };
