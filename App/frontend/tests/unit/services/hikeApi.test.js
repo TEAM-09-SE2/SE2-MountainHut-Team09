@@ -1,5 +1,6 @@
 import { API_ORIGIN } from "../../../src/api/apiOrigin";
 import {
+  fetchActiveHikes,
   fetchMyHikes,
   fetchPredefinedHikes,
   registerHike,
@@ -64,6 +65,20 @@ describe("hikeApi", () => {
 
     await expect(fetchMyHikes()).resolves.toEqual([]);
     expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/me/hikes`, {
+      method: "GET",
+      credentials: "include",
+    });
+  });
+
+  it("fetchActiveHikes calls GET /api/v1/staff/hikes/active with credentials", async () => {
+    const payload = [{ id: 18, destination: "Monviso summit", overdue: false, missing: false }];
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => payload,
+    });
+
+    await expect(fetchActiveHikes()).resolves.toEqual(payload);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/staff/hikes/active`, {
       method: "GET",
       credentials: "include",
     });
