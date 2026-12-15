@@ -146,7 +146,7 @@ function mapAlert(row) {
   return {
     id: row.id,
     kind: row.kind,
-    hoursLate: row.hours_late === null ? null : parseInt(row.hours_late, 10),
+    hoursLate: row.hours_late ?? null,
     createdAt: toIso(row.created_at),
     hike,
   };

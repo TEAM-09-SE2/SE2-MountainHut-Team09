@@ -8,7 +8,7 @@ export const ALERT_JOB_INTERVAL = 60 * 1000;
  * then one every minute. A run that is still going when the next one is due is not doubled.
  * Returns a function that stops the job.
  */
-export function startHikeAlertJob({ interval = ALERT_JOB_INTERVAL, service = hikeAlertService } = { interval: ALERT_JOB_INTERVAL }) {
+export function startHikeAlertJob({ interval = ALERT_JOB_INTERVAL, service = hikeAlertService } = {}) {
   let running = false;
 
   const run = async () => {
