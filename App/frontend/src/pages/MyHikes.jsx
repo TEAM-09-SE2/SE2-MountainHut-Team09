@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertCircle,
@@ -24,6 +24,14 @@ const STATUS_BADGES = {
   in_progress: { label: "In progress", className: "bg-amber-100 text-amber-800" },
   completed: { label: "Completed", className: "bg-emerald-100 text-emerald-800" },
   cancelled: { label: "Cancelled", className: "bg-slate-200 text-slate-700" },
+};
+
+const ALREADY_STARTED_CANCEL_MESSAGE =
+  "This hike has already started and can no longer be cancelled. If you have safely returned, mark it as completed.";
+
+const hasHikeStarted = (hike, nowMs = Date.now()) => {
+  const departureMs = new Date(hike?.departureAt).getTime();
+  return Number.isFinite(departureMs) && departureMs <= nowMs;
 };
 
 const cardSurfaceClass = (isFinal, overdue) => {
@@ -120,17 +128,50 @@ export default function MyHikes() {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [cardFeedback, setCardFeedback] = useState({});
+  const loadSeqRef = useRef(0);
+  const confirmedUpdatesRef = useRef(new Map());
+
+  const markHikeStarted = useCallback((hikeId) => {
+    setHikes((prev) =>
+      Array.isArray(prev)
+        ? prev.map((item) =>
+            item.id === hikeId && hikeStatus(item) === "planned"
+              ? { ...item, status: "in_progress" }
+              : item,
+          )
+        : prev,
+    );
+    setCardFeedback((prev) => ({
+      ...prev,
+      [hikeId]: { error: ALREADY_STARTED_CANCEL_MESSAGE },
+    }));
+  }, []);
 
   const load = useCallback(
     async ({ silent = false } = {}) => {
+      const requestId = ++loadSeqRef.current;
       if (!silent) {
         setLoading(true);
         setError("");
       }
       try {
         const list = await fetchMyHikes();
-        setHikes(Array.isArray(list) ? list : []);
+        if (requestId !== loadSeqRef.current) return;
+        const normalized = Array.isArray(list)
+          ? list.map((item) => {
+              const localClosed = confirmedUpdatesRef.current.get(item.id);
+              if (localClosed && !item.completedAt) {
+                return localClosed;
+              }
+              if (item.completedAt && localClosed) {
+                confirmedUpdatesRef.current.delete(item.id);
+              }
+              return item;
+            })
+          : [];
+        setHikes(normalized);
       } catch (err) {
+        if (requestId !== loadSeqRef.current) return;
         if (err.status === 401) {
           //Session expired: the route guard sends the hiker to the login page
           setUser(null);
@@ -144,7 +185,7 @@ export default function MyHikes() {
           setError(describeMyHikesError(err));
         }
       } finally {
-        if (!silent) {
+        if (!silent && requestId === loadSeqRef.current) {
           setLoading(false);
         }
       }
@@ -157,6 +198,10 @@ export default function MyHikes() {
   }, [load]);
 
   const handleRequestComplete = (hike) => {
+    if (hikeStatus(hike) === "planned" && hasHikeStarted(hike)) {
+      markHikeStarted(hike.id);
+      return;
+    }
     setCardFeedback((prev) => {
       const next = { ...prev };
       delete next[hike.id];
@@ -168,6 +213,11 @@ export default function MyHikes() {
   const handleConfirmComplete = async () => {
     if (!confirmTarget || submitting) return;
     const target = confirmTarget;
+    if (hikeStatus(target) === "planned" && hasHikeStarted(target)) {
+      setConfirmTarget(null);
+      markHikeStarted(target.id);
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -178,6 +228,7 @@ export default function MyHikes() {
           ? "Planned hike cancelled."
           : "Hike marked as safely completed.";
 
+      confirmedUpdatesRef.current.set(updatedHike.id, updatedHike);
       setHikes((prev) =>
         Array.isArray(prev)
           ? prev.map((item) => (item.id === updatedHike.id ? updatedHike : item))

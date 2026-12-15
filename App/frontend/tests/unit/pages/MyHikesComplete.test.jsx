@@ -201,18 +201,76 @@ describe("MyHikes – confirm safe arrival (MH-22)", () => {
     expect(fetchMyHikes).toHaveBeenCalledTimes(1);
   });
 
-  it("follows the server answer when a planned hike has started meanwhile and is saved as completed", async () => {
+  it("rejects cancellation if a planned hike has started meanwhile and asks the hiker to confirm their return", async () => {
     const hike = plannedHike();
+    const nowSpy = vi
+      .spyOn(Date, "now")
+      .mockReturnValue(new Date("2030-07-16T04:55:00.000Z").getTime());
     fetchMyHikes.mockResolvedValue([hike]);
-    completeHike.mockResolvedValueOnce(closed(hike, "completed", "2030-07-16T05:01:00.000Z"));
+    completeHike.mockResolvedValueOnce(closed(hike, "completed", "2030-07-16T05:02:00.000Z"));
     const user = renderPage();
     const card = await screen.findByTestId("hike-22");
 
-    await confirmFromCard(user, card, CANCEL);
+    // Open the cancel dialog before departure, then let time pass past departure
+    const dialog = await openDialog(user, card, CANCEL);
+    nowSpy.mockReturnValue(new Date("2030-07-16T05:01:00.000Z").getTime());
 
+    await user.click(within(dialog).getByRole("button", { name: CANCEL }));
+
+    expect(completeHike).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(within(card).getByText("In progress")).toBeInTheDocument();
+    expect(within(card).getByRole("alert")).toHaveTextContent(
+      /already started.*mark it as completed/i,
+    );
+    expect(within(card).queryByRole("button", { name: CANCEL })).toBeNull();
+
+    // Hiker must now explicitly confirm their return
+    await confirmFromCard(user, card, COMPLETE);
+
+    expect(completeHike).toHaveBeenCalledTimes(1);
     expect(await within(card).findByText("Hike marked as safely completed.")).toBeInTheDocument();
     expect(within(card).getByText("Completed")).toBeInTheDocument();
     expect(within(card).queryByText("Planned hike cancelled.")).toBeNull();
+    nowSpy.mockRestore();
+  });
+
+  it("does not let a late background refresh overwrite a newer completed hike", async () => {
+    const hikeA = inProgressHike({ id: 18, destination: "Monviso summit" });
+    const hikeB = inProgressHike({ id: 19, destination: "Punta Udine" });
+    const staleRefresh = Promise.withResolvers();
+
+    fetchMyHikes
+      .mockResolvedValueOnce([hikeA, hikeB])
+      .mockReturnValueOnce(staleRefresh.promise);
+    completeHike
+      .mockRejectedValueOnce(apiError(409, "HIKE_ALREADY_COMPLETED"))
+      .mockResolvedValueOnce(closed(hikeB, "completed", "2030-07-10T15:25:00.000Z"));
+
+    const user = renderPage();
+    const cardA = await screen.findByTestId("hike-18");
+    const cardB = screen.getByTestId("hike-19");
+
+    // 1) Hike A fails with 409 and starts a background refresh
+    await confirmFromCard(user, cardA, COMPLETE);
+    await waitFor(() => expect(fetchMyHikes).toHaveBeenCalledTimes(2));
+
+    // 2) Before that refresh finishes, Hike B is marked as completed
+    await confirmFromCard(user, cardB, COMPLETE);
+    expect(await within(cardB).findByText("Hike marked as safely completed.")).toBeInTheDocument();
+    expect(within(cardB).getByText("Completed")).toBeInTheDocument();
+
+    // 3) The older refresh resolves with Hike A updated but Hike B still "in_progress"
+    staleRefresh.resolve([
+      closed(hikeA, "completed", "2030-07-10T15:10:00.000Z"),
+      hikeB,
+    ]);
+
+    await waitFor(() => expect(within(cardA).getByText("Completed")).toBeInTheDocument());
+    expect(within(cardB).getByText("Completed")).toBeInTheDocument();
+    expect(within(cardB).queryByText("In progress")).toBeNull();
+    expect(within(cardB).queryByRole("button", { name: COMPLETE })).toBeNull();
+    expect(within(cardB).getByText("Hike marked as safely completed.")).toBeInTheDocument();
   });
 
   it("keeps the hike open after a network error and lets the hiker try again", async () => {
