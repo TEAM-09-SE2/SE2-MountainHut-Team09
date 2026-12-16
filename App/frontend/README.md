@@ -48,6 +48,15 @@ Both booking lists offer a confirmation dialog when the API marks a booking as c
 
 `ForgotPasswordPage` gives the same success message for a valid request whether or not the email belongs to an account. A successful request does not guarantee email delivery. `ResetPasswordPage` reads the token from the query string and submits matching passwords of at least eight characters; invalid/expired tokens offer a new recovery request. After a successful reset, the user follows the sign-in link. A logged-in user forced to change their password must log out before using recovery pages while the current gate remains in place.
 
+## MH-24 missing hiker alerts
+
+`components/alerts/HikeAlerts.jsx` is mounted once in `App.jsx`, so the alerts pop up over every page. While an employee or the warden is logged in (and has no temporary password to change), `hooks/useHikeAlerts.js` calls `GET /api/v1/staff/hike-alerts` (`services/hikeAlertApi.js`) at once and then every minute. Hikers never call it.
+
+- Each alert is shown once per browser and staff member: an alert counts as shown when its pop-up appears, and `utils/seenHikeAlerts.js` keeps the ids in `localStorage` (`mountainhut.hikeAlerts.seen.<user id>`), so a reload, another page or another tab does not show it again. Ids that can no longer come back are forgotten.
+- Several new alerts are shown one after the other ("1 of 2"), the missing ones first. A waiting alert that is no longer in the answer is dropped: a newer hourly alert of the same hike replaces it, or the hiker came back (the return alert follows). A hidden tab keeps its alerts until it is visible.
+- `HikeAlertDialog` has two looks. A missing alert (red) shows the hiker and their phone, the party size, the hike (destination, route, passage points, departure, expected return), how many hours late it is ("At least 6 hours late" for the last alert, with the expected return time) and a link to the active hikes page (`/staff/hikes`, MH-21). A return alert (green) says that the hiker is back and no follow-up action is required, with the time the hike was completed. The focus starts on the title; Escape acknowledges; a click outside does nothing (`ModalDialog` prop `closeOnOutsideClick`).
+- A 401 signs the user out in the app; a network or server error is retried at the next check. `utils/hikeAlertFormat.js` holds the labels and the hut-time formatting.
+
 ## API clients and components
 
 - `src/services/authApi.js`: authentication, ordinary password change, and password recovery.

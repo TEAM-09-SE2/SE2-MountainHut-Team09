@@ -1,4 +1,5 @@
 import app from "./app.js";
+import { startHikeAlertJob } from "./jobs/hikeAlertJob.js";
 
 const PORT = process.env.PORT || 4000;
 const HOST = process.env.HOST || "0.0.0.0";
@@ -41,6 +42,9 @@ function printStartupBanner() {
 
 const server = app.listen(PORT, HOST, () => {
   printStartupBanner();
+  // MH-24: alerts about missing hikers, every minute. Only here, not in app.js, so the
+  // tests that import the app do not start it
+  startHikeAlertJob();
 });
 
 server.on("error", (error) => {
