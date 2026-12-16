@@ -1,4 +1,5 @@
 import { MAX_DESTINATION_LENGTH, MAX_ROUTE_LENGTH, MAX_PASSAGE_POINTS, MAX_PASSAGE_POINT_LENGTH } from "./hikeFormat";
+import { PARTY_INVALID_MESSAGE, isPartyInputMessage } from "./partyErrors";
 
 const NETWORK_ERROR = "We could not reach the server. Check your connection and try again.";
 
@@ -22,6 +23,8 @@ const invalidInputField = (message = "") => {
   if (message.startsWith("expectedReturnAt")) {
     return ["expectedReturnAt", "The expected return date and time is not valid."];
   }
+  //MH-23: shown under the party section
+  if (isPartyInputMessage(message)) return ["party", PARTY_INVALID_MESSAGE];
   return null;
 };
 

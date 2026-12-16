@@ -1,6 +1,6 @@
 # Implementation status
 
-Mountain Hut implements MH-01 through MH-12 and MH-20. The integration of staff booking and password recovery in [PR #37](https://github.com/TEAM-09-SE2/SE2-MountainHut-Team09/pull/37) preserves employee management and booking cancellation.
+Mountain Hut implements MH-01 through MH-12, MH-20 and MH-23. The integration of staff booking and password recovery in [PR #37](https://github.com/TEAM-09-SE2/SE2-MountainHut-Team09/pull/37) preserves employee management and booking cancellation.
 
 | Area | Behavior |
 | --- | --- |
@@ -12,13 +12,14 @@ Mountain Hut implements MH-01 through MH-12 and MH-20. The integration of staff 
 | MH-11 | Any user, logged in or not, opens the Meals & menus page and sees the slots of a day with their times, free seats, booking status and menu. A slot without a menu says so. A bookable slot leads to the availability check with its day and time filled in. |
 | MH-12 | Employees and wardens open Occupancy to see booked and free seats by slot and table, switch between the week and daily kitchen totals, and open the bookings filtered to a slot. Refresh reads a new snapshot of confirmed bookings. |
 | MH-20 | Hikers register a planned hike with destination, route, optional passage points, departure and expected return, typed or started from a predefined hike, and see their own hikes. The departure must be in the future, and a hike cannot overlap another hike of the same hiker. |
+| MH-23 | Hikers give the number of people in the party, themself included, and the first name, last name and optional phone of the other members they know, when registering a hike. Both are optional, and the members can be fewer than the party. Until the departure, the party of a planned hike can be replaced from My hikes; a completed or cancelled hike cannot be changed. |
 | Employee accounts | Wardens list and create employee accounts. The API requires the warden role. |
 | Mandatory password change | Login returns `mustChangePassword`. Employees and full hikers created by staff change their temporary password before using protected features. |
 | Email password recovery | A single-use reset token expires after 24 hours. Confirmation replaces the password and consumes active tokens in one transaction. |
 
 ## Planned for sprint 4
 
-MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are designed in the [API reference](api.md) and the [database reference](database.md).
+MH-21 (view active hikes), MH-22 (confirm safe arrival) and MH-24 (identify overdue hikers) are designed in the [API reference](api.md) and the [database reference](database.md).
 
 ## Validation
 

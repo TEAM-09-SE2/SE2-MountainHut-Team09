@@ -162,10 +162,12 @@ void describe("POST /api/v1/hikes end-to-end", () => {
     const response = await request("POST", "/hikes", ada, body);
 
     assert.equal(response.status, 201);
-    assert.deepEqual(response.body, {
+   assert.deepEqual(response.body, {
       id: response.body.id,
       ...body,
       createdAt: response.body.createdAt,
+      partySize: null,
+      partyMembers: [],
       completedAt: null,
       status: "planned",
       overdue: false,
@@ -290,5 +292,35 @@ void describe("POST /api/v1/hikes/:id/complete end-to-end", () => {
     assertError(await request("POST", `/hikes/${created.id}/complete`, giulia), 403, "FORBIDDEN_ROLE");
     assertError(await request("POST", `/hikes/${created.id}/complete`, grace), 404, "HIKE_NOT_FOUND");
     assertError(await request("POST", "/hikes/invalid-id/complete", ada), 400, "INVALID_INPUT");
+  });
+
+  // Verifies completing a hike with party members preserves partySize and partyMembers in the response.
+  void it("preserves party members when completing a hike", async () => {
+    const created = (
+      await request("POST", "/hikes", ada, validHike({
+        destination: "Monviso with party",
+        partySize: 2,
+        partyMembers: [{ firstName: "Marco", lastName: "Neri", phone: "3337654321" }],
+      }))
+    ).body;
+
+    await pool.query(
+      "UPDATE hike SET departure_at = $1::timestamptz WHERE id = $2",
+      [inHours(-2), created.id],
+    );
+
+    const completeRes = await request("POST", `/hikes/${created.id}/complete`, ada);
+
+    assert.equal(completeRes.status, 200);
+    assert.equal(completeRes.body.status, "completed");
+    assert.equal(completeRes.body.partySize, 2);
+    assert.deepEqual(completeRes.body.partyMembers, [
+      {
+        id: completeRes.body.partyMembers[0].id,
+        firstName: "Marco",
+        lastName: "Neri",
+        phone: "3337654321",
+      },
+    ]);
   });
 });

@@ -91,6 +91,8 @@ void describe("hike repository and service integration", () => {
       departureAt: body.departureAt,
       expectedReturnAt: body.expectedReturnAt,
       createdAt: stored.created_at.toISOString(),
+      partySize: null,
+      partyMembers: [],
       completedAt: null,
       status: "planned",
       overdue: false,

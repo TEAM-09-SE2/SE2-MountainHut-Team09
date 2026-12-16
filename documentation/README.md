@@ -37,6 +37,7 @@ Read the [implementation status](implementation-status.md) for the supported boo
 | MH-11 | [View meal details](stories_detail/MH-11-view-meal-details.md) | Public meals page with the slots of a day, their seats and their menus; `menu` in the public slot list |
 | MH-12 | [Monitor occupancy](api.md#mh-12--monitor-occupancy) | Staff occupancy page with week and day views, totals by slot and table, and a daily kitchen total |
 | MH-20 | [Register a hike](stories_detail/MH-20-register-a-hike.md) | Hikers register planned hikes, typed or from a predefined hike, and see their own hikes |
+| MH-23 | [Register party members](stories_detail/MH-23-register-party-members.md) | Hikers give the optional party size and the known members with the hike, and change them from My hikes until the departure |
 
 ### Planned for sprint 4
 
@@ -46,7 +47,6 @@ These stories are designed in the API and database references, but not implement
 | --- | --- | --- |
 | MH-21 | [View active hikes](api.md#mh-21--view-active-hikes) | Not implemented; uses the completion of MH-22 and the party of MH-23 |
 | MH-22 | [Confirm safe arrival](api.md#mh-22--confirm-safe-arrival) | Not implemented; changes the overlap rule of MH-20 |
-| MH-23 | [Register party members](api.md#mh-23--register-party-members) | Not implemented; extends hike registration (MH-20) |
 | MH-24 | [Identify overdue hikers](api.md#mh-24--identify-overdue-hikers) | Not implemented; depends on MH-21 and MH-22 |
 
 ## Keeping the guides aligned

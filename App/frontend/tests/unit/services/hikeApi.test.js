@@ -4,6 +4,7 @@ import {
   fetchMyHikes,
   fetchPredefinedHikes,
   registerHike,
+  updateHikeParty,
 } from "../../../src/services/hikeApi";
 
 describe("hikeApi", () => {
@@ -118,6 +119,27 @@ describe("hikeApi", () => {
       message: "An unexpected error occurred.",
       status: 500,
       code: "UNKNOWN_ERROR",
+    });
+  });
+
+  it("updateHikeParty calls PUT /api/v1/hikes/:id/party with JSON body and returns updated hike", async () => {
+    const party = {
+      partySize: 3,
+      partyMembers: [{ firstName: "Marco", lastName: "Neri", phone: "3337654321" }],
+    };
+    const updated = { id: 18, destination: "Monviso", ...party };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => updated,
+    });
+
+    const result = await updateHikeParty(18, party);
+    expect(result).toEqual(updated);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/hikes/18/party`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(party),
     });
   });
 });

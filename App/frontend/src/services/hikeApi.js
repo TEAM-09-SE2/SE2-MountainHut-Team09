@@ -39,8 +39,10 @@ export const fetchPredefinedHikes = async () => {
  *   route: string,
  *   passagePoints?: string[],
  *   departureAt: string,
- *   expectedReturnAt: string
- * }} hike - times in ISO 8601 with an offset
+ *   expectedReturnAt: string,
+ *   partySize?: number | null,
+ *   partyMembers?: { firstName: string, lastName: string, phone?: string | null }[]
+ * }} hike - times in ISO 8601 with an offset; the party is optional (MH-23)
  */
 export const registerHike = async (hike) => {
   const response = await fetch(`${API_BASE_URL}/hikes`, {
@@ -63,6 +65,24 @@ export const fetchMyHikes = async () => {
   return handleResponse(response);
 };
 
+/**
+ * Replaces the party of one of the hiker's hikes, until its departure (MH-23).
+ * Both fields are the whole party: a missing one would be cleared.
+ * @param {number} hikeId
+ * @param {{
+ *   partySize: number | null,
+ *   partyMembers: { firstName: string, lastName: string, phone: string | null }[]
+ * }} party
+ */
+export const updateHikeParty = async (hikeId, party) => {
+  const response = await fetch(`${API_BASE_URL}/hikes/${encodeURIComponent(hikeId)}/party`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(party),
+  });
+  return handleResponse(response);
+};
 
 /**
  * Marks a registered hike as safely completed (or cancels it if before departure).

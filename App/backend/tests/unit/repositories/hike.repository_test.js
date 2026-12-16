@@ -33,6 +33,8 @@ const mappedHike = {
   departureAt: "2099-11-01T06:00:00.000Z",
   expectedReturnAt: "2099-11-01T16:00:00.000Z",
   createdAt: "2099-10-31T08:00:00.000Z",
+  partySize: null,
+  partyMembers: [],
   completedAt: null,
   status: "planned",
   overdue: false,
@@ -94,6 +96,7 @@ void describe("createHike_unit", () => {
       ["Chiaretto lake", "Viso Mozzo"],
       "2099-11-01T06:00:00.000Z",
       "2099-11-01T16:00:00.000Z",
+      null,
     ]);
     assert.equal(client.release.mock.callCount(), 1);
   });
@@ -135,6 +138,7 @@ void describe("completeHike_unit", () => {
     departure_at: new Date("2099-11-01T06:00:00.000Z"),
     expected_return_at: new Date("2099-11-01T16:00:00.000Z"),
     created_at: new Date("2099-10-31T08:00:00.000Z"),
+    party_size: 2,
     completed_at: new Date("2099-11-01T15:20:00.000Z"),
     status: "completed",
     overdue: false,
@@ -148,20 +152,39 @@ void describe("completeHike_unit", () => {
     departureAt: "2099-11-01T06:00:00.000Z",
     expectedReturnAt: "2099-11-01T16:00:00.000Z",
     createdAt: "2099-10-31T08:00:00.000Z",
+    partySize: 2,
+    partyMembers: [
+      { id: 5, firstName: "Marco", lastName: "Neri", phone: "3337654321" },
+    ],
     completedAt: "2099-11-01T15:20:00.000Z",
     status: "completed",
     overdue: false,
   };
 
-  // Verifies an open hike of the hiker is updated once and returned mapped to camelCase.
+  // Verifies an open hike of the hiker is updated once and returned mapped to camelCase with its party members.
   void it("completes the hike and returns found true with the mapped hike", async () => {
-    const queryMock = mock.method(pool, "query", async () => ({ rows: [completedRow] }));
+    const queryMock = mock.method(pool, "query", async (sql) =>
+      /FROM hike_party_member/.test(sql)
+        ? {
+            rows: [
+              {
+                id: 5,
+                hike_id: 18,
+                first_name: "Marco",
+                last_name: "Neri",
+                phone: "3337654321",
+              },
+            ],
+          }
+        : { rows: [completedRow] },
+    );
 
     const result = await hikeRepository.completeHike(4, 18);
 
     assert.deepEqual(result, { found: true, hike: mappedCompletedHike });
-    assert.equal(queryMock.mock.callCount(), 1);
+    assert.equal(queryMock.mock.callCount(), 2);
     assert.deepEqual(queryMock.mock.calls[0].arguments[1], [18, 4]);
+    assert.deepEqual(queryMock.mock.calls[1].arguments[1], [[18]]);
   });
 
   // Verifies an already completed or cancelled hike of the hiker returns found true and hike null.

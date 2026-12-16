@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AlertCircle, CheckCircle2, Info, Loader2, Mountain } from "lucide-react";
+import { AlertCircle, CheckCircle2, Info, Loader2, Mountain, Users } from "lucide-react";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import InputField from "../components/common/InputField";
@@ -8,7 +8,11 @@ import HikeDetails from "../components/hike/HikeDetails";
 import PassagePointsEditor from "../components/hike/PassagePointsEditor";
 import PredefinedHikesPanel from "../components/hike/PredefinedHikesPanel";
 import ConfirmDialog from "../components/hike/ConfirmDialog";
+import PartyEditor from "../components/hike/PartyEditor";
+import HikeParty from "../components/hike/HikeParty";
+import PartySummaryPanel from "../components/hike/PartySummaryPanel";
 import { useAuth } from "../context/AuthContext";
+import usePartyForm, { PARTY_SIZE_ID } from "../hooks/usePartyForm";
 import { fetchPredefinedHikes, registerHike } from "../services/hikeApi";
 import {
   EMPTY_HIKE_FORM,
@@ -21,6 +25,7 @@ import {
   validateHikeForm,
 } from "../utils/hikeFormat";
 import { describeLoadError, describeRegisterError } from "../utils/hikeErrors";
+import { isPartyDirty, toRegisterPartyPayload } from "../utils/partyFormat";
 
 //Fields in the order of the page: after a failed check the focus goes to the first wrong one
 const FIELD_ORDER = ["destination", "route", "passagePoints", "departureAt", "expectedReturnAt"];
@@ -78,8 +83,11 @@ function SafetyNote({ className = "" }) {
   );
 }
 
+//The name of the logged-in hiker, first in the party
+const fullName = (user) => `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
+
 //The confirmation shows the hike as the API saved it
-function HikeRegistered({ hike, onRegisterAnother }) {
+function HikeRegistered({ hike, hikerName, onRegisterAnother }) {
   const titleRef = useRef(null);
   useEffect(() => titleRef.current?.focus(), []);
 
@@ -100,7 +108,11 @@ function HikeRegistered({ hike, onRegisterAnother }) {
             >
               Hike registered
             </h1>
-            <p className="text-sm text-slate-600 mt-1">Your itinerary has been saved.</p>
+            <p className="text-sm text-slate-600 mt-1">
+              {hike.partySize == null
+                ? "Your itinerary has been saved."
+                : "Your itinerary and your party have been saved."}
+            </p>
           </div>
         </div>
 
@@ -112,7 +124,13 @@ function HikeRegistered({ hike, onRegisterAnother }) {
             </span>
           </div>
           <HikeDetails hike={hike} />
+          <div className="mt-4 pt-4 border-t border-slate-200">
+            <HikeParty hike={hike} hikerName={hikerName} />
+          </div>
         </div>
+        <p className="mt-3 text-xs text-slate-500">
+          You can change the party from My hikes until the departure.
+        </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
@@ -137,7 +155,7 @@ function HikeRegistered({ hike, onRegisterAnother }) {
 
 //A logged-in hiker registers a planned hike, optionally starting from a proposed one
 export default function RegisterHike() {
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const navigate = useNavigate();
 
   const [values, setValues] = useState(EMPTY_HIKE_FORM);
@@ -158,6 +176,8 @@ export default function RegisterHike() {
   const [focusField, setFocusField] = useState(null);
   //Blocks a second submit while the first one is still running (double click, Enter twice)
   const submittingRef = useRef(false);
+  //MH-23: the optional party, with its own errors
+  const partyForm = usePartyForm();
 
   const handleAuthError = useCallback(
     (kind) => {
@@ -189,10 +209,12 @@ export default function RegisterHike() {
 
   useEffect(() => {
     if (!focusField) return;
-    const id =
-      focusField === "passagePoints"
-        ? document.querySelector('[aria-invalid="true"][data-point-index]')?.id ?? "add-passage-point"
-        : FIELD_IDS[focusField];
+    let id = FIELD_IDS[focusField] ?? focusField;
+    if (focusField === "passagePoints") {
+      id = document.querySelector('[aria-invalid="true"][data-point-index]')?.id ?? "add-passage-point";
+    } else if (focusField === "party") {
+      id = PARTY_SIZE_ID;
+    }
     document.getElementById(id)?.focus();
     setFocusField(null);
   }, [focusField]);
@@ -237,6 +259,17 @@ export default function RegisterHike() {
     setPending(null);
   };
 
+  const changeParty = (party) => {
+    partyForm.setParty(party);
+    setServerErrors((current) => {
+      const next = { ...current };
+      delete next.party;
+      return next;
+    });
+    setFormError("");
+  };
+
+  //The party is kept when a proposed hike replaces the itinerary, so it doesn't count here
   const askToUsePredefined = (hike) => {
     if (isHikeFormDirty(values)) {
       setPending({ kind: "replace", hike });
@@ -249,7 +282,7 @@ export default function RegisterHike() {
     void navigate("/my-hikes");
   };
   const handleCancel = () => {
-    if (isHikeFormDirty(values)) setPending({ kind: "discard" });
+    if (isHikeFormDirty(values) || isPartyDirty(partyForm.party)) setPending({ kind: "discard" });
     else leave();
   };
 
@@ -263,15 +296,17 @@ export default function RegisterHike() {
     setServerErrors({});
     const errors = validateHikeForm(values);
     const firstWrong = FIELD_ORDER.find((field) => errors[field]);
-    if (firstWrong || errors.passagePointsList) {
-      setFocusField(firstWrong ?? "passagePoints");
+    //The party comes after the itinerary on the page
+    const firstWrongParty = partyForm.revealAll();
+    if (firstWrong || errors.passagePointsList || firstWrongParty) {
+      setFocusField(firstWrong ?? (errors.passagePointsList ? "passagePoints" : firstWrongParty));
       return;
     }
 
     submittingRef.current = true;
     setSubmitting(true);
     try {
-      const hike = await registerHike(toHikePayload(values));
+      const hike = await registerHike({ ...toHikePayload(values), ...toRegisterPartyPayload(partyForm.party) });
       setSaved(hike);
     } catch (err) {
       const outcome = describeRegisterError(err);
@@ -291,6 +326,7 @@ export default function RegisterHike() {
 
   const registerAnother = () => {
     setValues(EMPTY_HIKE_FORM);
+    partyForm.reset();
     setTouched({});
     setTouchedPoints([]);
     setSubmitAttempted(false);
@@ -313,13 +349,13 @@ export default function RegisterHike() {
         </nav>
 
         {saved ? (
-          <HikeRegistered hike={saved} onRegisterAnother={registerAnother} />
+          <HikeRegistered hike={saved} hikerName={fullName(user)} onRegisterAnother={registerAnother} />
         ) : (
           <>
             <div className="mb-6">
               <h1 className="text-3xl font-extrabold tracking-tight">Register a hike</h1>
               <p className="text-sm text-slate-600 mt-1">
-                Share your planned route with the hut before you leave.
+                Share your planned route, and who is going with you, with the hut before you leave.
               </p>
             </div>
 
@@ -338,7 +374,7 @@ export default function RegisterHike() {
                 {pending?.kind === "replace" && (
                   <ConfirmDialog
                     title={`Replace what you entered with the hike to ${pending.hike.destination}?`}
-                    description="The destination, route and passage points will be replaced. The departure and return times are kept."
+                    description="The destination, route and passage points will be replaced. The departure and return times and your party are kept."
                     confirmLabel="Replace"
                     cancelLabel="Keep my details"
                     onConfirm={() => fillFromPredefined(pending.hike)}
@@ -417,6 +453,24 @@ export default function RegisterHike() {
                   />
                 </div>
 
+                <section aria-labelledby="party-title" className="mt-2 pt-5 border-t border-slate-100 mb-4">
+                  <h2 id="party-title" className="text-base font-bold mb-1 flex items-center gap-2">
+                    <Users className="w-5 h-5 text-emerald-700" aria-hidden="true" /> Your party
+                    <span className="text-sm font-normal text-slate-500">· optional</span>
+                  </h2>
+                  <p className="text-sm text-slate-600 mb-4">
+                    Helps the staff know how many people are out and who they are.
+                  </p>
+                  <PartyEditor
+                    party={partyForm.party}
+                    onChange={changeParty}
+                    errors={partyForm.visibleErrors}
+                    onBlur={partyForm.touch}
+                    disabled={submitting}
+                    formError={serverErrors.party}
+                  />
+                </section>
+
                 <p className="text-xs text-slate-500 mb-4">* Required fields</p>
 
                 {formError && (
@@ -450,6 +504,7 @@ export default function RegisterHike() {
               </form>
 
               <div className="space-y-6">
+                <PartySummaryPanel party={partyForm.party} hikerName={fullName(user)} />
                 <PredefinedHikesPanel
                   status={predefined.status}
                   hikes={predefined.hikes}
