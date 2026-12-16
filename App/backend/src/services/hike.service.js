@@ -20,7 +20,6 @@ const MAX_PASSAGE_POINTS = 20;
 const MAX_PASSAGE_POINT_LENGTH = 100;
 const MAX_MEMBER_NAME_LENGTH = 100;
 const MAX_PHONE_LENGTH = 10;
-const MAX_PG_INT = 2147483647;
 
 const ALLOWED_MEMBER_KEYS = new Set(["firstName", "lastName", "phone"]);
 const ALLOWED_PARTY_UPDATE_KEYS = new Set(["partySize", "partyMembers"]);
@@ -35,15 +34,13 @@ function throwInvalidInput(message) {
 }
 
 function parsePositiveId(rawId, fieldName = "id") {
-  if (typeof rawId !== "string" || !POSITIVE_INT_REGEX.test(rawId)) {
+  const parsed =
+    typeof rawId === "string" && POSITIVE_INT_REGEX.test(rawId)
+      ? Number(rawId)
+      : Number.NaN;
+  if (!isPositivePostgresInteger(parsed)) {
     throwInvalidInput(`${fieldName} must be a positive integer.`);
   }
-
-  const parsed = Number(rawId);
-  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_PG_INT) {
-    throwInvalidInput(`${fieldName} must be a positive integer.`);
-  }
-
   return parsed;
 }
 
@@ -99,12 +96,7 @@ function validatePartySize(partySize) {
     return null;
   }
 
-  if (
-    typeof partySize !== "number" ||
-    !Number.isInteger(partySize) ||
-    partySize < 1 ||
-    partySize > MAX_PG_INT
-  ) {
+  if (!isPositivePostgresInteger(partySize)) {
     throwInvalidInput("partySize must be a positive integer.");
   }
 
@@ -357,20 +349,10 @@ async function updateHikeParty(hikerId, rawHikeId, input) {
   return hike;
 }
 
-// The :id path parameter: digits only, so "1e3", " 7" or "7.0" are refused
-function parseHikeId(value) {
-  const hikeId =
-    typeof value === "string" && /^\d+$/.test(value) ? Number(value) : Number.NaN;
-  if (!isPositivePostgresInteger(hikeId)) {
-    throwInvalidInput("Hike id must be an integer greater than 0.");
-  }
-  return hikeId;
-}
-
 // MH-22: the logged-in hiker marks their own hike as completed, at any time;
 // before the departure this cancels the hike. A hike is completed only once.
 async function completeHike(hikerId, rawHikeId) {
-  const hikeId = parseHikeId(rawHikeId);
+  const hikeId = parsePositiveId(rawHikeId);
 
   const { found, hike } = await hikeRepository.completeHike(hikerId, hikeId);
 

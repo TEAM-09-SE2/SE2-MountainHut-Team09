@@ -367,7 +367,14 @@ async function findHikesByHikerId(hikerId) {
 async function completeHike(hikerId, hikeId) {
   const { rows } = await pool.query(COMPLETE_HIKE_QUERY, [hikeId, hikerId]);
   if (rows.length > 0) {
-    return { found: true, hike: mapHike(rows[0]) };
+    const { rows: memberRows } = await pool.query(
+      FIND_PARTY_MEMBERS_BY_HIKE_IDS_QUERY,
+      [[rows[0].id]],
+    );
+    return {
+      found: true,
+      hike: mapHike(rows[0], memberRows.map(mapPartyMember)),
+    };
   }
 
   // Hikes are never deleted and never change hiker, so this tells the two cases apart
