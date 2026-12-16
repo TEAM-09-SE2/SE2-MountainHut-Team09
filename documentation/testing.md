@@ -6,22 +6,22 @@ Commands below start at the repository root unless a working directory is shown.
 
 ### Sprint 4 on `dev`
 
-The sprint 4 stories (MH-12, MH-21, MH-22, MH-23 and MH-24) were checked together on **16 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17.2. The source revision was `dev` at `25ae0d8`, the merge of MH-21 after MH-12, MH-22, MH-23 and MH-24.
+The sprint 4 stories (MH-12, MH-21, MH-22, MH-23 and MH-24) were checked together on **16 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17.2. The source revision was `dev` at `bea2dc1` (all five stories merged) with the two test fixes described below, which are committed right after it.
 
 | Check | Result |
 | --- | --- |
-| Frontend unit and integration tests | 790 of 793 passed in 97 files with `--maxWorkers=2`; the 3 failures are in `tests/integration/api/StaffOccupancy.test.jsx` (see below) |
+| Frontend unit and integration tests | 793 passed in 97 files with `--maxWorkers=2`, with no failures |
 | Frontend production build | Passed; Vite warns that the main chunk is larger than 500 kB |
-| Backend unit, integration, and end-to-end tests | 1189 of 1191 passed in an isolated PostgreSQL schema, with no cancelled or skipped tests; the 2 failures are in `tests/integration/service_and_job/hikeAlert_test.js` (see below) |
-| Coverage | Frontend 93.5% of lines, 87.94% of branches; backend 98.28% of lines, 95.62% of branches (`src/**`) |
+| Backend unit, integration, and end-to-end tests | 1191 passed (663 unit, 395 integration, 133 end-to-end) in an isolated PostgreSQL schema, with no failures, cancellations or skips |
+| Coverage | Frontend 94.17% of lines, 88.92% of branches, 92.77% of functions; backend 98.28% of lines, 95.62% of branches, 97.54% of functions (`src/**`) |
 | Frontend lint | Unavailable. `npm.cmd run lint` could not find an ESLint executable, and the frontend has no ESLint configuration. |
 
-Known failures, both in the tests and not in the application code:
+Two test problems were found on `dev` after the merges and fixed in the tests; the application code did not change:
 
-- **`StaffOccupancy.test.jsx` (MH-12):** the three tests that open the occupancy page answer every `fetch` with occupancy data, in sequence. Since MH-24, every staff page also calls `GET /api/v1/staff/hike-alerts` for the pop-ups, so that call receives occupancy rows, the alert pop-up cannot read `hike.hiker` and the page is unmounted before the table appears. The fake API of these tests must answer `GET /staff/hike-alerts` with an empty list, as the MH-21 tests do. The same three tests fail on every run.
-- **`hikeAlert_test.js` in `service_and_job` (MH-24):** the tests of the job timer wait for the job for at most 200 event-loop turns (`waitFor`), while each run renders the email with React Email. On this machine the render can take longer, so one or two of the six tests fail on some runs: three separate runs of that file alone each had one failure, a different test each time. The job and service behavior is also covered by the repository and service tests, which passed.
+- **`StaffOccupancy.test.jsx` (MH-12):** three tests answered every `fetch` with occupancy data, in sequence. MH-24, merged after MH-12, makes every staff page also call `GET /api/v1/staff/hike-alerts` for the pop-ups, so that call received occupancy rows, the alert pop-up could not read `hike.hiker`, and the page was unmounted before the table appeared. The three tests failed on every run. The fake API now answers `GET /staff/hike-alerts` with an empty list, as the MH-21 tests do, and sends every other request to the mock the assertions check, so the tests still verify exactly the occupancy requests.
+- **`hikeAlert_test.js` in `service_and_job` (MH-24):** the tests of the job timer waited for the job for at most 200 event-loop turns, while each run renders the email with React Email, which takes real time (the first render also loads the templates). On this machine one or two of the six tests failed on some runs. The wait now has a time limit of 5 seconds; that file passed in 8 runs out of 8.
 
-The GitHub Actions run of the merge could not start its PostgreSQL service container: Docker Hub refused the `postgres:17` image pull with `429 Too Many Requests`, so the workflow failed before checking out the code. The results above are from the local runs.
+The GitHub Actions workflow on `dev` failed from the MH-24 merge (#105) on: the merges of #105, #107 and #108 failed on the three `StaffOccupancy.test.jsx` tests above, and the runs of the MH-21 merge (#95) and of the documentation commit could not start their PostgreSQL service container, because Docker Hub refused the `postgres:17` image pull with `429 Too Many Requests`. The results above are from the local runs.
 
 To reproduce the automated checks, run these commands after installing the dependencies with `npm.cmd ci`.
 
