@@ -7,6 +7,8 @@ import pool from "../../src/database/connection.js";
 import authRepository from "../../src/database/auth.repository.js";
 import { hashPassword } from "../../src/utils/cryptoUtils.js";
 
+import { purgeTestUsers } from "../helpers/testData.js";
+
 const originalJwtSecret = process.env.JWT_SECRET;
 const originalNodeEnv = process.env.NODE_ENV;
 const testJwtSecret = "password-e2e-test-secret";
@@ -22,9 +24,7 @@ let warden;
 let wardenCookie;
 
 async function deleteTestData() {
-  await pool.query("DELETE FROM slot_table WHERE slot_id IN (SELECT id FROM slot WHERE start_at >= '2094-01-01' AND start_at < '2095-01-01')");
-  await pool.query("DELETE FROM slot WHERE start_at >= '2094-01-01' AND start_at < '2095-01-01'");
-  await pool.query("DELETE FROM app_user WHERE email LIKE $1", [TEST_EMAIL_PATTERN]);
+  await purgeTestUsers(TEST_EMAIL_PATTERN);
 }
 
 const createTestEmail = () => `password-e2e-${randomUUID()}@example.com`;

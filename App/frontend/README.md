@@ -32,9 +32,10 @@ Every API client builds its URLs from `API_ORIGIN` in `src/api/apiOrigin.js`, wh
 | `/my-bookings`, `/my-bookings/:id/change` | Hiker | Current and upcoming bookings, changes and cancellations (MH-06/MH-08) |
 | `/my-hikes`, `/my-hikes/new` | Hiker | Registered hikes, and the form to register a hike, typed or from a predefined hike (MH-20) |
 | `/staff/slots`, `/staff/slots?mode=copy` | Employee or warden | Create slots and table layouts (MH-02) in the "Edit a day" tab; copy a week into 1 to 12 future weeks (MH-09) in the "Copy a week" tab |
-| `/staff/bookings` | Employee or warden | Filter bookings by day, slot, and status, and see when and by whom a booking was cancelled (MH-05/MH-07/MH-08) |
+| `/staff/bookings?date=&slot=` | Employee or warden | Filter bookings by day, slot, and status, and see when and by whom a booking was cancelled (MH-05/MH-07/MH-08) |
 | `/staff/reserve` | Employee or warden | Book for an existing, full new, or temporary hiker (MH-07) |
 | `/staff/menus?date=&slot=` | Employee or warden | Write, reuse, and remove the menu of each slot until it starts (MH-10) |
+| `/staff/occupancy?view=&date=&slot=` | Employee or warden | Booked and free seats by slot and table for a week or day, with a daily total (MH-12) |
 | `/staff/employees` | Warden | List and create employee accounts |
 
 `AuthProvider` stores login results and loads `/auth/me` on startup. Both endpoints return `mustChangePassword`. `ProtectedRoute` checks the session and allowed roles. `PasswordChangeGate` redirects users with a temporary password to `/change-password`, where they can also sign out.
@@ -54,6 +55,7 @@ Both booking lists offer a confirmation dialog when the API marks a booking as c
 - `src/services/staffApi.js` lists and creates employee accounts.
 - `src/services/menuApi.js` reads a slot with its menu, saves or removes a menu, and lists previous menus (MH-10).
 - `src/services/hikeApi.js` lists the predefined hikes, registers a hike and lists the hiker's hikes (MH-20).
+- `src/services/occupancyApi.js` reads the occupancy of a period (MH-12); `hooks/useOccupancy.js` aborts older requests and never keeps old numbers after a failure; `utils/occupancy.js` holds the statuses and the week grid; the page parts are in `components/occupancy/`.
 - `src/services/availabilityApi.js`: public availability queries.
 - `src/api/index.js`: real/mock slot-capacity adapter selected by `VITE_USE_MOCK`.
 - `RequirementsEditor`, `RequirementsList`, and `utils/bookingFormat.js`: shared requirement entry, display, validation, and hut-time formatting.
