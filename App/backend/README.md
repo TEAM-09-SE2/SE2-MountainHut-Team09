@@ -119,6 +119,10 @@ The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database
 
 A logged-in hiker marks one of their own hikes as completed with `POST /api/v1/hikes/:id/complete`, at any time. The backend sets `hike.completed_at` once, with the database clock; a hike completed before its departure is cancelled. The hike responses of MH-20 also return `completedAt`, `status` (`planned`, `in_progress`, `completed`, `cancelled`) and `overdue`, computed in SQL with `now()`, so no status column is stored. In the MH-20 overlap check, a completed hike counts only until `completed_at` and a cancelled one not at all. The update keeps `completed_at IS NULL` in its `WHERE`, so two requests at the same time complete the hike once: the second one gets `409 HIKE_ALREADY_COMPLETED`. See the [MH-22 API contract](../../documentation/api.md#mh-22--confirm-safe-arrival).
 
+## Party members (MH-23)
+
+`POST /api/v1/hikes` also accepts the optional `partySize`, which counts the hiker, and `partyMembers`, the other members the hiker knows (first name, last name, optional phone). The members can be at most `partySize - 1`, and only with a `partySize`. The hike and its `hike_party_member` rows are saved in the same MH-20 transaction. Before the departure, `PUT /api/v1/hikes/:id/party` replaces the whole party of one of the hiker's hikes: one transaction locks the hike row with `FOR UPDATE`, refuses a completed or cancelled hike (`409 HIKE_ALREADY_COMPLETED`) or a started one (`422 DEPARTURE_IN_PAST`), then updates `party_size` and replaces the members. The hike responses, including the one of `POST /api/v1/hikes/:id/complete`, return `partySize` and `partyMembers`. See the [MH-23 API contract](../../documentation/api.md#mh-23--register-party-members).
+
 ## Story implementation guides
 
 - [MH-01 - Book a table](../../documentation/stories_detail/MH-01-book-a-table.md)
@@ -133,4 +137,5 @@ A logged-in hiker marks one of their own hikes as completed with `POST /api/v1/h
 - [MH-10 - Define menus](../../documentation/stories_detail/MH-10-define-menus.md)
 - [MH-11 - View meal details](../../documentation/stories_detail/MH-11-view-meal-details.md)
 - [MH-20 - Register a hike](../../documentation/stories_detail/MH-20-register-a-hike.md)
+- [MH-23 - Register party members](../../documentation/stories_detail/MH-23-register-party-members.md)
 - [Complete documentation index](../../documentation/README.md)

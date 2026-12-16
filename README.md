@@ -43,8 +43,9 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
 | MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
+| MH-23 | Register party members | With the hike, a hiker can give the number of people in the party and the details of the members they know, and change them until the departure. |
 
-MH-12 (monitor occupancy), MH-21 (view active hikes), MH-22 (confirm safe arrival), MH-23 (register party members) and MH-24 (identify overdue hikers) are planned for sprint 4: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
+MH-12 (monitor occupancy), MH-21 (view active hikes), MH-22 (confirm safe arrival) and MH-24 (identify overdue hikers) are planned for sprint 4: their API and database design is in the [API reference](documentation/api.md) and the [database reference](documentation/database.md), but they are not implemented yet. The other stories remain product requirements.
 
 See [context.md](context.md) for the full domain description and terminology.
 
@@ -64,6 +65,7 @@ See [context.md](context.md) for the full domain description and terminology.
 | MH-10 - Define menus | [Menu rules, reuse, and the staff menus page](documentation/stories_detail/MH-10-define-menus.md) |
 | MH-11 - View meal details | [Public meal slots, seat status, menus, and the link to availability](documentation/stories_detail/MH-11-view-meal-details.md) |
 | MH-20 - Register a hike | [Hike rules, predefined hikes, overlap check, and pages](documentation/stories_detail/MH-20-register-a-hike.md) |
+| MH-23 - Register party members | [Party rules, changes before the departure, concurrency, and pages](documentation/stories_detail/MH-23-register-party-members.md) |
 
 ## Architecture
 
