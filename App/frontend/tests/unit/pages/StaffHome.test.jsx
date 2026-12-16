@@ -31,4 +31,21 @@ describe("StaffHome", () => {
 
     expect(screen.getByText("Now on /staff/slots?mode=copy")).toBeInTheDocument();
   });
+
+  it("opens the active hikes page", async () => {
+    useAuth.mockReturnValue({ user: { firstName: "Anna", role: "employee" } });
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={["/staff"]}>
+        <Routes>
+          <Route path="/staff" element={<StaffHome />} />
+          <Route path="*" element={<Destination />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "View active hikes" }));
+
+    expect(screen.getByText("Now on /staff/hikes")).toBeInTheDocument();
+  });
 });

@@ -66,6 +66,19 @@ export const fetchMyHikes = async () => {
 };
 
 /**
+ * Staff only (MH-21): the hikes in progress of all hikers, earliest expected return first.
+ * @param {{ signal?: AbortSignal }} [options] cancels the request when aborted
+ */
+export const fetchActiveHikes = async ({ signal } = {}) => {
+  const response = await fetch(`${API_BASE_URL}/staff/hikes/active`, {
+    method: "GET",
+    credentials: "include",
+    signal,
+  });
+  return handleResponse(response);
+};
+
+/**
  * Replaces the party of one of the hiker's hikes, until its departure (MH-23).
  * Both fields are the whole party: a missing one would be cleared.
  * @param {number} hikeId

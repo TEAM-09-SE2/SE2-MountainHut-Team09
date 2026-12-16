@@ -2,13 +2,12 @@ import React from "react";
 import { CheckCircle2, Clock, Flag, MapPin, XCircle } from "lucide-react";
 import { formatHikeDateTime, hikeStatus } from "../../utils/hikeFormat";
 
-//Route, passage points and times of a registered hike (confirmation page and "My hikes")
-export default function HikeDetails({ hike }) {
+//Route and passage points, to be placed inside a <dl>
+export function HikeRoute({ hike }) {
   const points = hike.passagePoints ?? [];
-  const status = hikeStatus(hike);
 
   return (
-    <dl className="grid gap-4 text-sm">
+    <>
       <div>
         <dt className="text-[11px] font-semibold tracking-wide text-slate-500 uppercase mb-1">
           Route
@@ -37,6 +36,17 @@ export default function HikeDetails({ hike }) {
           )}
         </dd>
       </div>
+    </>
+  );
+}
+
+//Route, passage points and times of a registered hike (confirmation page and "My hikes")
+export default function HikeDetails({ hike }) {
+  const status = hikeStatus(hike);
+
+  return (
+    <dl className="grid gap-4 text-sm">
+      <HikeRoute hike={hike} />
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div>

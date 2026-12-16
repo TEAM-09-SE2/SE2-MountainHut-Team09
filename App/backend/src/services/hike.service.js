@@ -315,6 +315,11 @@ async function getMyHikes(hikerId) {
   return hikeRepository.findHikesByHikerId(hikerId);
 }
 
+// MH-21: list the hikes currently in progress, for staff
+async function getActiveHikes() {
+  return hikeRepository.findActiveHikes();
+}
+
 // MH-23: update partySize and partyMembers of a hiker's own hike before departureAt
 async function updateHikeParty(hikerId, rawHikeId, input) {
   const hikeId = parsePositiveId(rawHikeId);
@@ -375,6 +380,7 @@ export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
+  getActiveHikes,
   updateHikeParty,
   completeHike,
 };
