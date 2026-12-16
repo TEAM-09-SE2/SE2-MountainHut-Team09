@@ -67,6 +67,8 @@ function fakeApi({ activeHikes }) {
       hikesRequests += 1;
       return activeHikes(hikesRequests);
     }
+    //MH-24: the alerts that every staff page checks
+    if (route === "GET /staff/hike-alerts") return Response.json([]);
     throw new Error(`Unexpected request: ${url} (${route})`);
   });
   vi.stubGlobal("fetch", fetchMock);

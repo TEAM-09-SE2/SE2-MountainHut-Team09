@@ -37,6 +37,8 @@ function fakeApi({ me = staffUser(), activeHikes = () => Response.json([]) } = {
         : Response.json({ error: "NOT_AUTHENTICATED" }, { status: 401 });
     }
     if (route === "GET /staff/hikes/active") return activeHikes();
+    //MH-24: the alerts that every staff page checks
+    if (route === "GET /staff/hike-alerts") return Response.json([]);
     throw new Error(`Unexpected request: ${url} (${route})`);
   });
   vi.stubGlobal("fetch", fetchMock);

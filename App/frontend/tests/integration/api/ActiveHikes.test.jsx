@@ -39,6 +39,8 @@ function fakeApi({ me = staffUser(), activeHikes }) {
       hikesRequests += 1;
       return activeHikes(hikesRequests);
     }
+    //MH-24: the alerts that every staff page checks
+    if (route === "GET /staff/hike-alerts") return Response.json([]);
     throw new Error(`Unexpected request: ${url} (${route})`);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -78,7 +80,11 @@ describe("Active hikes API client", () => {
       openApp();
 
       await screen.findByRole("heading", { name: "Anna Neri" });
-      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`${API}/auth/me`, ACTIVE_HIKES_URL]);
+      //The MH-24 alerts are checked on every staff page and are not part of this list
+      const calls = fetchMock.mock.calls
+        .map(([url]) => url)
+        .filter((url) => url !== `${API}/staff/hike-alerts`);
+      expect(calls).toEqual([`${API}/auth/me`, ACTIVE_HIKES_URL]);
       const [, options] = requestsTo(fetchMock, ACTIVE_HIKES_URL)[0];
       expect(options).toEqual({ method: "GET", credentials: "include" });
     });

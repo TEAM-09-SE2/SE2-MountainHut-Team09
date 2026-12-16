@@ -5,7 +5,6 @@ import { formatHikeDateTime, hikeStatus } from "../../utils/hikeFormat";
 //Route and passage points, to be placed inside a <dl>
 export function HikeRoute({ hike }) {
   const points = hike.passagePoints ?? [];
-  const status = hikeStatus(hike);
 
   return (
     <>
@@ -43,6 +42,8 @@ export function HikeRoute({ hike }) {
 
 //Route, passage points and times of a registered hike (confirmation page and "My hikes")
 export default function HikeDetails({ hike }) {
+  const status = hikeStatus(hike);
+
   return (
     <dl className="grid gap-4 text-sm">
       <HikeRoute hike={hike} />
