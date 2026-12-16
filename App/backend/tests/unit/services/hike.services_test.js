@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import hikeRepository from "../../../src/database/hike.repository.js";
 import hikeService from "../../../src/services/hike.service.js";
-import { BadRequestError } from "../../../src/errors/ErrorClass.js";
+import { BadRequestError, ConflictError, NotFoundError } from "../../../src/errors/ErrorClass.js";
 
 afterEach(() => {
   mock.reset();
@@ -72,6 +72,8 @@ void describe("registerHike_unit", () => {
       passagePoints: ["Chiaretto lake", "Viso Mozzo"],
       departureAt: "2099-11-01T06:00:00.000Z",
       expectedReturnAt: "2099-11-01T16:00:00.000Z",
+      partySize: null,
+      partyMembers: [],
     });
   });
 
@@ -260,5 +262,66 @@ void describe("getActiveHikes_unit", () => {
 
     assert.deepEqual(await hikeService.getActiveHikes(), activeHikes);
     assert.equal(findMock.mock.callCount(), 1);
+  });
+});
+
+void describe("completeHike_unit", () => {
+  const completedHike = {
+    ...savedHike,
+    completedAt: "2099-11-01T15:20:00.000Z",
+    status: "completed",
+    overdue: false,
+  };
+
+  // Verifies a valid numeric string id is parsed and passed to the repository.
+  void it("completes the hike for the hiker and returns it", async () => {
+    const completeMock = mock.method(hikeRepository, "completeHike", async () => ({
+      found: true,
+      hike: completedHike,
+    }));
+
+    const result = await hikeService.completeHike(HIKER_ID, "18");
+
+    assert.deepEqual(result, completedHike);
+    assert.deepEqual(completeMock.mock.calls[0].arguments, [HIKER_ID, 18]);
+  });
+
+  // Verifies non-positive or non-integer path ids are rejected with 400 INVALID_INPUT.
+  void it("rejects invalid hike ids with 400 INVALID_INPUT", async () => {
+    const completeMock = mock.method(hikeRepository, "completeHike");
+
+    for (const rawId of [undefined, "", "0", "-3", "1.5", "1e3", " 18", "abc", "2147483648"]) {
+      await assert.rejects(hikeService.completeHike(HIKER_ID, rawId), (error) => {
+        assert.ok(error instanceof BadRequestError);
+        assert.equal(error.statusCode, 400);
+        assert.equal(error.code, "INVALID_INPUT");
+        return true;
+      });
+    }
+    assert.equal(completeMock.mock.callCount(), 0);
+  });
+
+  // Verifies a missing hike or another hiker's hike is rejected with 404 HIKE_NOT_FOUND.
+  void it("rejects an unknown or other hiker's hike with 404 HIKE_NOT_FOUND", async () => {
+    mock.method(hikeRepository, "completeHike", async () => ({ found: false, hike: null }));
+
+    await assert.rejects(hikeService.completeHike(HIKER_ID, "18"), (error) => {
+      assert.ok(error instanceof NotFoundError);
+      assert.equal(error.statusCode, 404);
+      assert.equal(error.code, "HIKE_NOT_FOUND");
+      return true;
+    });
+  });
+
+  // Verifies a hike already completed or cancelled is rejected with 409 HIKE_ALREADY_COMPLETED.
+  void it("rejects an already completed hike with 409 HIKE_ALREADY_COMPLETED", async () => {
+    mock.method(hikeRepository, "completeHike", async () => ({ found: true, hike: null }));
+
+    await assert.rejects(hikeService.completeHike(HIKER_ID, "18"), (error) => {
+      assert.ok(error instanceof ConflictError);
+      assert.equal(error.statusCode, 409);
+      assert.equal(error.code, "HIKE_ALREADY_COMPLETED");
+      return true;
+    });
   });
 });

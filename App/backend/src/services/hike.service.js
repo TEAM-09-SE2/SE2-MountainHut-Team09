@@ -2,24 +2,46 @@ import hikeRepository from "../database/hike.repository.js";
 import {
   BadRequestError,
   ConflictError,
+  NotFoundError,
   UnprocessableEntityError,
 } from "../errors/ErrorClass.js";
+import { isPositivePostgresInteger } from "../utils/reservationValidation.js";
 
 const ERROR_INVALID_INPUT = "INVALID_INPUT";
 const ERROR_DEPARTURE_IN_PAST = "DEPARTURE_IN_PAST";
 const ERROR_OVERLAPPING_HIKE = "OVERLAPPING_HIKE";
+const ERROR_HIKE_NOT_FOUND = "HIKE_NOT_FOUND";
+const ERROR_HIKE_ALREADY_COMPLETED = "HIKE_ALREADY_COMPLETED";
 
 const NUL_CHAR = "\u0000";
 const MAX_DESTINATION_LENGTH = 200;
 const MAX_ROUTE_LENGTH = 1000;
 const MAX_PASSAGE_POINTS = 20;
 const MAX_PASSAGE_POINT_LENGTH = 100;
+const MAX_MEMBER_NAME_LENGTH = 100;
+const MAX_PHONE_LENGTH = 10;
+
+const ALLOWED_MEMBER_KEYS = new Set(["firstName", "lastName", "phone"]);
+const ALLOWED_PARTY_UPDATE_KEYS = new Set(["partySize", "partyMembers"]);
+const PHONE_DIGITS_REGEX = /^\d+$/;
+const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
 
 const ISO_WITH_OFFSET_REGEX =
   /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i;
 
 function throwInvalidInput(message) {
   throw new BadRequestError(message, ERROR_INVALID_INPUT);
+}
+
+function parsePositiveId(rawId, fieldName = "id") {
+  const parsed =
+    typeof rawId === "string" && POSITIVE_INT_REGEX.test(rawId)
+      ? Number(rawId)
+      : Number.NaN;
+  if (!isPositivePostgresInteger(parsed)) {
+    throwInvalidInput(`${fieldName} must be a positive integer.`);
+  }
+  return parsed;
 }
 
 function validateTrimmedString(value, fieldName, maxLength) {
@@ -40,6 +62,97 @@ function validateTrimmedString(value, fieldName, maxLength) {
   }
 
   return trimmed;
+}
+
+function validateMemberPhone(phone) {
+  if (phone === undefined || phone === null) {
+    return null;
+  }
+
+  if (typeof phone !== "string") {
+    throwInvalidInput("Phone number must be a string.");
+  }
+
+  if (phone.includes(NUL_CHAR)) {
+    throwInvalidInput("Phone number cannot contain NUL characters.");
+  }
+
+  const trimmed = phone.trim();
+  if (trimmed === "") {
+    return null;
+  }
+
+  if (trimmed.length > MAX_PHONE_LENGTH || !PHONE_DIGITS_REGEX.test(trimmed)) {
+    throwInvalidInput(
+      "Phone number must contain only digits and be at most 10 characters long.",
+    );
+  }
+
+  return trimmed;
+}
+
+function validatePartySize(partySize) {
+  if (partySize === undefined || partySize === null) {
+    return null;
+  }
+
+  if (!isPositivePostgresInteger(partySize)) {
+    throwInvalidInput("partySize must be a positive integer.");
+  }
+
+  return partySize;
+}
+
+function validateSinglePartyMember(member) {
+  if (!member || typeof member !== "object" || Array.isArray(member)) {
+    throwInvalidInput("Each party member must be an object.");
+  }
+
+  for (const key of Object.keys(member)) {
+    if (!ALLOWED_MEMBER_KEYS.has(key)) {
+      throwInvalidInput(`Unknown field in party member: ${key}.`);
+    }
+  }
+
+  return {
+    firstName: validateTrimmedString(
+      member.firstName,
+      "firstName",
+      MAX_MEMBER_NAME_LENGTH,
+    ),
+    lastName: validateTrimmedString(
+      member.lastName,
+      "lastName",
+      MAX_MEMBER_NAME_LENGTH,
+    ),
+    phone: validateMemberPhone(member.phone),
+  };
+}
+
+function validatePartyMembers(partyMembers, partySize) {
+  if (partyMembers === undefined || partyMembers === null) {
+    return [];
+  }
+
+  if (!Array.isArray(partyMembers)) {
+    throwInvalidInput("partyMembers must be a list.");
+  }
+
+  const normalizedMembers = partyMembers.map(validateSinglePartyMember);
+
+  if (normalizedMembers.length > 0 && partySize === null) {
+    throwInvalidInput(
+      "partySize is required when partyMembers is not empty.",
+    );
+  }
+
+  if (partySize !== null && normalizedMembers.length > partySize - 1) {
+    throwInvalidInput(
+      "partyMembers cannot contain more than partySize - 1 members.",
+    );
+  }
+
+  return normalizedMembers;
 }
 
 function validatePassagePoints(passagePoints) {
@@ -135,13 +248,35 @@ function validateAndNormalizeHikeInput(input) {
     throwInvalidInput("expectedReturnAt must be after departureAt.");
   }
 
+  const partySize = validatePartySize(input.partySize);
+  const partyMembers = validatePartyMembers(input.partyMembers, partySize);
+
   return {
     destination,
     route,
     passagePoints,
     departureAt: parsedDeparture.toISOString(),
     expectedReturnAt: parsedExpectedReturn.toISOString(),
+    partySize,
+    partyMembers,
   };
+}
+
+function validateAndNormalizePartyUpdateInput(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throwInvalidInput("Request body must be a JSON object.");
+  }
+
+  for (const key of Object.keys(input)) {
+    if (!ALLOWED_PARTY_UPDATE_KEYS.has(key)) {
+      throwInvalidInput(`Unknown field in request body: ${key}.`);
+    }
+  }
+
+  const partySize = validatePartySize(input.partySize);
+  const partyMembers = validatePartyMembers(input.partyMembers, partySize);
+
+  return { partySize, partyMembers };
 }
 
 // MH-20: list predefined hike templates
@@ -149,7 +284,7 @@ async function getPredefinedHikes() {
   return hikeRepository.findAllPredefinedHikes();
 }
 
-// MH-20: validate and register a planned hike for the logged-in hiker
+// MH-20 + MH-23: validate and register a planned hike (and optional party) for the logged-in hiker
 async function registerHike(hikerId, input) {
   const normalized = validateAndNormalizeHikeInput(input);
 
@@ -175,7 +310,7 @@ async function registerHike(hikerId, input) {
   return hike;
 }
 
-// MH-20: list hikes registered by the logged-in hiker
+// MH-20 + MH-23: list hikes registered by the logged-in hiker
 async function getMyHikes(hikerId) {
   return hikeRepository.findHikesByHikerId(hikerId);
 }
@@ -185,9 +320,67 @@ async function getActiveHikes() {
   return hikeRepository.findActiveHikes();
 }
 
+// MH-23: update partySize and partyMembers of a hiker's own hike before departureAt
+async function updateHikeParty(hikerId, rawHikeId, input) {
+  const hikeId = parsePositiveId(rawHikeId);
+  const { partySize, partyMembers } = validateAndNormalizePartyUpdateInput(input);
+
+  const { found, notCompleted, departureOk, hike } =
+    await hikeRepository.updateHikeParty({
+      hikeId,
+      hikerId,
+      partySize,
+      partyMembers,
+    });
+
+  if (!found) {
+    throw new NotFoundError("Hike not found.", ERROR_HIKE_NOT_FOUND);
+  }
+
+  if (!notCompleted) {
+    throw new ConflictError(
+      "Cannot update party of a completed or cancelled hike.",
+      ERROR_HIKE_ALREADY_COMPLETED,
+    );
+  }
+
+  if (!departureOk) {
+    throw new UnprocessableEntityError(
+      "Cannot update party after the hike has started.",
+      ERROR_DEPARTURE_IN_PAST,
+    );
+  }
+
+  return hike;
+}
+
+// MH-22: the logged-in hiker marks their own hike as completed, at any time;
+// before the departure this cancels the hike. A hike is completed only once.
+async function completeHike(hikerId, rawHikeId) {
+  const hikeId = parsePositiveId(rawHikeId);
+
+  const { found, hike } = await hikeRepository.completeHike(hikerId, hikeId);
+
+  // Same answer for another hiker's hike, so hike ids of others are not revealed
+  if (!found) {
+    throw new NotFoundError("The hike does not exist.", ERROR_HIKE_NOT_FOUND);
+  }
+
+  if (!hike) {
+    throw new ConflictError(
+      "The hike is already completed or cancelled.",
+      ERROR_HIKE_ALREADY_COMPLETED,
+    );
+  }
+
+  return hike;
+}
+
 export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
   getActiveHikes,
+  updateHikeParty,
+  completeHike,
 };

@@ -12,6 +12,7 @@ import {
   hikeStatus,
   hutDateTimeToIso,
   isHikeFormDirty,
+  isHikeOverdue,
   isoToHutDateTimeInput,
   lateLabel,
   toHikePayload,
@@ -213,14 +214,29 @@ describe("hikeFormat", () => {
       expect(isHikeFormDirty({ ...EMPTY_HIKE_FORM, departureAt: "2026-11-01T08:00" })).toBe(true);
     });
 
-    it("computes upcoming, in-progress and past statuses", () => {
-      const hike = {
+    it("resolves server status, completedAt fallback, time fallback, and overdue flag", () => {
+      const baseHike = {
         departureAt: "2026-11-01T08:00:00.000Z",
         expectedReturnAt: "2026-11-01T16:00:00.000Z",
       };
-      expect(hikeStatus(hike, new Date("2026-11-01T07:59:00.000Z"))).toBe("upcoming");
-      expect(hikeStatus(hike, new Date("2026-11-01T10:00:00.000Z"))).toBe("in-progress");
-      expect(hikeStatus(hike, new Date("2026-11-01T16:00:00.000Z"))).toBe("past");
+
+      expect(hikeStatus({ ...baseHike, status: "planned" })).toBe("planned");
+      expect(hikeStatus({ ...baseHike, status: "in_progress" })).toBe("in_progress");
+      expect(hikeStatus({ ...baseHike, status: "completed" })).toBe("completed");
+      expect(hikeStatus({ ...baseHike, status: "cancelled" })).toBe("cancelled");
+
+      expect(
+        hikeStatus({ ...baseHike, completedAt: "2026-11-01T07:30:00.000Z" }),
+      ).toBe("cancelled");
+      expect(
+        hikeStatus({ ...baseHike, completedAt: "2026-11-01T15:30:00.000Z" }),
+      ).toBe("completed");
+      expect(hikeStatus(baseHike, new Date("2026-11-01T07:59:00.000Z"))).toBe("planned");
+      expect(hikeStatus(baseHike, new Date("2026-11-01T10:00:00.000Z"))).toBe("in_progress");
+
+      expect(isHikeOverdue({ ...baseHike, overdue: true })).toBe(true);
+      expect(isHikeOverdue({ ...baseHike, overdue: false })).toBe(false);
+      expect(isHikeOverdue(baseHike)).toBe(false);
     });
   });
 

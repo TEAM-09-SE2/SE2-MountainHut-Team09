@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import HikeAlerts from "./components/alerts/HikeAlerts";
 import Home from "./pages/Home";
 import LoginPage from "./components/auth/LoginPage";
 import RegisterPage from "./components/auth/RegisterPage";
@@ -22,6 +23,7 @@ import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
 import StaffMenus from "./pages/StaffMenus";
 import StaffActiveHikes from "./pages/StaffActiveHikes";
+import StaffOccupancy from "./pages/StaffOccupancy";
 
 export default function App() {
   return (
@@ -125,6 +127,14 @@ export default function App() {
               }
             />
             <Route
+              path="/staff/occupancy"
+              element={
+                <ProtectedRoute allowedRoles={["employee", "warden"]}>
+                  <StaffOccupancy />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/staff/employees"
               element={
                 <ProtectedRoute allowedRoles={["warden"]}>
@@ -137,6 +147,8 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>
+        {/* MH-24: the missing hiker alerts pop up over every page while staff are logged in */}
+        <HikeAlerts />
       </BrowserRouter>
     </AuthProvider>
   );

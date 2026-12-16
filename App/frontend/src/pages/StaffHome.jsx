@@ -10,6 +10,7 @@ import {
   Copy,
   Footprints,
   UtensilsCrossed,
+  Gauge,
 } from "lucide-react";
 import Navbar from "../components/common/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -33,8 +34,8 @@ export default function StaffHome() {
           </h1>
           <p className="text-sm text-slate-600 mt-2 mb-6">
             {user?.role === "warden"
-              ? "Reserve tables for hikers, view bookings and active hikes, define meal time slots, tables and menus, and create employee accounts."
-              : "Reserve tables for hikers, view bookings and active hikes, and define meal time slots, tables and menus."}
+              ? "Reserve tables for hikers, view bookings and active hikes, define meal time slots, tables and menus, monitor occupancy, and create employee accounts."
+              : "Reserve tables for hikers, view bookings and active hikes, define meal time slots, tables and menus, and monitor occupancy."}
           </p>
           <button
             type="button"
@@ -89,6 +90,15 @@ export default function StaffHome() {
           >
             <UtensilsCrossed className="w-4 h-4" />
             <span>Define menus</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/staff/occupancy")}
+            className="cursor-pointer mt-3 w-full py-3 px-4 bg-white border border-slate-300 hover:border-emerald-600 text-slate-800 font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
+          >
+            <Gauge className="w-4 h-4" />
+            <span>Monitor occupancy</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           {/* Only the warden creates employee accounts */}
