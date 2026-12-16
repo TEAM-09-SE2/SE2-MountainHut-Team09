@@ -991,7 +991,7 @@ The fields, their rules and their errors are described in [`POST /api/v1/hikes`]
 }
 ```
 
-- **Returns:** `200` with the updated hike, in the same format as `GET /api/v1/me/hikes`, with `partyMembers` ordered by insertion.
+- **Returns:** `200` with the updated hike, in the same format as `GET /api/v1/me/hikes`, with `partyMembers` in the order they were sent. The members get new ids at each change.
 
 ```json
 {
@@ -1004,9 +1004,12 @@ The fields, their rules and their errors are described in [`POST /api/v1/hikes`]
   "createdAt": "2026-11-01T05:45:00.000Z",
   "partySize": 3,
   "partyMembers": [
-    { "id": 5, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" },
-    { "id": 6, "firstName": "Elena", "lastName": "Bianchi", "phone": null }
-  ]
+    { "id": 7, "firstName": "Marco", "lastName": "Neri", "phone": "3337654321" },
+    { "id": 8, "firstName": "Elena", "lastName": "Bianchi", "phone": null }
+  ],
+  "completedAt": null,
+  "status": "planned",
+  "overdue": false
 }
 ```
 
