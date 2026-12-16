@@ -41,9 +41,15 @@ These are static designs, not an interactive Figma prototype. All four sprint 3 
 | [18 - Register party members](./flows/18-mh23-register-party-members.md) | MH-23 | MH-245 | MH-260 | Hiker |
 | [19 - Identify overdue hikers](./flows/19-mh24-identify-overdue-hikers.md) | MH-24 | MH-244 | MH-259 | Staff and wardens |
 
-The sprint 4 flows are designs, not implemented features. They follow the API and database design of these stories in the [API reference](../../documentation/api.md) and the [database reference](../../documentation/database.md), proposed on the `docs/api-db-mh12-mh21-mh22-mh23-mh24` branch: the links to their API sections work once that branch is merged into `dev`. The board and repository identifiers are matched by the story titles.
+These are static designs, not an interactive Figma prototype. All five sprint 4 flows are implemented; their behavior is described in the story guides for [MH-12](../../documentation/stories_detail/MH-12-monitor-occupancy.md), [MH-21](../../documentation/stories_detail/MH-21-view-active-hikes.md), [MH-22](../../documentation/stories_detail/MH-22-confirm-safe-arrival.md), [MH-23](../../documentation/stories_detail/MH-23-register-party-members.md) and [MH-24](../../documentation/stories_detail/MH-24-identify-overdue-hikers.md), and their API and data in the [API reference](../../documentation/api.md) and the [database reference](../../documentation/database.md). The board and repository identifiers are matched by the story titles.
 
-The hike stories depend on each other: MH-22 adds the hike status that MH-21 and MH-24 use, MH-23 extends the MH-20 form and adds the party to MH-21 and MH-24, and MH-24 links its alerts to the MH-21 page. The staff navigation gains two entries, **Occupancy** and **Active hikes**. The frontend navbar fits six staff links at 1024 px, so the frontend tasks must group or shorten the links. The other MH-13 through MH-19 topics remain product requirements.
+The application differs from the designs where the stories or their clarifications changed after the design:
+
+- **MH-21:** the design has a detail panel with the hiker's email, emergency contact and party members. The application leaves those details to MH-25, which is not implemented, and shows the route and passage points inside each card.
+- **MH-22:** the design names the button **I'm back** and shows the result on a separate screen. The application uses **Mark as completed**, matching the API and the overdue reminder, and shows the result on the hike card.
+- **MH-23:** the design limits the party to 50 people and has no way to change it. The application has no upper limit and adds **Edit party** on My hikes until the departure.
+
+The hike stories depend on each other: MH-22 adds the hike status that MH-21 and MH-24 use, MH-23 extends the MH-20 form and adds the party to MH-21 and MH-24, and MH-24 links its alerts to the MH-21 page. The staff navigation gains two entries, **Occupancy** and **Active hikes**: with up to eight links, the navbar shows the staff links from 1280 px and uses the menu button on smaller screens. The other MH-13 through MH-19 topics remain product requirements.
 
 MH-07 uses single-use recovery links valid for **24 hours**. Staff see a new full account's temporary password once. The hiker changes it at first login. MH-08 frames show booking cancellation.
 

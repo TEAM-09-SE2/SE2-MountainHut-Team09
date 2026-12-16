@@ -23,22 +23,25 @@ The API listens on port `4000`; its base path is `/api/v1`. Start the frontend s
 
 Docker Compose is an alternative to a local PostgreSQL service. From `App/docker`, run `docker compose up -d db`. The Compose image is PostgreSQL 16 and uses port `55432` by default from `.env.example`; configure the backend `.env` to match the selected setup.
 
-Start the Mailpit service from `App/docker` with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mailpit`. The [local inbox](http://localhost:8025) captures messages sent to SMTP port `1025`. The development override also loads test data when it initializes a fresh Compose database volume. When SMTP is unavailable, bookings still commit with `confirmationSent: false` and recovery requests still return `202`.
+Start the Mailpit service from `App/docker` with `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mailpit`. The [local inbox](http://localhost:8025) captures messages sent to SMTP port `1025`. The development override also loads test data when it initializes a fresh Compose database volume. When SMTP is unavailable, bookings still commit with `confirmationSent: false`, recovery requests still return `202`, and missing-hiker alerts are still created and shown as pop-ups, with their email retried every minute.
 
 ## Components and endpoints
 
 | Area | Main modules | Behavior |
 | --- | --- | --- |
-| HTTP configuration | `src/app.js`, `src/server.js` | JSON parsing, CORS, cookies, routes, centralized errors, and listener |
+| HTTP configuration | `src/app.js`, `src/server.js` | JSON parsing, CORS, cookies, routes, centralized errors, listener, and the start of the alert job |
 | Authentication/recovery | `auth.routes.js`, `auth.controller.js`, `auth.service.js`, `auth.repository.js` | Registration, sessions, mandatory password change, and email recovery |
 | Staff booking | `staff.routes.js`, `staffReservations.controller.js`, `staffReservations.service.js`, `staffReservations.repository.js` | `POST /api/v1/staff/reservations`; account/guest creation and booking in one transaction |
 | Hiker search | `hikers.controller.js`, `hikers.service.js`, `hikers.repository.js` | `GET /api/v1/staff/hikers?q=` for employees and wardens |
 | Reservations/requirements | `reservation.routes.js`, `reservation.controller.js`, `reservation.service.js`, `reservation.repository.js` | Hiker booking and changes, booking lists, and hiker cancellations |
 | Slots/availability | `slot.*`, `availability.*`, `tableAssignment.service.js` | Slot/table creation, weekly schedule copy, menus, the public slot list, advisory availability, and allocation under slot locks |
-| Email | `confirmationEmail.service.js`, `passwordResetEmail.service.js`, `emails/` | Booking confirmation, update and cancellation emails, and password recovery |
+| Occupancy | `occupancy.controller.js`, `occupancy.service.js`, `occupancy.repository.js` | `GET /api/v1/staff/occupancy`; booked and free seats by slot and table (MH-12) |
+| Hikes | `hike.routes.js`, `hike.controller.js`, `hike.service.js`, `hike.repository.js`, `utils/hikeRules.js` | Predefined hikes, hike registration, the hiker's hikes, party changes, completion, and the staff active hikes list (MH-20 to MH-23) |
+| Hike alerts | `hikeAlert.routes.js`, `hikeAlert.controller.js`, `hikeAlert.service.js`, `hikeAlert.repository.js`, `jobs/hikeAlertJob.js` | `GET /api/v1/staff/hike-alerts` and the job that creates the missing and return alerts and emails them (MH-24) |
+| Email | `confirmationEmail.service.js`, `passwordResetEmail.service.js`, `hikeAlert.service.js`, `emails/` | Booking confirmation, update and cancellation emails, password recovery, and the missing-hiker and hiker-returned emails |
 | Employee management | `staff.controller.js`, `staff.service.js`, `staff.repository.js` | Employee listing and creation for wardens |
 
-Modules live under `src/routes`, `src/controllers`, `src/services`, and `src/database`. `staff.routes.js` declares `/staff/...` paths and is mounted once at `/api/v1`.
+Modules live under `src/routes`, `src/controllers`, `src/services`, `src/database`, and `src/jobs`. `staff.routes.js` declares most `/staff/...` paths, including `/staff/hikes/active` and `/staff/occupancy`, and is mounted once at `/api/v1`; `hikeAlert.routes.js` declares `/staff/hike-alerts`.
 
 ## Runtime configuration
 
@@ -46,7 +49,7 @@ Modules live under `src/routes`, `src/controllers`, `src/services`, and `src/dat
 | --- | --- |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | PostgreSQL connection; match the selected local/Docker setup |
 | `JWT_SECRET` | Signs/verifies login cookies; replace the example value |
-| `CLIENT_URL` | Browser CORS origin and base URL for `/reset-password?token=...` |
+| `CLIENT_URL` | Browser CORS origin, base URL for `/reset-password?token=...`, and base URL of the active hikes link in the missing-hiker email (`/staff/hikes`) |
 | `PORT`, `HOST` | Listener; default `4000` and `0.0.0.0` |
 | `NODE_ENV` | Cookie `secure` is enabled when set to `production` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | SMTP adapter settings; defaults in `.env.example` target local Mailpit |
@@ -109,6 +112,10 @@ ALTER TABLE slot ADD COLUMN IF NOT EXISTS menu VARCHAR(5000);
 
 The public `GET /api/v1/slots?date=` returns the `menu` of each slot (`null` when staff have not written one), so visitors and hikers can see the meal times and menus of a day without logging in. MH-11 adds no endpoint, table or lock. See the [MH-11 API contract](../../documentation/api.md#mh-11--view-meal-details).
 
+## Occupancy (MH-12)
+
+Employees and wardens read the booked and free seats of every slot in a period of at most 31 days with `GET /api/v1/staff/occupancy?from=&to=`. Only confirmed bookings count, a slot belongs to the day on which it starts in `Europe/Rome`, and past slots are included. The totals of a slot and of its tables come from a single query on the `slot_table_free` view, so they belong to the same snapshot; the read takes no locks. See the [MH-12 API contract](../../documentation/api.md#mh-12--monitor-occupancy).
+
 ## Hike registration (MH-20)
 
 Logged-in hikers list the predefined hikes with `GET /api/v1/predefined-hikes`, register a hike with `POST /api/v1/hikes` and list their own hikes with `GET /api/v1/me/hikes`. The departure must be in the future and the hike must not overlap another hike of the same hiker. A per-hiker advisory lock makes these checks and the insert run one at a time for each hiker. See the [MH-20 API contract](../../documentation/api.md#mh-20--register-a-hike).
@@ -119,9 +126,19 @@ The predefined hikes are inserted by `seed.sql`, not `schema.sql`, so a database
 
 A logged-in hiker marks one of their own hikes as completed with `POST /api/v1/hikes/:id/complete`, at any time. The backend sets `hike.completed_at` once, with the database clock; a hike completed before its departure is cancelled. The hike responses of MH-20 also return `completedAt`, `status` (`planned`, `in_progress`, `completed`, `cancelled`) and `overdue`, computed in SQL with `now()`, so no status column is stored. In the MH-20 overlap check, a completed hike counts only until `completed_at` and a cancelled one not at all. The update keeps `completed_at IS NULL` in its `WHERE`, so two requests at the same time complete the hike once: the second one gets `409 HIKE_ALREADY_COMPLETED`. See the [MH-22 API contract](../../documentation/api.md#mh-22--confirm-safe-arrival).
 
+## Active hikes (MH-21)
+
+Employees and wardens list the hikes that have started and are not completed with `GET /api/v1/staff/hikes/active`, ordered by `expectedReturnAt` and then by `id`. Each hike returns `overdue` (the expected return time has passed) and `missing` (2 hours later, `MISSING_AFTER_HOURS` in `utils/hikeRules.js`, the same threshold as MH-24), both computed in SQL with `now()`, with the hiker's name and phone and the `partySize`. The list is computed on each request, so it needs no job; the frontend requests it again every minute. See the [MH-21 API contract](../../documentation/api.md#mh-21--view-active-hikes).
+
 ## Party members (MH-23)
 
 `POST /api/v1/hikes` also accepts the optional `partySize`, which counts the hiker, and `partyMembers`, the other members the hiker knows (first name, last name, optional phone). The members can be at most `partySize - 1`, and only with a `partySize`. The hike and its `hike_party_member` rows are saved in the same MH-20 transaction. Before the departure, `PUT /api/v1/hikes/:id/party` replaces the whole party of one of the hiker's hikes: one transaction locks the hike row with `FOR UPDATE`, refuses a completed or cancelled hike (`409 HIKE_ALREADY_COMPLETED`) or a started one (`422 DEPARTURE_IN_PAST`), then updates `party_size` and replaces the members. The hike responses, including the one of `POST /api/v1/hikes/:id/complete`, return `partySize` and `partyMembers`. See the [MH-23 API contract](../../documentation/api.md#mh-23--register-party-members).
+
+## Missing-hiker alerts (MH-24)
+
+`server.js` starts the alert job with the API server (`startHikeAlertJob` in `src/jobs/hikeAlertJob.js`): a first run at startup, so alerts due while the server was down are created at once, then one run every minute. A run that is still in progress is not doubled within the process, and `pg_try_advisory_lock(hashtext('hike-alert-job'))` lets only one run proceed across processes. Each run, in one transaction, creates in `hike_alert` the missing alert due for each hike that is not completed at least 2 hours after its expected return (`hours_late` from 2 to 6, the latest one only) and a return alert for each completed hike that already had a missing alert. Two partial unique indexes and `ON CONFLICT DO NOTHING` create each alert once, also after a restart. After the commit, the run emails the unsent alerts to every warden and records `email_sent_at`; a failed email stays unsent and is retried at the next run. With no warden accounts, the alerts are shown as pop-ups and stay unsent.
+
+Staff read the alerts for the pop-ups with `GET /api/v1/staff/hike-alerts`: the latest missing alert of each hike that is still missing, then the return alerts of the last 24 hours. See the [MH-24 API contract](../../documentation/api.md#mh-24--identify-overdue-hikers) and the [`hike_alert` table](../../documentation/database.md#111-hike_alert).
 
 ## Story implementation guides
 
@@ -136,6 +153,10 @@ A logged-in hiker marks one of their own hikes as completed with `POST /api/v1/h
 - [MH-09 - Repeat a weekly schedule](../../documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md)
 - [MH-10 - Define menus](../../documentation/stories_detail/MH-10-define-menus.md)
 - [MH-11 - View meal details](../../documentation/stories_detail/MH-11-view-meal-details.md)
+- [MH-12 - Monitor occupancy](../../documentation/stories_detail/MH-12-monitor-occupancy.md)
 - [MH-20 - Register a hike](../../documentation/stories_detail/MH-20-register-a-hike.md)
+- [MH-21 - View active hikes](../../documentation/stories_detail/MH-21-view-active-hikes.md)
+- [MH-22 - Confirm safe arrival](../../documentation/stories_detail/MH-22-confirm-safe-arrival.md)
 - [MH-23 - Register party members](../../documentation/stories_detail/MH-23-register-party-members.md)
+- [MH-24 - Identify overdue hikers](../../documentation/stories_detail/MH-24-identify-overdue-hikers.md)
 - [Complete documentation index](../../documentation/README.md)

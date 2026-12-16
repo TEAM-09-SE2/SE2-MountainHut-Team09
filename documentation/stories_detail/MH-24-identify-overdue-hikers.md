@@ -28,6 +28,8 @@ The application adds these rules:
 - **Downtime handling:** if the server was down or unreachable while multiple hourly alerts became due, only the latest `hoursLate` alert is created and emailed when the server returns, avoiding a burst of outdated notifications.
 - **"At least 6 h late":** when `hoursLate` reaches 6, the email subject and pop-up display `"at least 6 h late"` (`"At least 6 hours late"` in the pop-up heading), alongside the expected return time so the actual delay remains readable.
 - **Email retry:** if SMTP delivery fails, `email_sent_at` stays `NULL` and the next 1-minute job run retries sending the latest unsent missing alert of each still-missing hike and every unsent return alert. Pop-ups do not depend on email delivery.
+- **Email content:** the missing-hiker email has the hiker's name and phone, the party size, the destination, route and passage points, and the departure and expected return in hut time, with a link to the active hikes page (`<CLIENT_URL>/staff/hikes`) when `CLIENT_URL` is set. The return email says that the hiker is back and no follow-up action is required; if no missing alert of that hike reached the wardens by email, it adds "Earlier alerts about this hike may not have reached you by email: check the app."
+- **No wardens:** without any user with role `warden` there is nobody to email, so the alerts stay unsent and are tried again at the next run. The pop-ups still appear.
 - **Per-browser pop-up tracking:** seen alert IDs are stored in browser `localStorage` per staff user, not in the database, so each staff member sees each alert once per browser.
 
 ## Actors and access control

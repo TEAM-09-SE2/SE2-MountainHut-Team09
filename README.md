@@ -6,7 +6,7 @@
   <p><strong>React 18</strong> · <strong>Vite 8</strong> · <strong>Express 5</strong> · <strong>PostgreSQL</strong></p>
 </div>
 
-The application includes MH-01 through MH-12, MH-20 (register a hike) and MH-23 (register party members), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
+The application includes MH-01 through MH-12 (meal bookings and hut management) and MH-20 through MH-24 (hike registration, active hikes, safe arrival, party members and missing-hiker alerts), employee accounts with mandatory password changes, and email password recovery. See the [implementation status](documentation/implementation-status.md).
 
 Developed by Team 09 as the semester project for the **Software Engineering II** course at Politecnico di Torino.
 
@@ -44,9 +44,12 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 | MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
 | MH-12 | Monitor occupancy | Staff see booked and free seats by week, day, slot and table, with a daily total for the kitchen. |
 | MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
+| MH-21 | View active hikes | Staff see every hiker who is out, earliest expected return first, with their phone, the party size, and whether they are in progress, late or missing. The list refreshes every minute. |
+| MH-22 | Confirm safe arrival | A hiker marks their hike as completed when back, or cancels it before the departure. Each hike shows its status, and a late hike reminds the hiker to mark it. |
 | MH-23 | Register party members | With the hike, a hiker can give the number of people in the party and the details of the members they know, and change them until the departure. |
+| MH-24 | Identify overdue hikers | A hiker not back 2 hours after the expected return is considered missing: staff get a pop-up and the wardens an email, every hour up to 6 hours late, and a return alert when the hiker marks the hike as completed. |
 
-MH-21 (view active hikes), MH-22 (confirm safe arrival) and MH-24 (identify overdue hikers) are planned for sprint 4. Their API and database designs are in the [API reference](documentation/api.md) and the [database reference](documentation/database.md).
+Giving the warden the emergency contact, notes and party members of an overdue hike (MH-25) is not implemented.
 
 See [context.md](context.md) for the full domain description and terminology.
 
@@ -65,8 +68,12 @@ See [context.md](context.md) for the full domain description and terminology.
 | MH-09 - Repeat a weekly schedule | [Copy rules, replaced weeks, menu option, and concurrency](documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md) |
 | MH-10 - Define menus | [Menu rules, reuse, and the staff menus page](documentation/stories_detail/MH-10-define-menus.md) |
 | MH-11 - View meal details | [Public meal slots, seat status, menus, and the link to availability](documentation/stories_detail/MH-11-view-meal-details.md) |
+| MH-12 - Monitor occupancy | [Occupancy rules, week and day views, and the single-snapshot read](documentation/stories_detail/MH-12-monitor-occupancy.md) |
 | MH-20 - Register a hike | [Hike rules, predefined hikes, overlap check, and pages](documentation/stories_detail/MH-20-register-a-hike.md) |
+| MH-21 - View active hikes | [Active, late and missing hikes, refresh, and the staff page](documentation/stories_detail/MH-21-view-active-hikes.md) |
+| MH-22 - Confirm safe arrival | [Completion and cancellation rules, hike status, concurrency, and My hikes](documentation/stories_detail/MH-22-confirm-safe-arrival.md) |
 | MH-23 - Register party members | [Party rules, changes before the departure, concurrency, and pages](documentation/stories_detail/MH-23-register-party-members.md) |
+| MH-24 - Identify overdue hikers | [Alert job, missing and return alerts, emails, and pop-ups](documentation/stories_detail/MH-24-identify-overdue-hikers.md) |
 
 ## Architecture
 
@@ -76,15 +83,16 @@ See [context.md](context.md) for the full domain description and terminology.
   </a>
 </p>
 
-The browser communicates with a versioned Express API. The backend separates routes, controllers, services, and PostgreSQL repositories. Staff booking reuses table allocation and confirmation delivery, while a separate recovery email sends password-reset links. Docker Compose can provide PostgreSQL and Mailpit locally, but is not required when equivalent local services are available.
+The browser communicates with a versioned Express API. The backend separates routes, controllers, services, and PostgreSQL repositories. Staff booking reuses table allocation and confirmation delivery, while a separate recovery email sends password-reset links. The API server also runs the MH-24 alert job every minute, which creates the missing-hiker alerts and emails them to the wardens. Docker Compose can provide PostgreSQL and Mailpit locally, but is not required when equivalent local services are available.
 
 | Layer | Responsibility |
 | --- | --- |
-| Frontend | React pages for hikers and staff; cookie-authenticated API requests |
+| Frontend | React pages for hikers and staff, and the staff alert pop-ups; cookie-authenticated API requests |
 | API | Express routes, request handling, authentication, role checks, and error responses |
-| Domain | Hiker/staff booking allocation, guest creation, slot/table management, weekly schedule copy, menus, availability, hike registration, and password recovery |
+| Domain | Hiker/staff booking allocation, guest creation, slot/table management, weekly schedule copy, menus, availability, occupancy, hike registration, party, completion and active hikes, missing-hiker alerts, and password recovery |
+| Background job | The MH-24 alert job, started with the server and run every minute; a PostgreSQL advisory lock keeps one run at a time |
 | Persistence | PostgreSQL accessed through the `pg` connection pool |
-| Messaging | Nodemailer sends booking confirmation, update, cancellation, and password-reset emails through configured SMTP |
+| Messaging | Nodemailer sends booking confirmation, update, cancellation, password-reset, and missing-hiker and hiker-returned emails through configured SMTP |
 
 See the [backend architecture and component reference](App/backend/README.md) and [API documentation](documentation/api.md) for more detail.
 
@@ -156,7 +164,7 @@ One Docker image with everything: the app, the API, PostgreSQL with test data, a
 
 4. In the same terminal, run `docker ps` every few seconds until the STATUS of the `mountainhut` line says `Up ... (healthy)` (10–20 seconds; Docker Desktop shows it under **Containers** too). If it says `(unhealthy)`, or the line is missing, see [If something goes wrong](#if-something-goes-wrong). Then open in your browser:
    - the app: <http://localhost:8080>
-   - the email inbox: <http://localhost:8025> (booking confirmations, updates, cancellations and password-reset links)
+   - the email inbox: <http://localhost:8025> (booking confirmations, updates, cancellations, password-reset links, and the missing-hiker and hiker-returned emails to the wardens)
 5. Sign in with one of the [test users](#test-users) below, or register a hiker with your own email address.
 
 `127.0.0.1` keeps the app and the inbox private to your computer. Every email appears in Mailpit and is also sent to its real address through the project Gmail account: the test hikers' emails go to the team inbox, the staff test emails stay in Mailpit. To receive the emails in your own mailbox, register a new hiker with your own address.
@@ -192,11 +200,13 @@ Alessandro, Elena and Laura must change their temporary password at first sign-i
 | Role | Test users | Stories |
 | --- | --- | --- |
 | Visitor | none | See meal times, free seats and menus under **Meals & menus** (MH-11), check availability (MH-04), register |
-| Hiker | Anna, Paolo, Sara, Tom, Nicolò, Chiara, Matteo, Maria Chiara; Elena and Laura must change their password first | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike under **My hikes** (MH-20) |
-| Employee | Giulia, Luca | Define slots and tables, or copy a whole week, under **Time slots** (MH-02, MH-09), write the menus under **Menus** (MH-10), see a day's bookings and cancellations (MH-05, MH-08), reserve for a hiker (MH-07) |
-| Warden | Marco | Everything an employee does, plus employee accounts |
+| Hiker | Anna, Paolo, Sara, Tom, Nicolò, Chiara, Matteo, Maria Chiara; Elena and Laura must change their password first | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike with its party under **My hikes** and change the party until the departure (MH-20, MH-23), cancel a planned hike or mark a hike in progress as completed (MH-22) |
+| Employee | Giulia, Luca | Define slots and tables, or copy a whole week, under **Time slots** (MH-02, MH-09), write the menus under **Menus** (MH-10), see a day's bookings and cancellations (MH-05, MH-08), reserve for a hiker (MH-07), check booked and free seats under **Occupancy** (MH-12), monitor the hikers who are out under **Active hikes** (MH-21), and see the missing-hiker pop-up (MH-24) |
+| Warden | Marco | Everything an employee does, plus employee accounts and the missing-hiker emails in Mailpit (MH-24) |
 
 **Forgot password?** on the sign-in page sends a reset link to Mailpit.
+
+The test hikes are placed around the day the data is loaded: Anna has a hike in progress and a planned one, and Tom is a missing hiker. Signed in as staff, the missing-hiker pop-up appears on any page and **Active hikes** shows Tom as **Missing**. Signed in as Tom, mark that hike as completed under **My hikes**: within a minute staff get a return pop-up and the wardens a return email. On screens narrower than 1280 px the staff links are in the menu button.
 
 ### Manage the container
 
@@ -329,7 +339,7 @@ docker compose down
 
 ### Emails (development only)
 
-In development, `docker-compose.dev.yml` can start Mailpit, a fake SMTP server that captures confirmation, update, cancellation, and password recovery emails in a local inbox. [Mailpit documentation](https://mailpit.axllent.org/)
+In development, `docker-compose.dev.yml` can start Mailpit, a fake SMTP server that captures confirmation, update, cancellation, password recovery, and missing-hiker alert emails in a local inbox. [Mailpit documentation](https://mailpit.axllent.org/)
 
 1. Check that `App/docker/.env` contains the SMTP settings from `.env.example`. The default values point to Mailpit:
 

@@ -4,6 +4,34 @@ Commands below start at the repository root unless a working directory is shown.
 
 ## Latest validation
 
+### Sprint 4 on `dev`
+
+The sprint 4 stories (MH-12, MH-21, MH-22, MH-23 and MH-24) were checked together on **16 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17.2. The source revision was `dev` at `25ae0d8`, the merge of MH-21 after MH-12, MH-22, MH-23 and MH-24.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 790 of 793 passed in 97 files with `--maxWorkers=2`; the 3 failures are in `tests/integration/api/StaffOccupancy.test.jsx` (see below) |
+| Frontend production build | Passed; Vite warns that the main chunk is larger than 500 kB |
+| Backend unit, integration, and end-to-end tests | 1189 of 1191 passed in an isolated PostgreSQL schema, with no cancelled or skipped tests; the 2 failures are in `tests/integration/service_and_job/hikeAlert_test.js` (see below) |
+| Coverage | Frontend 93.5% of lines, 87.94% of branches; backend 98.28% of lines, 95.62% of branches (`src/**`) |
+| Frontend lint | Unavailable. `npm.cmd run lint` could not find an ESLint executable, and the frontend has no ESLint configuration. |
+
+Known failures, both in the tests and not in the application code:
+
+- **`StaffOccupancy.test.jsx` (MH-12):** the three tests that open the occupancy page answer every `fetch` with occupancy data, in sequence. Since MH-24, every staff page also calls `GET /api/v1/staff/hike-alerts` for the pop-ups, so that call receives occupancy rows, the alert pop-up cannot read `hike.hiker` and the page is unmounted before the table appears. The fake API of these tests must answer `GET /staff/hike-alerts` with an empty list, as the MH-21 tests do. The same three tests fail on every run.
+- **`hikeAlert_test.js` in `service_and_job` (MH-24):** the tests of the job timer wait for the job for at most 200 event-loop turns (`waitFor`), while each run renders the email with React Email. On this machine the render can take longer, so one or two of the six tests fail on some runs: three separate runs of that file alone each had one failure, a different test each time. The job and service behavior is also covered by the repository and service tests, which passed.
+
+The GitHub Actions run of the merge could not start its PostgreSQL service container: Docker Hub refused the `postgres:17` image pull with `429 Too Many Requests`, so the workflow failed before checking out the code. The results above are from the local runs.
+
+To reproduce the automated checks, run these commands after installing the dependencies with `npm.cmd ci`.
+
+| Directory | Commands |
+| --- | --- |
+| `App/frontend` | `npx vitest run --coverage --maxWorkers=2`, then `npm.cmd run build` |
+| `App/backend` | `npm.cmd run test:isolated -- --test-concurrency=1 --test-timeout=30000 --experimental-test-coverage --test-coverage-include='src/**' 'tests/**/*_test.js'` |
+
+The tests of each sprint 4 story are listed in the **Verification** section of its guide: [MH-12](stories_detail/MH-12-monitor-occupancy.md), [MH-21](stories_detail/MH-21-view-active-hikes.md), [MH-22](stories_detail/MH-22-confirm-safe-arrival.md), [MH-23](stories_detail/MH-23-register-party-members.md) and [MH-24](stories_detail/MH-24-identify-overdue-hikers.md).
+
 ### MH-11
 
 The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The automated checks ran on `mh11/fix/review` at `17465db`, which merges `dev` at `9327854` (including MH-09) into the MH-11 review commit `b7d4bc3`. The browser check ran on `b7d4bc3`; the merge did not change the MH-11 page.
