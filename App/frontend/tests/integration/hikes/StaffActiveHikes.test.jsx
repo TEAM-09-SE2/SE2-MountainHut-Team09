@@ -54,6 +54,20 @@ const LIST = [MISSING, LATE, IN_PROGRESS];
 
 const apiError = (status, error) => Response.json({ error, message: "Request failed" }, { status });
 
+//Like the real fetch: a cancelled request fails at once with an AbortError, even if no answer came
+function abortable(answer, signal) {
+  if (!signal) return answer;
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new DOMException("The operation was aborted.", "AbortError"));
+    if (signal.aborted) {
+      abort();
+      return;
+    }
+    signal.addEventListener("abort", abort, { once: true });
+    Promise.resolve(answer).then(resolve, reject);
+  });
+}
+
 // Run the real app, routing, auth provider and API clients. Replace only HTTP.
 // `activeHikes(n)` answers the n-th GET /staff/hikes/active (a Response, or a promise of one).
 function fakeApi({ activeHikes }) {
@@ -65,7 +79,7 @@ function fakeApi({ activeHikes }) {
     }
     if (route === "GET /staff/hikes/active") {
       hikesRequests += 1;
-      return activeHikes(hikesRequests);
+      return abortable(activeHikes(hikesRequests), options.signal);
     }
     //MH-24: the alerts that every staff page checks
     if (route === "GET /staff/hike-alerts") return Response.json([]);
@@ -246,6 +260,33 @@ describe("Active hikes monitoring", () => {
 
       second.resolve(Response.json([IN_PROGRESS]));
       await waitFor(() => expect(refreshButton()).toHaveAttribute("aria-disabled", "false"));
+    });
+
+    it("lets staff refresh again when an automatic refresh overtakes a pending manual one", async () => {
+      //The manual request never gets an answer: only its cancellation can end it
+      const manual = deferred();
+      const fetchMock = fakeApi({
+        activeHikes: (n) => {
+          if (n === 1) return Response.json([IN_PROGRESS]);
+          if (n === 2) return manual.promise;
+          if (n === 3) return Response.json([LATE, IN_PROGRESS]);
+          return Response.json([MISSING, LATE, IN_PROGRESS]);
+        },
+      });
+      const user = openApp();
+      await screen.findByRole("heading", { name: "Anna Neri" });
+
+      await user.click(refreshButton());
+      expect(refreshButton()).toHaveAttribute("aria-disabled", "true");
+
+      await advance(REFRESH_INTERVAL);
+      expect(await screen.findByRole("heading", { name: "Marta Rossi" })).toBeInTheDocument();
+      await waitFor(() => expect(refreshButton()).toHaveAttribute("aria-disabled", "false"));
+
+      await user.click(refreshButton());
+      expect(await screen.findByRole("heading", { name: "Luca Bianchi" })).toBeInTheDocument();
+      expect(requestsTo(fetchMock, ACTIVE_HIKES_URL)).toHaveLength(4);
+      expect(screen.getByRole("status")).toHaveTextContent("Updated");
     });
   });
 

@@ -86,7 +86,12 @@ describe("Active hikes API client", () => {
         .filter((url) => url !== `${API}/staff/hike-alerts`);
       expect(calls).toEqual([`${API}/auth/me`, ACTIVE_HIKES_URL]);
       const [, options] = requestsTo(fetchMock, ACTIVE_HIKES_URL)[0];
-      expect(options).toEqual({ method: "GET", credentials: "include" });
+      //The signal lets a newer request cancel this one
+      expect(options).toEqual({
+        method: "GET",
+        credentials: "include",
+        signal: expect.any(AbortSignal),
+      });
     });
 
     it("parses the JSON list and shows the fields of the contract", async () => {

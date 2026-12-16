@@ -104,7 +104,17 @@ describe("hikeApi", () => {
     expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/staff/hikes/active`, {
       method: "GET",
       credentials: "include",
+      signal: undefined,
     });
+  });
+
+  it("fetchActiveHikes passes the abort signal to fetch, so the request can be cancelled", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    const controller = new AbortController();
+
+    await fetchActiveHikes({ signal: controller.signal });
+
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
   });
 
   it("throws an error enriched with status and code on non-OK responses", async () => {

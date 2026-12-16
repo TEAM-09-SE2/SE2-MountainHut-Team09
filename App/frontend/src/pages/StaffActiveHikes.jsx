@@ -26,6 +26,9 @@ export default function StaffActiveHikes() {
   const [error, setError] = useState("");
   //Only the answer to the latest request is used, so a slow one cannot bring back an old list
   const latestRequest = useRef(0);
+  //The request in flight. A newer one cancels it, so a manual refresh overtaken by an
+  //automatic one ends at once and Refresh can be used again
+  const pendingRequest = useRef(null);
   //Refresh or Retry: only one of them is on the page
   const refreshButton = useRef(null);
 
@@ -33,8 +36,11 @@ export default function StaffActiveHikes() {
   const load = useCallback(async () => {
     latestRequest.current += 1;
     const request = latestRequest.current;
+    pendingRequest.current?.abort();
+    const controller = new AbortController();
+    pendingRequest.current = controller;
     try {
-      const list = await fetchActiveHikes();
+      const list = await fetchActiveHikes({ signal: controller.signal });
       if (request !== latestRequest.current) return false;
       setHikes(list);
       setUpdatedAt(new Date());
@@ -70,6 +76,8 @@ export default function StaffActiveHikes() {
       }
       setError(describeActiveHikesError(err));
       return false;
+    } finally {
+      if (pendingRequest.current === controller) pendingRequest.current = null;
     }
   }, [setUser]);
 
@@ -104,8 +112,9 @@ export default function StaffActiveHikes() {
     }, REFRESH_INTERVAL);
     return () => {
       clearInterval(timer);
-      //The answer to a pending request is ignored
+      //A pending request is cancelled, and its answer ignored
       latestRequest.current += 1;
+      pendingRequest.current?.abort();
     };
   }, [load]);
 
