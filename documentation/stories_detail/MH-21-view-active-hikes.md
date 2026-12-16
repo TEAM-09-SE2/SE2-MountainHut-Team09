@@ -1,10 +1,11 @@
 # MH-21 - View active hikes
 
+- **Business value:** 932
 - **Requirement source:** MH-21 (shared course requirements)
 
 ## User story
 
-As an employee, I want to see all active hikes and their expected return times, so that I can monitor who is currently out and notice who has not come back.
+As an employee, I want to see all hikers who are currently registered as being on a hike, so that I can monitor their expected return times.
 
 ## Purpose and scope
 

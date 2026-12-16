@@ -1,5 +1,6 @@
 # MH-11 - View meal details
 
+- **Business value:** 935
 - **Requirement source:** MH-11 (shared course requirements)
 
 ## Purpose and scope

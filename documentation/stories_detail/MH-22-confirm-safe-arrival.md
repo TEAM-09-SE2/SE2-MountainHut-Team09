@@ -1,5 +1,6 @@
 # MH-22 - Confirm safe arrival
 
+- **Business value:** 931
 - **Requirement source:** MH-22 (shared course requirements)
 
 ## User story
