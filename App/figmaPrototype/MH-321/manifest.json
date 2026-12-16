@@ -1,0 +1,9 @@
+{
+  "name": "Mountain Hut · MH-321",
+  "id": "1453210715262110987",
+  "api": "1.0.0",
+  "main": "code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] }
+}
