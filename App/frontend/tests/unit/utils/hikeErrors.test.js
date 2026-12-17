@@ -1,4 +1,5 @@
 import {
+  describeActiveHikesError,
   describeCompleteHikeError,
   describeLoadError,
   describeMyHikesError,
@@ -92,6 +93,36 @@ describe("hikeErrors", () => {
       expect(describeMyHikesError({})).toMatch(/could not reach the server/i);
       expect(describeMyHikesError({ status: 403 })).toBe("Only hikers can see registered hikes.");
       expect(describeMyHikesError({ status: 502 })).toMatch(/Something went wrong on our side/i);
+    });
+  });
+
+  describe("describeActiveHikesError", () => {
+    it("describes a network failure", () => {
+      expect(describeActiveHikesError({})).toBe(
+        "We could not reach the server. Check your connection and try again.",
+      );
+    });
+
+    it("tells that only staff can see the list on 403", () => {
+      expect(describeActiveHikesError({ status: 403 })).toBe("Only staff can see the active hikes.");
+    });
+
+    it("describes a server error on 5xx", () => {
+      expect(describeActiveHikesError({ status: 503 })).toBe(
+        "Something went wrong on our side while loading the active hikes.",
+      );
+    });
+
+    it("shows the API message for any other refusal", () => {
+      expect(describeActiveHikesError({ status: 429, message: "Too many requests" })).toBe(
+        "Too many requests",
+      );
+    });
+
+    it("falls back to a generic message when the API gives none", () => {
+      expect(describeActiveHikesError({ status: 404, message: "" })).toBe(
+        "Unable to load the active hikes.",
+      );
     });
   });
 

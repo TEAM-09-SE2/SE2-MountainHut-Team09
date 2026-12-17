@@ -1,5 +1,6 @@
 # MH-05 - Party requirements
 
+- **Business value:** 970
 - **Requirement source:** MH-05 (shared course requirements)
 
 ## User story

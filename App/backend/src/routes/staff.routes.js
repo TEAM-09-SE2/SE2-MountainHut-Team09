@@ -1,6 +1,7 @@
 import express from "express";
 import staffController from "../controllers/staff.controller.js";
 import hikersController from "../controllers/hikers.controller.js";
+import hikeController from "../controllers/hike.controller.js";
 import staffReservationsController from "../controllers/staffReservations.controller.js";
 import occupancyController from "../controllers/occupancy.controller.js";
 import { listMenusController } from "../controllers/slot.controllers.js";
@@ -42,6 +43,13 @@ staffRouter.get(
   requireAuth,
   requireRole("employee", "warden"),
   listMenusController,
+);
+
+staffRouter.get(
+  "/staff/hikes/active",
+  requireAuth,
+  requireRole("employee", "warden"),
+  hikeController.getActiveHikes,
 );
 
 // MH-12: booked and free seats of every slot in a period, for staff

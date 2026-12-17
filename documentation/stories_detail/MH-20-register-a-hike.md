@@ -11,7 +11,7 @@ As a hiker, I want to register my planned hike before departure, so that the hut
 
 A logged-in hiker records where they are going and when they expect to be back. The hiker types the hike or starts from one of a few predefined hikes, then sees the hikes they have registered.
 
-Showing the active hikes to staff is MH-21. Marking a hike as safely completed is MH-22. The party members are MH-23. MH-20 does not change or delete a registered hike, and it registers no party members.
+Showing the active hikes to staff is [MH-21](MH-21-view-active-hikes.md). Marking a hike as safely completed is [MH-22](MH-22-confirm-safe-arrival.md). The party members are [MH-23](MH-23-register-party-members.md). MH-20 does not change or delete a registered hike, and it registers no party members.
 
 ## Rules
 
@@ -20,7 +20,7 @@ The course clarifications (shared repository issues 49, 51, 57 and 62) set these
 - **Hike information (49):** a destination name, a route as a text description (e.g. "via the Chiaretto lake") and, optionally, intermediate passage points in order (e.g. "Viso Mozzo").
 - **Times (51):** the planned departure and the expected return date and time are both required, and the return must be after the departure.
 - **Predefined hikes (49, 57):** the hiker can start from a fixed list of predefined hikes, provided with the application. Choosing one copies its destination, route and passage points into the form. The hiker can change them, and the saved hike is a copy. The predefined hikes have no times.
-- **No overlaps (62):** a hiker cannot have two hikes whose times overlap; the latest registration is rejected. A hike that starts exactly when another one ends does not overlap.
+- **No overlaps (62):** a hiker cannot have two hikes whose times overlap; the latest registration is rejected. A hike that starts exactly when another one ends does not overlap. Since MH-22, a completed hike counts only until it was completed, and a cancelled hike not at all.
 - **No deadline (62):** there is no cutoff, but the hike must be registered before it begins: the departure must be in the future. Issue 53 says a hike counts as started at its planned departure time.
 - **Limits:** destination 1–200 characters, route 1–1000, at most 20 passage points of 1–100 characters each, all counted after trimming.
 
@@ -52,7 +52,7 @@ The hikes are in the `hike` table and the predefined hikes in `predefined_hike`;
 
 **My hikes** (`/my-hikes`) is reached from the "My hikes" link in the navbar.
 
-- **List:** the hiker's hikes, latest departure first. Each card shows the destination, route, numbered passage points, departure, expected return and registration time in hut time (Europe/Rome), with an "Upcoming", "In progress" or "Past" badge based on the two times.
+- **List:** the hiker's hikes, latest departure first. Each card shows the destination, route, numbered passage points, departure, expected return and registration time in hut time (Europe/Rome). Since MH-22, the badge is the `status` returned by the API (**Planned**, **In progress**, **Completed** or **Cancelled**), and the card has the buttons to cancel or complete the hike; see the [MH-22 guide](MH-22-confirm-safe-arrival.md). MH-23 adds the party and **Edit party**.
 - **States:** a loading message, an empty state with a "Register a hike" link, and an error with "Retry". A `401` sends the hiker to the login page.
 
 **Register a hike** (`/my-hikes/new`) is reached with "Register a hike" on My hikes.

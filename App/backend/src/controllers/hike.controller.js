@@ -18,6 +18,12 @@ async function getMyHikes(req, res) {
   res.status(200).json(hikes);
 }
 
+// GET /api/v1/staff/hikes/active (staff only)
+async function getActiveHikes(_req, res) {
+  const hikes = await hikeService.getActiveHikes();
+  res.status(200).json(hikes);
+}
+
 // PUT /api/v1/hikes/:id/party (hiker only, MH-23)
 async function updateHikeParty(req, res) {
   const hike = await hikeService.updateHikeParty(
@@ -38,6 +44,7 @@ export default {
   getPredefinedHikes,
   registerHike,
   getMyHikes,
+  getActiveHikes,
   updateHikeParty,
   completeHike,
 };

@@ -122,3 +122,33 @@ void describe("hikeController.completeHike", () => {
     assert.equal(res.json.mock.callCount(), 0);
   });
 });
+
+void describe("hikeController.getActiveHikes", () => {
+  // Verifies the active hikes of the service are sent with 200.
+  void it("answers 200 with the active hikes", async () => {
+    const activeHikes = [{ id: 18, overdue: true, missing: false }];
+    mock.method(hikeService, "getActiveHikes", async () => activeHikes);
+    const res = createResponse();
+
+    await hikeController.getActiveHikes({}, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, activeHikes);
+  });
+
+  // Verifies a service error reaches the error handler and no response is sent.
+  void it("propagates service errors without answering", async () => {
+    const failure = new Error("database unavailable");
+    mock.method(hikeService, "getActiveHikes", async () => {
+      throw failure;
+    });
+    const res = createResponse();
+
+    await assert.rejects(
+      hikeController.getActiveHikes({}, res),
+      (error) => error === failure,
+    );
+    assert.equal(res.status.mock.callCount(), 0);
+    assert.equal(res.json.mock.callCount(), 0);
+  });
+});

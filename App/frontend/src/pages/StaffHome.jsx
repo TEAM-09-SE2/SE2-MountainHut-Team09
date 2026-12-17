@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Clock,
   Copy,
+  Footprints,
   UtensilsCrossed,
   Gauge,
 } from "lucide-react";
@@ -33,8 +34,8 @@ export default function StaffHome() {
           </h1>
           <p className="text-sm text-slate-600 mt-2 mb-6">
             {user?.role === "warden"
-              ? "Reserve tables for hikers, view bookings, define meal time slots, tables and menus, monitor occupancy, and create employee accounts."
-              : "Reserve tables for hikers, view bookings, define meal time slots, tables and menus, and monitor occupancy."}
+              ? "Reserve tables for hikers, view bookings and active hikes, define meal time slots, tables and menus, monitor occupancy, and create employee accounts."
+              : "Reserve tables for hikers, view bookings and active hikes, define meal time slots, tables and menus, and monitor occupancy."}
           </p>
           <button
             type="button"
@@ -52,6 +53,15 @@ export default function StaffHome() {
           >
             <ClipboardList className="w-4 h-4" />
             <span>View bookings</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/staff/hikes")}
+            className="cursor-pointer mt-3 w-full py-3 px-4 bg-white border border-slate-300 hover:border-emerald-600 text-slate-800 font-semibold rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
+          >
+            <Footprints className="w-4 h-4" />
+            <span>View active hikes</span>
             <ArrowRight className="w-4 h-4" />
           </button>
           <button

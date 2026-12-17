@@ -49,9 +49,15 @@ function mockRepository({ unsent = [missingAlert], locked = () => true } = {}) {
   };
 }
 
+// Each run renders the email with React Email, which takes real time (the first render also loads
+// the templates), so the wait has a time limit instead of a fixed number of event-loop turns.
+// Only setInterval is mocked, so setTimeout and Date are real here.
+const WAIT_LIMIT = 5000;
+
 async function waitFor(condition) {
-  for (let attempt = 0; attempt < 200 && !condition(); attempt += 1) {
-    await new Promise((resolve) => setImmediate(resolve));
+  const deadline = Date.now() + WAIT_LIMIT;
+  while (!condition() && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
   assert.ok(condition(), "the alert job did not get there");
 }

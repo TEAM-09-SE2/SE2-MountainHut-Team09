@@ -22,6 +22,7 @@ import StaffEmployees from "./pages/StaffEmployees";
 import StaffReserve from "./pages/StaffReserve";
 import StaffBookings from "./pages/StaffBookings";
 import StaffMenus from "./pages/StaffMenus";
+import StaffActiveHikes from "./pages/StaffActiveHikes";
 import StaffOccupancy from "./pages/StaffOccupancy";
 
 export default function App() {
@@ -114,6 +115,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRoles={["employee", "warden"]}>
                   <StaffMenus />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/staff/hikes"
+              element={
+                <ProtectedRoute allowedRoles={["employee", "warden"]}>
+                  <StaffActiveHikes />
                 </ProtectedRoute>
               }
             />

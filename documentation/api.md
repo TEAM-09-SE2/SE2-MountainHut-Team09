@@ -12,6 +12,15 @@ See the [testing guide](testing.md) for verification commands. Use future slot d
 - [MH-06 - Change a booking](stories_detail/MH-06-change-a-booking.md)
 - [MH-07 - Reserve for a hiker](stories_detail/MH-07-reserve-for-a-hiker.md)
 - [MH-08 - Cancel a booking](stories_detail/MH-08-cancel-a-booking.md)
+- [MH-09 - Repeat a weekly schedule](stories_detail/MH-09-repeat-a-weekly-schedule.md)
+- [MH-10 - Define menus](stories_detail/MH-10-define-menus.md)
+- [MH-11 - View meal details](stories_detail/MH-11-view-meal-details.md)
+- [MH-12 - Monitor occupancy](stories_detail/MH-12-monitor-occupancy.md)
+- [MH-20 - Register a hike](stories_detail/MH-20-register-a-hike.md)
+- [MH-21 - View active hikes](stories_detail/MH-21-view-active-hikes.md)
+- [MH-22 - Confirm safe arrival](stories_detail/MH-22-confirm-safe-arrival.md)
+- [MH-23 - Register party members](stories_detail/MH-23-register-party-members.md)
+- [MH-24 - Identify overdue hikers](stories_detail/MH-24-identify-overdue-hikers.md)
 
 ## 1. API conventions
 
@@ -28,11 +37,11 @@ See the [testing guide](testing.md) for verification commands. Use future slot d
 | 400 Bad Request           | Missing or invalid parameters, malformed JSON, invalid URL path encoding, or a request body that cannot be decompressed |
 | 401 Unauthorized          | Login required and the user is not logged in          |
 | 403 Forbidden             | Wrong role, or the temporary password must be changed first |
-| 404 Not Found             | Slot, booking or hiker does not exist, or no slots in the week to copy |
-| 409 Conflict              | Not enough seats or conflict with existing data (e.g. booking cancelled) |
+| 404 Not Found             | Slot, booking, hiker or hike does not exist (a hike of another hiker counts as not existing), or no slots in the week to copy |
+| 409 Conflict              | Not enough seats or conflict with existing data (e.g. booking cancelled, overlapping hike, hike already completed) |
 | 413 Payload Too Large     | Request body exceeds the JSON parser limit (`PAYLOAD_TOO_LARGE`) |
 | 415 Unsupported Media Type | Unsupported request charset or content encoding (`UNSUPPORTED_MEDIA_TYPE`) |
-| 422 Unprocessable Entity  | Forbidden by a business rule (e.g. less than 2 hours to book, less than 48 hours to change) |
+| 422 Unprocessable Entity  | Forbidden by a business rule (e.g. less than 2 hours to book, less than 48 hours to change, a hike that has already started) |
 | 500 Internal Server Error | Unexpected server or database error                   |
 
 ### Authentication API (shared by all stories)
@@ -905,7 +914,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 - **Time:** the departure and the expected return are compared with the database clock. The frontend shows the times in hut local time (Europe/Rome).
 - **Hiker:** only the hiker's name and `phone` (`null` if not given), which are enough to monitor the return times and call the hiker. `password_hash` and `salt` are never returned.
 - **Party (MH-23):** `partySize` is the number of people on the hike (`null` if the hiker did not give it), so staff know how many people are out.
-- **Not in this list (MH-25):** the hiker's email, emergency contact and notes, and the details of the party members, are not returned. Giving the warden the party, route and emergency information of an overdue hike, for the rescue services, is MH-25, which is not part of this sprint.
+- **Not in this list (MH-25):** the hiker's email, emergency contact and notes, and the details of the party members, are not returned. Giving the warden the party, route and emergency information of an overdue hike, for the rescue services, is MH-25, which is not implemented.
 - The list is read-only: staff cannot change or delete a hike from it.
 
 - **Errors:**
@@ -914,7 +923,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 
 The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
 
-**Refresh:** to monitor the expected return times, the active hikes page requests the list again **every minute**, like the MH-24 pop-ups, so `overdue` and `missing` change on the page without a manual reload. The page also shows when the list was last updated.
+**Refresh:** to monitor the expected return times, the active hikes page requests the list again **every minute**, like the MH-24 pop-ups, so `overdue` and `missing` change on the page without a manual reload. The page also shows when the list was last updated, and a **Refresh** button requests it at once. Each new request cancels the one still pending, so only the newest answer is used. See the [MH-21 guide](stories_detail/MH-21-view-active-hikes.md).
 
 ### MH-22 — Confirm safe arrival
 
@@ -1053,9 +1062,9 @@ If the server was down or not reachable and several alerts of a hike are due at 
 
 **`hoursLate` 6 means "at least 6 hours":** `hoursLate` stops at 6, the last alert, but a hike can be much later than that (an old hike never completed, or after the server was down). So when `hoursLate` is 6, the email subject and the pop-up say "at least 6 h late", and the pop-up also shows the expected return time, from which the real delay can be read.
 
-**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name and phone, the number of people in the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome). The emergency contact, the notes and the party members are not included: giving them to the warden for the rescue services is MH-25, which is not part of this sprint. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 5). The pop-up does not depend on the email.
+**Email:** sent with the same `EmailSender` as the booking emails (MH-03), with its own template and the subject `Missing hiker – <first name> <last name>, <hoursLate> h late` (`at least 6 h late` for the last alert). It contains the hiker's name and phone, the number of people in the party (MH-23), the destination, route and passage points, and the departure and expected return times in hut local time (Europe/Rome), with a link to the active hikes page (`<CLIENT_URL>/staff/hikes`, MH-21) when `CLIENT_URL` is set. The emergency contact, the notes and the party members are not included: giving them to the warden for the rescue services is MH-25, which is not implemented. A failed email is logged, `email_sent_at` stays NULL, and the next run tries again (step 5). The pop-up does not depend on the email.
 
-**Return email:** same `EmailSender`, its own template, and the subject `Hiker returned – <first name> <last name>`. It says that the hiker has marked the hike as completed and no follow-up action is required, with the hiker's name, the hike (destination and route), the expected return time and the time the hike was completed, in hut local time. Same retry rule as the missing alerts.
+**Return email:** same `EmailSender`, its own template, and the subject `Hiker returned – <first name> <last name>`. It says that the hiker has marked the hike as completed and no follow-up action is required, with the hiker's name, the hike (destination and route), the expected return time and the time the hike was completed, in hut local time. If no missing alert of that hike reached the wardens by email, it also says that earlier alerts may not have arrived by email and to check the app. Same retry rule as the missing alerts.
 
 Return alerts can arrive up to one minute after the hiker completes the hike, because they are created by the job and not by `POST /api/v1/hikes/:id/complete`; this way the hiker's request does not wait for the email, and a failed email is retried like the others.
 

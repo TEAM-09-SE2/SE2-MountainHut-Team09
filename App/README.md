@@ -2,7 +2,7 @@
 
 This directory contains the React/Vite frontend, Express API, PostgreSQL schema, and design prototype. Docker is optional for local development. The release is a single Docker image: see [Run the release with Docker](../README.md#run-the-release-with-docker), and the [Docker release guide](../documentation/docker-release.md) to build or publish it.
 
-The application includes MH-01 through MH-08 and MH-20. See the [implementation status](../documentation/implementation-status.md).
+The application includes MH-01 through MH-12 and MH-20 through MH-24. See the [implementation status](../documentation/implementation-status.md).
 
 ## Directory map
 
@@ -36,7 +36,7 @@ The application includes MH-01 through MH-08 and MH-20. See the [implementation 
 
 Open [the application](http://localhost:5173). The API base URL is `http://localhost:4000/api/v1`.
 
-Use [Mailpit](../README.md#emails-development-only) to inspect booking emails and open recovery links during development. The root README also covers the [optional PostgreSQL container](../README.md#optional-docker-database-setup).
+Use [Mailpit](../README.md#emails-development-only) to inspect booking and missing-hiker alert emails and open recovery links during development. The root README also covers the [optional PostgreSQL container](../README.md#optional-docker-database-setup).
 
 ## Validate locally
 
@@ -58,6 +58,14 @@ From `App/frontend`, run `npm.cmd test` and `npm.cmd run build`. From `App/backe
 - [MH-06 - Change a booking](../documentation/stories_detail/MH-06-change-a-booking.md)
 - [MH-07 - Reserve for a hiker](../documentation/stories_detail/MH-07-reserve-for-a-hiker.md)
 - [MH-08 - Cancel a booking](../documentation/stories_detail/MH-08-cancel-a-booking.md)
+- [MH-09 - Repeat a weekly schedule](../documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md)
+- [MH-10 - Define menus](../documentation/stories_detail/MH-10-define-menus.md)
+- [MH-11 - View meal details](../documentation/stories_detail/MH-11-view-meal-details.md)
+- [MH-12 - Monitor occupancy](../documentation/stories_detail/MH-12-monitor-occupancy.md)
 - [MH-20 - Register a hike](../documentation/stories_detail/MH-20-register-a-hike.md)
+- [MH-21 - View active hikes](../documentation/stories_detail/MH-21-view-active-hikes.md)
+- [MH-22 - Confirm safe arrival](../documentation/stories_detail/MH-22-confirm-safe-arrival.md)
+- [MH-23 - Register party members](../documentation/stories_detail/MH-23-register-party-members.md)
+- [MH-24 - Identify overdue hikers](../documentation/stories_detail/MH-24-identify-overdue-hikers.md)
 - [Testing](../documentation/testing.md)
 - [Docker release guide](../documentation/docker-release.md)
