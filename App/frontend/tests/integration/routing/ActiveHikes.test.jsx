@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../../../src/App";
 import { API_ORIGIN } from "../../../src/api/apiOrigin";
@@ -63,7 +63,8 @@ describe("Active hikes route and navigation", () => {
     fakeApi({ me: staffUser(role), activeHikes: () => Response.json([activeHike()]) });
     const user = openApp("/");
 
-    await user.click(await screen.findByRole("button", { name: "View active hikes" }));
+    const main = await screen.findByRole("main");
+    await user.click(within(main).getByRole("link", { name: /Active hikes/i }));
 
     expect(await screen.findByRole("heading", { name: "Active hikes", level: 1 })).toBeInTheDocument();
     expect(window.location.pathname).toBe("/staff/hikes");

@@ -59,14 +59,19 @@ afterEach(() => {
 
 describe("staff occupancy", () => {
   it("opens the current week from staff home, selects a slot and switches to its day", async () => {
+    apiFetch.mockResolvedValueOnce(Response.json([])); 
     apiFetch.mockResolvedValueOnce(Response.json([PAST, LUNCH, DINNER, LATE]));
     apiFetch.mockResolvedValueOnce(Response.json([LUNCH, DINNER, LATE]));
     const user = userEvent.setup();
     render(<App />);
-    await user.click(await screen.findByRole("button", { name: "Monitor occupancy" }));
+    await user.click(await screen.findByRole("link", { name: /View occupancy/i }));
 
     const grid = await screen.findByRole("table", { name: /booked and free seats/i });
-    expect(apiFetch).toHaveBeenCalledExactlyOnceWith(WEEK, expect.objectContaining({ method: "GET", credentials: "include" }));
+    expect(apiFetch).toHaveBeenNthCalledWith(
+      2,
+      WEEK,
+      expect.objectContaining({ method: "GET", credentials: "include" }),
+    );
     expect(within(grid).getByRole("button", { name: /4 of 8 seats booked.*Concluded/ })).toBeVisible();
     const lunch = within(grid).getByRole("button", { name: /16 of 20 seats booked, 4 free, 2 bookings.*Almost full/ });
     await user.click(lunch);

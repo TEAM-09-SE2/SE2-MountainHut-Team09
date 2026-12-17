@@ -29,7 +29,7 @@ describe("Copy a week routing integration", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole("button", { name: "Copy a weekly schedule" }));
+    await user.click(await screen.findByRole("link", { name: /Copy week/i }));
 
     expect(window.location.pathname + window.location.search).toBe("/staff/slots?mode=copy");
     expect(await screen.findByRole("tab", { name: "Copy a week" })).toHaveAttribute("aria-selected", "true");
