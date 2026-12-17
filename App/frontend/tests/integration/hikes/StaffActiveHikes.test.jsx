@@ -334,7 +334,7 @@ describe("Active hikes monitoring", () => {
       await screen.findByRole("heading", { name: "Anna Neri" });
 
       await user.click(screen.getByRole("link", { name: "Back to home" }));
-      await screen.findByRole("button", { name: "View active hikes" });
+      await screen.findByRole("heading", { name: "Hut tools" });
       await advance(3 * REFRESH_INTERVAL);
 
       expect(requestsTo(fetchMock, ACTIVE_HIKES_URL)).toHaveLength(1);
