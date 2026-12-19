@@ -1,4 +1,4 @@
-MOUNTAIN HUT - Team 09 - how to run the Sprint 2 release
+MOUNTAIN HUT - Team 09 - how to run the Sprint 4 release
 =========================================================
 
 The release is one Docker image with everything: the web app, the API, a
@@ -12,6 +12,14 @@ container needs. Use it as it is, do not edit it, and keep it private.
 Install Docker Desktop (Windows, macOS) or Docker Engine (Linux).
 Start Docker Desktop and wait until it says "Engine running" (bottom left of
 its window) before you go on.
+
+If you ran an earlier Mountain Hut release on this computer, remove it first,
+or the old version and its old database start instead of this one:
+
+  docker rm -f mountainhut
+  docker volume rm mountainhut-data
+
+(If the second command says "no such volume", there was nothing to remove.)
 
 
 1. START IT
@@ -27,19 +35,19 @@ Then copy all lines of the command for your system and press Enter.
 
 macOS, Linux:
 
-docker run -d --name mountainhut \
+docker run -d --pull always --name mountainhut \
   --env-file secrets.env \
   -p 127.0.0.1:8080:8080 -p 127.0.0.1:8025:8025 \
   -v mountainhut-data:/var/lib/postgresql/data \
-  mountainhutteam09/mountainhut:sprint2
+  mountainhutteam09/mountainhut:sprint4
 
 Windows PowerShell:
 
-docker run -d --name mountainhut `
+docker run -d --pull always --name mountainhut `
   --env-file secrets.env `
   -p 127.0.0.1:8080:8080 -p 127.0.0.1:8025:8025 `
   -v mountainhut-data:/var/lib/postgresql/data `
-  mountainhutteam09/mountainhut:sprint2
+  mountainhutteam09/mountainhut:sprint4
 
 The first time, Docker downloads the image, which can take a few minutes.
 Then the command prints a long id: that is normal, the app is starting.
@@ -60,25 +68,27 @@ Then open in your browser:
 
   App:          http://localhost:8080
   Email inbox:  http://localhost:8025  (booking confirmations, updates,
-                                        cancellations, password-reset links)
+                                        cancellations, password-reset links,
+                                        and the missing-hiker and
+                                        hiker-returned emails to the wardens)
 
 
 3. SIGN IN
 
-  Role       Email                            Password
-  warden     mountainhut.09+warden@gmail.com  Warden123!
-  employee   giulia@rifugio.it                Employee123!
-  employee   luca@rifugio.it                  Employee123!
-  employee   alessandro@rifugio.it            Fake123!      (must change it at first sign-in)
-  hiker      mountainhut.09+anna@gmail.com    Hiker123!
-  hiker      mountainhut.09+paolo@gmail.com   Hiker123!
-  hiker      mountainhut.09+sara@gmail.com    Hiker123!
-  hiker      mountainhut.09+tom@gmail.com     Hiker123!
-  hiker      mountainhut.09+elena@gmail.com   Fake123!      (must change it at first sign-in)
-  hiker      mountainhut.09+nicolo@gmail.com  Hiker123!
-  hiker      mountainhut.09+chiara@gmail.com  Hiker123!
-  hiker      mountainhut.09+matteo@gmail.com  Hiker123!
-  hiker      mountainhut.09+laura@gmail.com   Fake123!      (must change it at first sign-in)
+  Role       Email                                 Password
+  warden     mountainhut.09+warden@gmail.com       Warden123!
+  employee   giulia@rifugio.it                     Employee123!
+  employee   luca@rifugio.it                       Employee123!
+  employee   alessandro@rifugio.it                 Fake123!      (must change it at first sign-in)
+  hiker      mountainhut.09+anna@gmail.com         Hiker123!
+  hiker      mountainhut.09+paolo@gmail.com        Hiker123!
+  hiker      mountainhut.09+sara@gmail.com         Hiker123!
+  hiker      mountainhut.09+tom@gmail.com          Hiker123!
+  hiker      mountainhut.09+elena@gmail.com        Fake123!      (must change it at first sign-in)
+  hiker      mountainhut.09+nicolo@gmail.com       Hiker123!
+  hiker      mountainhut.09+chiara@gmail.com       Hiker123!
+  hiker      mountainhut.09+matteo@gmail.com       Hiker123!
+  hiker      mountainhut.09+laura@gmail.com        Fake123!      (must change it at first sign-in)
   hiker      mountainhut.09+mariachiara@gmail.com  Hiker123!
 
 Every email also appears in the inbox above. To receive the emails in your own
@@ -96,6 +106,10 @@ mailbox, register a new hiker with your own address.
 The test data (meal slots, bookings, hikes) covers last week, this week and
 next week, counted from the day the container was first started. To move it
 to the current week, get fresh test data as above.
+
+If you get a new secrets.env (for example from a newer zip), run
+"docker rm -f mountainhut" and the command of step 1 again: a restart keeps
+the old values. The data is kept.
 
 
 5. IF SOMETHING GOES WRONG
@@ -121,7 +135,8 @@ to the current week, get fresh test data as above.
                         then step 1 again.
 
   "The container name /mountainhut is already in use":
-    docker start mountainhut (or reset it as in step 4)
+    If it is this release: docker start mountainhut (or reset it as in
+    step 4). If it is an earlier release, remove it as in step 0.
 
   No email in your own mailbox:
     The copy is in the inbox (http://localhost:8025). Check the spam folder.
