@@ -12,7 +12,7 @@ INSERT INTO app_user (
     emergency_contact_name, emergency_contact_phone, notes,
     must_change_password, is_temporary, role, created_at
 ) VALUES
- (1, 'warden@rifugio.it',              'd5982775c2f7693fa35ba0ec8d61de39a816c29042ac62cbce4bf27d71692f49', '9595c847c5e23439c154cbd9bc4b7287', 'Marco',  'Rossi',   '3331112222', NULL,         NULL,         NULL,                                       false, false, 'warden', date_trunc('week', current_date) - interval '28 days'),
+ (1, 'mountainhut.09+warden@gmail.com', 'd5982775c2f7693fa35ba0ec8d61de39a816c29042ac62cbce4bf27d71692f49', '9595c847c5e23439c154cbd9bc4b7287', 'Marco',  'Rossi',   '3331112222', NULL,         NULL,         NULL,                                       false, false, 'warden', date_trunc('week', current_date) - interval '28 days'),
  (2, 'giulia@rifugio.it',              '0cf3200742a7bda3b7690b5491cedfb8c3ee937a7c1193d3db6efb9aec9bbfd2', 'c27ee90ec7203621f15140fb0fccac32', 'Giulia', 'Bianchi', '3332223333', NULL,         NULL,         NULL,                                       false, false, 'employee', date_trunc('week', current_date) - interval '28 days'),
  (3, 'luca@rifugio.it',                'bc671a234586fb37928cd2998f607fa3b8117f39f73113e20219d7141eaaf110', 'adf7accd7b576ca244fbc42a4b8cdf9e', 'Luca',   'Verdi',   '3333334444', NULL,         NULL,         NULL,                                       false, false, 'employee', date_trunc('week', current_date) - interval '28 days'),
  (4, 'mountainhut.09+anna@gmail.com',  'e38689fd629ff3872191353eff327bf625ded9ac5abbf0a83b89bf82f6738bf6', '495154581e7d6e23f63869c44be19d22', 'Anna',   'Neri',    '3471234567', 'Paola Neri', '3334445566', 'Peanut allergy; vegetarian meals preferred.', false, false, 'hiker', date_trunc('week', current_date) - interval '28 days'),
@@ -40,7 +40,7 @@ WITH menu (key, markdown) AS (VALUES
  ('lunch_polenta',  E'**Lunch**\n- Polenta with mushrooms\n- Mountain cheese platter\n- Apple strudel'),
  ('lunch_sunny',    E'**Sunny Lunch**\n- Barley soup\n- Polenta with stew\n  - *vegetarian option available*\n- Blueberry tart'),
  ('dinner_venison', E'**Dinner**\n- Vegetable broth\n- Venison stew\n  - *with polenta*\n- Chocolate cake'),
- ('dinner_fondue',  E'## Fondue night\n1. Cheese fondue with potatoes\n2. Mixed salad\n3. Panna cotta with berries\n\n> Gluten-free bread on request.')
+ ('dinner_fondue',  E'**Fondue night**\n- Cheese fondue with potatoes\n- Mixed salad\n- Panna cotta with berries\n\n*Gluten-free bread on request.*')
 ),
 -- table_layout: the possible table layouts, as (layout, table number, seats).
 table_layout (layout, table_number, seats) AS (VALUES

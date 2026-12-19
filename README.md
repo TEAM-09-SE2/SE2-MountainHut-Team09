@@ -147,7 +147,7 @@ One Docker image with everything: the app, the API, PostgreSQL with test data, a
    - the email inbox: <http://localhost:8025> (booking confirmations, updates, cancellations, password-reset links, and the missing-hiker and hiker-returned emails to the wardens)
 5. Sign in with one of the [test users](#test-users) below, or register a hiker with your own email address.
 
-`127.0.0.1` keeps the app and the inbox private to your computer. Every email appears in Mailpit and is also sent to its real address through the project Gmail account: the test hikers' emails go to the team inbox, the staff test emails stay in Mailpit. To receive the emails in your own mailbox, register a new hiker with your own address.
+`127.0.0.1` keeps the app and the inbox private to your computer. Every email appears in Mailpit and is also sent to its real address through the project Gmail account: the emails of the test hikers and of the warden go to the team inbox, the emails of the test employees stay in Mailpit. To receive the emails in your own mailbox, register a new hiker with your own address.
 
 ### Test users
 
@@ -155,7 +155,7 @@ The test data includes these accounts. They are test accounts: never use these p
 
 | Role            | Name           | Email                            | Password                   | Must change password |
 | --------------- | -------------- | -------------------------------- | -------------------------- | -------------------- |
-| warden          | Marco Rossi    | `warden@rifugio.it`              | `Warden123!`               | No                   |
+| warden          | Marco Rossi    | `mountainhut.09+warden@gmail.com` | `Warden123!`               | No                   |
 | employee        | Giulia Bianchi | `giulia@rifugio.it`              | `Employee123!`             | No                   |
 | employee        | Luca Verdi     | `luca@rifugio.it`                | `Employee123!`             | No                   |
 | employee        | Alessandro Serra | `alessandro@rifugio.it`          | `Fake123!`                 | Yes                  |
@@ -182,7 +182,7 @@ Alessandro, Elena and Laura must change their temporary password at first sign-i
 | Visitor | none | See meal times, free seats and menus under **Meals & menus** (MH-11), check availability (MH-04), register |
 | Hiker | Anna, Paolo, Sara, Tom, Nicolò, Chiara, Matteo, Maria Chiara; Elena and Laura must change their password first | Book with party requirements (MH-01, MH-05), get the confirmation email (MH-03), change or cancel it under **My bookings** (MH-06, MH-08), register a planned hike with its party under **My hikes** and change the party until the departure (MH-20, MH-23), cancel a planned hike or mark a hike in progress as completed (MH-22) |
 | Employee | Giulia, Luca | Define slots and tables, or copy a whole week, under **Time slots** (MH-02, MH-09), write the menus under **Menus** (MH-10), see a day's bookings and cancellations (MH-05, MH-08), reserve for a hiker (MH-07), check booked and free seats under **Occupancy** (MH-12), monitor the hikers who are out under **Active hikes** (MH-21), and see the missing-hiker pop-up (MH-24) |
-| Warden | Marco | Everything an employee does, plus employee accounts and the missing-hiker emails in Mailpit (MH-24) |
+| Warden | Marco | Everything an employee does, plus employee accounts and the missing-hiker emails (MH-24) |
 
 **Forgot password?** on the sign-in page sends a reset link to Mailpit.
 
