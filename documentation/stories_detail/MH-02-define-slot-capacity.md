@@ -50,7 +50,7 @@ Both variants return `201 Created` with the new slot ID, UTC timestamps, total c
 
 ### Read a slot
 
-`GET /api/v1/slots/:id` is staff-only and returns the slot's timestamps, total capacity, and table records including each table's current `freeSeats`.
+`GET /api/v1/slots/:id` is staff-only and returns the slot's timestamps, total capacity, menu ([MH-10](MH-10-define-menus.md)), and table records including each table's current `freeSeats`.
 
 ### Errors
 
@@ -80,7 +80,7 @@ The `slot_table_free` view derives free seats from confirmed reservations. Slot 
 
 The `/staff/slots` page loads a selected day's slots, groups table rows by seat capacity for editing, expands the groups into unique table numbers for the API, and supports selecting an existing slot as a copy source. Unsaved slot definitions remain client-side drafts until saved.
 
-The current page initializes its date to `2026-11-01` as a demo-oriented default. Select the intended date when using the page; this initial value is not calculated from the current date.
+The page opens on today in hut time (Europe/Rome), and so does the day picker for reusing tables from another slot.
 
 ## Implementation and tests
 

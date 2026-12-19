@@ -109,7 +109,7 @@ export default function SlotCapacity() {
   });
 
   // Step 1: day
-  const [date, setDate] = useState("2026-11-01"); // date of the fake data, switch to today later
+  const [date, setDate] = useState(todayAtHut);
 
   // Step 2: slots of the day (saved ones come from the API, drafts are local until saved)
   const [savedSlots, setSavedSlots] = useState([]);
@@ -122,7 +122,7 @@ export default function SlotCapacity() {
   const [saving, setSaving] = useState(false);
 
   // Reuse tables from another slot
-  const [copyDate, setCopyDate] = useState("2026-11-01");
+  const [copyDate, setCopyDate] = useState(todayAtHut);
   const [copySlots, setCopySlots] = useState([]);
   const [copySource, setCopySource] = useState("");
 

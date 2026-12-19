@@ -34,11 +34,16 @@ function jsonResponse(body, status = 200) {
 }
 
 beforeEach(() => {
+  // The page opens on today: fix the clock on the day used by the test data.
+  // Only Date is faked, so promises and the timers used by user-event keep working.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([])));
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("SlotCapacity API integration", () => {

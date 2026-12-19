@@ -56,6 +56,10 @@ async function addTableType(user) {
 beforeEach(() => {
   // Give every test predictable successful defaults; individual tests override these as needed.
   vi.clearAllMocks();
+  // The page opens on today: fix the clock on the day used by the test data.
+  // Only Date is faked, so promises and the timers used by user-event keep working.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-01T10:00:00Z"));
   getSlotsByDate.mockResolvedValue([]);
   getSlot.mockResolvedValue({ tables: [] });
 });
@@ -63,6 +67,7 @@ beforeEach(() => {
 afterEach(() => {
   // Restore spies such as window.confirm after each test.
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("SlotCapacity", () => {
