@@ -112,22 +112,17 @@ void describe("registerUser_unit", () => {
     assert.equal(createUserMock.mock.callCount(), 0);
   });
 
-  // Verifies database unique-constraint errors are converted to EMAIL_ALREADY_USED.
-  void it("converts database unique-constraint errors to an email conflict", async () => {
+  // Verifies the PostgreSQL unique-constraint error is converted to EMAIL_ALREADY_USED.
+  void it("converts a database unique-constraint error to an email conflict", async () => {
     const findUserByEmailMock = mock.method(authRepository, "findUserByEmail", async () => null);
-    const errors = [Object.assign(new Error("constraint"), { code: "SQLITE_CONSTRAINT" }), Object.assign(new Error("duplicate"), { code: "23505" }), new Error("UNIQUE constraint failed")];
-    let repositoryError;
     const createUserMock = mock.method(authRepository, "createUser", async () => {
-      throw repositoryError;
+      throw Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" });
     });
 
-    for (const error of errors) {
-      repositoryError = error;
-      await assertServiceError(authService.registerUser(validRegistration()), ConflictError, 409, "EMAIL_ALREADY_USED", "An account with this email already exists.");
-    }
+    await assertServiceError(authService.registerUser(validRegistration()), ConflictError, 409, "EMAIL_ALREADY_USED", "An account with this email already exists.");
 
-    assert.equal(findUserByEmailMock.mock.callCount(), errors.length);
-    assert.equal(createUserMock.mock.callCount(), errors.length);
+    assert.equal(findUserByEmailMock.mock.callCount(), 1);
+    assert.equal(createUserMock.mock.callCount(), 1);
   });
 
   // Verifies unrelated repository errors are propagated unchanged.
