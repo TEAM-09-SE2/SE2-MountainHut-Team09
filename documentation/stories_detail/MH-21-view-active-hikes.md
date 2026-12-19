@@ -46,7 +46,7 @@ MH-21 adds no table or column. It reads `hike` and joins `app_user` on `hiker_id
 
 ## Frontend behavior
 
-**Active hikes** (`/staff/hikes`) is reached from the staff navbar, from **View active hikes** on the staff home page, and from the **Open active hikes** link of the MH-24 pop-up.
+**Active hikes** (`/staff/hikes`) is reached from the staff navbar, from the **Active hikes** card on the staff home page, and from the **Open active hikes** link of the MH-24 pop-up.
 
 - **Summary:** a row of totals above the list: the active hikes, the people out, the late hikes and the missing ones. A hike without a party size counts as one person, and the total then says "At least". A missing hike is not counted among the late ones.
 - **Cards:** one card per hike, in the API order. Each card shows the hiker's name, their phone as a `tel:` link ("Phone not given" otherwise), the party size ("Party size not given" otherwise), the destination, the departure and the expected return in hut time (Europe/Rome), and a badge: **In progress**, **Late · 50 min**, or **Missing · 2 h 40 min**. The state is always written in the badge and the card colour is an extra cue. **Route and passage points** opens the route and the numbered passage points inside the card, and stays open across refreshes.

@@ -50,7 +50,7 @@ MH-12 adds no table, column, or view; it builds on `slot`, `slot_table`, `reserv
 - **Toolbar and refresh:** displays an `Updated at ...` timestamp, a **Refresh** button to re-fetch live counts after bookings or cancellations, a **Week** / **Day** toggle, previous/next navigation arrows (`‹`, `›`), and a **Today** shortcut.
 - **Week view:** renders a Monday-to-Sunday grid of slots with occupancy status badges (`Available`, `Almost full` from 80% occupancy, `Full`, and `Concluded` for ended slots). Selecting a slot opens its detail panel below with slot totals (`X of Y seats booked · Z free · N bookings`), ordered per-table cards (`Table 1`, `Table 2`, …), and a **See the bookings of this slot** link to `/staff/bookings?date=YYYY-MM-DD&slot=ID`.
 - **Day view:** switches to the selected slot's day, displaying a **Daily total** summary card (total booked seats vs daily capacity across all slots of the day) above individual slot cards with visible per-table breakdowns and direct links to `/staff/bookings?date=YYYY-MM-DD&slot=ID`.
-- **Empty period:** when a week or day has no configured slots, displays an empty state (*"No slots in this week."*) with a direct link to **Time slots**.
+- **Empty period:** when a week or day has no configured slots, displays an empty state (*"No slots in this week."* or *"No slots on this day."*) with a direct link to **Time slots**.
 
 ## Implementation
 
