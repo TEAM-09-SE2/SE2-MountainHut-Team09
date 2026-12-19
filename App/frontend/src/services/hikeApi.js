@@ -39,8 +39,10 @@ export const fetchPredefinedHikes = async () => {
  *   route: string,
  *   passagePoints?: string[],
  *   departureAt: string,
- *   expectedReturnAt: string
- * }} hike - times in ISO 8601 with an offset
+ *   expectedReturnAt: string,
+ *   partySize?: number | null,
+ *   partyMembers?: { firstName: string, lastName: string, phone?: string | null }[]
+ * }} hike - times in ISO 8601 with an offset; the party is optional (MH-23)
  */
 export const registerHike = async (hike) => {
   const response = await fetch(`${API_BASE_URL}/hikes`, {
@@ -58,6 +60,50 @@ export const registerHike = async (hike) => {
 export const fetchMyHikes = async () => {
   const response = await fetch(`${API_BASE_URL}/me/hikes`, {
     method: "GET",
+    credentials: "include",
+  });
+  return handleResponse(response);
+};
+
+/**
+ * Staff only (MH-21): the hikes in progress of all hikers, earliest expected return first.
+ * @param {{ signal?: AbortSignal }} [options] cancels the request when aborted
+ */
+export const fetchActiveHikes = async ({ signal } = {}) => {
+  const response = await fetch(`${API_BASE_URL}/staff/hikes/active`, {
+    method: "GET",
+    credentials: "include",
+    signal,
+  });
+  return handleResponse(response);
+};
+
+/**
+ * Replaces the party of one of the hiker's hikes, until its departure (MH-23).
+ * Both fields are the whole party: a missing one would be cleared.
+ * @param {number} hikeId
+ * @param {{
+ *   partySize: number | null,
+ *   partyMembers: { firstName: string, lastName: string, phone: string | null }[]
+ * }} party
+ */
+export const updateHikeParty = async (hikeId, party) => {
+  const response = await fetch(`${API_BASE_URL}/hikes/${encodeURIComponent(hikeId)}/party`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify(party),
+  });
+  return handleResponse(response);
+};
+
+/**
+ * Marks a registered hike as safely completed (or cancels it if before departure).
+ * @param {number|string} hikeId
+ */
+export const completeHike = async (hikeId) => {
+  const response = await fetch(`${API_BASE_URL}/hikes/${hikeId}/complete`, {
+    method: "POST",
     credentials: "include",
   });
   return handleResponse(response);

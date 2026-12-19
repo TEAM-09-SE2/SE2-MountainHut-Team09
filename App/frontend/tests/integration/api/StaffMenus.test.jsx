@@ -82,7 +82,8 @@ describe("MH-10 staff menu route and navigation", () => {
     fakeApi({ role });
     const user = openApp("/");
 
-    const defineMenus = await screen.findByRole("button", { name: "Define menus" });
+    const main = await screen.findByRole("main");
+    const defineMenus = within(main).getByRole("link", { name: /Menus/i });
     const navLink = screen.getByRole("link", { name: "Menus" });
     expect(navLink).toHaveAttribute("href", "/staff/menus");
     await user.click(defineMenus);

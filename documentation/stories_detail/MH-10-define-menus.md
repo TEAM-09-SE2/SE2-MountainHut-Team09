@@ -48,7 +48,7 @@ The menu is the `slot.menu` column (`VARCHAR(5000)`, NULL when not defined); see
 
 ## Frontend behavior
 
-The **Menus** page (`/staff/menus`) is reached from the staff home page ("Define menus") and the navbar.
+The **Menus** page (`/staff/menus`) is reached from the "Menus" card on the staff home page and from the navbar.
 
 - **Day and slot:** staff choose a day; the page lists its slots with their status (menu set, no menu yet, or started). The page opens the slot named in the URL, else the first slot that has not started, else the first slot. The day and slot are kept in the URL (`?date=YYYY-MM-DD&slot=<id>`). Times are shown in hut time (Europe/Rome).
 - **Editor:** a text area with buttons for bold, italic, list item and sub-item (also Ctrl/Cmd+B and Ctrl/Cmd+I; on bold or italic text they remove the formatting). "List item" puts the selected lines at the first level and "Sub-item" moves them one level deeper; there is no button to go up a single level. Enter inside an item starts a new item at the same level, and Enter on an empty item ends the list; an empty item is not shown. A character counter shows the 5,000 limit; a longer text keeps the text and cannot be saved.

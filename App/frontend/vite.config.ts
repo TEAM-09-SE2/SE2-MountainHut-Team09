@@ -5,6 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Fail instead of moving to another port: the backend accepts requests only
+  // from CLIENT_URL (http://localhost:5173 by default).
+  server: { port: 5173, strictPort: true },
+  preview: { port: 5173, strictPort: true },
   test: {
     environment: "jsdom",
     globals: true,

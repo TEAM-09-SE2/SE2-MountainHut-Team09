@@ -4,13 +4,17 @@ import {
   MAX_PASSAGE_POINTS,
   MAX_PASSAGE_POINT_LENGTH,
   MAX_ROUTE_LENGTH,
+  activeHikeStatus,
   applyPredefinedHike,
   charCount,
   formatHikeDateTime,
+  formatShortHikeDateTime,
   hikeStatus,
   hutDateTimeToIso,
   isHikeFormDirty,
+  isHikeOverdue,
   isoToHutDateTimeInput,
+  lateLabel,
   toHikePayload,
   validateHikeForm,
 } from "../../../src/utils/hikeFormat";
@@ -210,14 +214,100 @@ describe("hikeFormat", () => {
       expect(isHikeFormDirty({ ...EMPTY_HIKE_FORM, departureAt: "2026-11-01T08:00" })).toBe(true);
     });
 
-    it("computes upcoming, in-progress and past statuses", () => {
-      const hike = {
+    it("resolves server status, completedAt fallback, time fallback, and overdue flag", () => {
+      const baseHike = {
         departureAt: "2026-11-01T08:00:00.000Z",
         expectedReturnAt: "2026-11-01T16:00:00.000Z",
       };
-      expect(hikeStatus(hike, new Date("2026-11-01T07:59:00.000Z"))).toBe("upcoming");
-      expect(hikeStatus(hike, new Date("2026-11-01T10:00:00.000Z"))).toBe("in-progress");
-      expect(hikeStatus(hike, new Date("2026-11-01T16:00:00.000Z"))).toBe("past");
+
+      expect(hikeStatus({ ...baseHike, status: "planned" })).toBe("planned");
+      expect(hikeStatus({ ...baseHike, status: "in_progress" })).toBe("in_progress");
+      expect(hikeStatus({ ...baseHike, status: "completed" })).toBe("completed");
+      expect(hikeStatus({ ...baseHike, status: "cancelled" })).toBe("cancelled");
+
+      expect(
+        hikeStatus({ ...baseHike, completedAt: "2026-11-01T07:30:00.000Z" }),
+      ).toBe("cancelled");
+      expect(
+        hikeStatus({ ...baseHike, completedAt: "2026-11-01T15:30:00.000Z" }),
+      ).toBe("completed");
+      expect(hikeStatus(baseHike, new Date("2026-11-01T07:59:00.000Z"))).toBe("planned");
+      expect(hikeStatus(baseHike, new Date("2026-11-01T10:00:00.000Z"))).toBe("in_progress");
+
+      expect(isHikeOverdue({ ...baseHike, overdue: true })).toBe(true);
+      expect(isHikeOverdue({ ...baseHike, overdue: false })).toBe(false);
+      expect(isHikeOverdue(baseHike)).toBe(false);
+    });
+  });
+
+  describe("formatShortHikeDateTime", () => {
+    it("gives a short weekday, day, month and time in hut time", () => {
+      expect(formatShortHikeDateTime("2026-11-01T06:00:00.000Z")).toBe("Sun 1 Nov, 07:00");
+    });
+  });
+
+  describe("activeHikeStatus", () => {
+    it("is in progress when the hike is not overdue", () => {
+      expect(activeHikeStatus({ overdue: false, missing: false })).toBe("in-progress");
+    });
+
+    it("is late when the hike is overdue", () => {
+      expect(activeHikeStatus({ overdue: true, missing: false })).toBe("late");
+    });
+
+    it("is missing when the server says so, even though the hike is also overdue", () => {
+      expect(activeHikeStatus({ overdue: true, missing: true })).toBe("missing");
+    });
+  });
+
+  describe("lateLabel", () => {
+    const EXPECTED_RETURN = "2026-11-01T16:00:00.000Z";
+    const minutesAfterReturn = (minutes) =>
+      new Date(new Date(EXPECTED_RETURN).getTime() + minutes * 60000);
+    const late = { expectedReturnAt: EXPECTED_RETURN, overdue: true, missing: false };
+    const missing = { ...late, missing: true };
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("gives the minutes alone under one hour", () => {
+      expect(lateLabel(late, minutesAfterReturn(50))).toBe("50 min");
+    });
+
+    it("gives the hours alone on a whole hour", () => {
+      expect(lateLabel(late, minutesAfterReturn(60))).toBe("1 h");
+    });
+
+    it("says less than 1 minute at the exact expected return", () => {
+      expect(lateLabel(late, minutesAfterReturn(0))).toBe("less than 1 min");
+    });
+
+    it("never goes below zero when the browser clock is behind the server", () => {
+      expect(lateLabel(late, minutesAfterReturn(-5))).toBe("less than 1 min");
+    });
+
+    it("stays under the missing threshold for a hike that is only late", () => {
+      expect(lateLabel(late, minutesAfterReturn(130))).toBe("1 h 59 min");
+    });
+
+    it("is at least the missing threshold for a missing hike", () => {
+      expect(lateLabel(missing, minutesAfterReturn(100))).toBe("2 h");
+    });
+
+    it("gives one day and the hours after 24 hours", () => {
+      expect(lateLabel(missing, minutesAfterReturn(27 * 60 + 15))).toBe("1 day 3 h");
+    });
+
+    it("gives the days alone, in the plural, on whole days", () => {
+      expect(lateLabel(missing, minutesAfterReturn(2 * 24 * 60))).toBe("2 days");
+    });
+
+    it("measures the delay from the current time by default", () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(minutesAfterReturn(95));
+
+      expect(lateLabel(late)).toBe("1 h 35 min");
     });
   });
 });

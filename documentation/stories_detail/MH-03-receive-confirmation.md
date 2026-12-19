@@ -62,7 +62,7 @@ The API responds with the reservation and `confirmationSent`:
 
 `EmailSender` uses Nodemailer over SMTP. The backend reads `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, optional `SMTP_USER`/`SMTP_PASSWORD`, and `MAIL_FROM` from `App/docker/.env`. Connection and greeting timeouts are five seconds; the socket timeout is ten seconds.
 
-The Docker development override starts Mailpit on SMTP port 1025 and exposes its inbox at `http://localhost:8025`. In a no-Docker setup, port 1025 must be provided by a separately running SMTP test server or the environment must be configured for a reachable SMTP provider. If no server is reachable, booking still succeeds and `confirmationSent` is false.
+The Docker development override starts Mailpit on SMTP port 1025 and exposes its inbox at `http://localhost:8025` (see [Emails](../../README.md#emails-development-only)). If no SMTP server is reachable, booking still succeeds and `confirmationSent` is false.
 
 Never commit SMTP credentials. Use a provider-specific app password or other approved secret mechanism; do not put production credentials in `.env.example`.
 

@@ -4,6 +4,34 @@ Commands below start at the repository root unless a working directory is shown.
 
 ## Latest validation
 
+### Sprint 4 on `dev`
+
+The sprint 4 stories (MH-12, MH-21, MH-22, MH-23 and MH-24) were checked together on **16 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and local PostgreSQL 17.2. The source revision was `dev` at `bea2dc1` (all five stories merged) with the two test fixes described below, which are committed right after it.
+
+| Check | Result |
+| --- | --- |
+| Frontend unit and integration tests | 793 passed in 97 files with `--maxWorkers=2`, with no failures |
+| Frontend production build | Passed; Vite warns that the main chunk is larger than 500 kB |
+| Backend unit, integration, and end-to-end tests | 1191 passed (663 unit, 395 integration, 133 end-to-end) in an isolated PostgreSQL schema, with no failures, cancellations or skips |
+| Coverage | Frontend 94.17% of lines, 88.92% of branches, 92.77% of functions; backend 98.28% of lines, 95.62% of branches, 97.54% of functions (`src/**`) |
+| Frontend lint | Unavailable. `npm.cmd run lint` could not find an ESLint executable, and the frontend has no ESLint configuration. |
+
+Two test problems were found on `dev` after the merges and fixed in the tests; the application code did not change:
+
+- **`StaffOccupancy.test.jsx` (MH-12):** three tests answered every `fetch` with occupancy data, in sequence. MH-24, merged after MH-12, makes every staff page also call `GET /api/v1/staff/hike-alerts` for the pop-ups, so that call received occupancy rows, the alert pop-up could not read `hike.hiker`, and the page was unmounted before the table appeared. The three tests failed on every run. The fake API now answers `GET /staff/hike-alerts` with an empty list, as the MH-21 tests do, and sends every other request to the mock the assertions check, so the tests still verify exactly the occupancy requests.
+- **`hikeAlert_test.js` in `service_and_job` (MH-24):** the tests of the job timer waited for the job for at most 200 event-loop turns, while each run renders the email with React Email, which takes real time (the first render also loads the templates). On this machine one or two of the six tests failed on some runs. The wait now has a time limit of 5 seconds; that file passed in 8 runs out of 8.
+
+The GitHub Actions workflow on `dev` failed from the MH-24 merge (#105) on: the merges of #105, #107 and #108 failed on the three `StaffOccupancy.test.jsx` tests above, and the runs of the MH-21 merge (#95) and of the documentation commit could not start their PostgreSQL service container, because Docker Hub refused the `postgres:17` image pull with `429 Too Many Requests`. The results above are from the local runs.
+
+To reproduce the automated checks, run these commands after installing the dependencies with `npm.cmd ci`.
+
+| Directory | Commands |
+| --- | --- |
+| `App/frontend` | `npx vitest run --coverage --maxWorkers=2`, then `npm.cmd run build` |
+| `App/backend` | `npm.cmd run test:isolated -- --test-concurrency=1 --test-timeout=30000 --experimental-test-coverage --test-coverage-include='src/**' 'tests/**/*_test.js'` |
+
+The tests of each sprint 4 story are listed in the **Verification** section of its guide: [MH-12](stories_detail/MH-12-monitor-occupancy.md), [MH-21](stories_detail/MH-21-view-active-hikes.md), [MH-22](stories_detail/MH-22-confirm-safe-arrival.md), [MH-23](stories_detail/MH-23-register-party-members.md) and [MH-24](stories_detail/MH-24-identify-overdue-hikers.md).
+
 ### MH-11
 
 The MH-11 integration was checked on **4 December 2026** on Windows with Node.js 22.14.0, npm 10.9.2, and PostgreSQL 17 in Docker. The automated checks ran on `mh11/fix/review` at `17465db`, which merges `dev` at `9327854` (including MH-09) into the MH-11 review commit `b7d4bc3`. The browser check ran on `b7d4bc3`; the merge did not change the MH-11 page.
@@ -98,7 +126,7 @@ The browser check used Playwright driving Chrome with its own sessions. The prev
 
 ## Browser checks
 
-Start a [local preview](../README.md#local-postgresql-no-docker) with a disposable database and the [Mailpit service](../README.md#emails-development-only). Use the real slot adapter and separate browser sessions for the warden, employee and hikers. Choose a meal date more than 48 hours away so the change action is available.
+Start a [local preview](../README.md#database-setup) with a disposable database and the [Mailpit service](../README.md#emails-development-only). Use the real slot adapter and separate browser sessions for the warden, employee and hikers. Choose a meal date more than 48 hours away so the change action is available.
 
 1. Sign in as a warden. Create a slot with three four-seat tables. Check that the slot list and public slot query both report 12 seats.
 2. Create an employee and check that the account appears in the warden's list. Sign in with the temporary password, verify that protected operations require a password change, complete the change and verify that employee management still requires the warden role.

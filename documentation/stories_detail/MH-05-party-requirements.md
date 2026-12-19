@@ -1,5 +1,6 @@
 # MH-05 - Party requirements
 
+- **Business value:** 970
 - **Requirement source:** MH-05 (shared course requirements)
 
 ## User story
@@ -103,7 +104,7 @@ Full request and response formats are in the [API documentation](../api.md#mh-05
 
 ## Data model
 
-Requirements are stored in the new `reservation_requirement` table (see [database.md](../database.md)), one row per requirement, deleted together with the booking. The sum of `people_count` per booking is checked by the backend inside the booking transaction, because it spans several rows.
+Requirements are stored in the `reservation_requirement` table (see [database.md](../database.md)), one row per requirement, deleted together with the booking. The sum of `people_count` per booking is checked by the backend inside the booking transaction, because it spans several rows.
 
 ## Confirmation email (MH-03)
 
@@ -118,7 +119,7 @@ The confirmation email lists the requirements in the "Party requirements" row, o
   - The side summary counts the requirements and those with allergies.
   - The review step lists the requirements, allergies first, marked with an icon and "(allergy)", not only by colour. If any has allergies, a red notice says that the hut will take special care. The success screen lists the saved requirements.
   - On `400 INVALID_INPUT` the wizard shows the API message and asks the hiker to go back and check the details.
-- **Staff bookings page** (`/staff/bookings`, `employee` and `warden`): reached from "View bookings" on the staff home page and from the "Bookings" link in the navigation bar.
+- **Staff bookings page** (`/staff/bookings`, `employee` and `warden`): reached from the "Bookings" card on the staff home page and from the "Bookings" link in the navigation bar.
   - Filters: day (today in hut time by default), slot of that day (from `GET /api/v1/slots`) and status (all, confirmed, cancelled). The page always sends the day.
   - Bookings are grouped by slot. A summary line shows the number of bookings, the people in confirmed bookings and how many confirmed bookings have allergies.
   - Each booking shows the `MH-<id>` reference, the status, the hiker's name, phone and email (temporary hikers are marked), who entered it (MH-07), when and by whom it was cancelled (MH-08), the party size, the tables with their seats, the requirements (allergies first, as in the wizard) and the hiker's notes.

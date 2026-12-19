@@ -66,7 +66,7 @@
   <text x="523" y="202" class="key">PK</text><text x="556" y="202" class="field">id</text>
   <text x="523" y="229" class="field">start_at, end_at</text>
   <text x="523" y="256" class="key">FK</text><text x="556" y="256" class="field">created_by - app_user.id</text>
-  <text x="523" y="283" class="field">created_at</text>
+  <text x="523" y="283" class="field">created_at, menu</text>
   <text x="523" y="319" class="field">Capacity comes from its tables</text>
 
   <rect x="970" y="130" width="270" height="215" rx="16" class="card"/>

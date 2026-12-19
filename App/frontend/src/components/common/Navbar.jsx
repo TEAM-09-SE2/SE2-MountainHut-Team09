@@ -74,10 +74,10 @@ export default function Navbar() {
               </span>
             </Link>
 
-            {/* Staff have up to six links: a smaller gap keeps them on one line at 1024px */}
+            {/* Staff have up to eight links, which fit on one line only from 1280px: below, they use the menu */}
             <nav
-              className={`hidden lg:flex col-span-6 justify-center whitespace-nowrap ${
-                isStaff ? "gap-x-4 xl:gap-x-8" : "gap-x-8"
+              className={`hidden col-span-6 justify-center whitespace-nowrap ${
+                isStaff ? "xl:flex gap-x-4" : "lg:flex gap-x-8"
               }`}
             >
               <a href="/" className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors">
@@ -126,15 +126,22 @@ export default function Navbar() {
                 <>
                   <Link
                     to="/staff/reserve"
+                    title="Reserve for a hiker"
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
-                    Reserve for a hiker
+                    Reserve
                   </Link>
                   <Link
                     to="/staff/bookings"
                     className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
                   >
                     Bookings
+                  </Link>
+                  <Link
+                    to="/staff/hikes"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Active hikes
                   </Link>
                   <Link
                     to="/staff/slots"
@@ -148,6 +155,12 @@ export default function Navbar() {
                   >
                     Menus
                   </Link>
+                  <Link
+                    to="/staff/occupancy"
+                    className="text-sm font-medium text-slate-600 hover:text-emerald-700 transition-colors"
+                  >
+                    Occupancy
+                  </Link>
                   {isWarden && (
                     <Link
                       to="/staff/employees"
@@ -160,7 +173,8 @@ export default function Navbar() {
               )}
             </nav>
 
-            <div className="col-span-2 lg:col-span-3 flex justify-end items-center gap-3">
+            {/* Always in the last three columns, also when the links in the middle are hidden */}
+            <div className="col-span-2 lg:col-span-3 lg:col-start-10 flex justify-end items-center gap-3">
               {user ? (
                 <div className="flex items-center gap-3">
                   <span className="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full">
@@ -210,7 +224,7 @@ export default function Navbar() {
                 aria-expanded={menuOpen}
                 aria-controls="mobile-menu"
                 aria-label={menuOpen ? "Close menu" : "Open menu"}
-                className="cursor-pointer lg:hidden p-2 -mr-2 text-slate-600 hover:text-emerald-700 transition-colors"
+                className={`cursor-pointer ${isStaff ? "xl:hidden" : "lg:hidden"} p-2 -mr-2 text-slate-600 hover:text-emerald-700 transition-colors`}
               >
                 {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
@@ -218,7 +232,10 @@ export default function Navbar() {
           </div>
 
           {menuOpen && (
-            <nav id="mobile-menu" className="lg:hidden border-t border-slate-100 py-3 flex flex-col">
+            <nav
+              id="mobile-menu"
+              className={`${isStaff ? "xl:hidden" : "lg:hidden"} border-t border-slate-100 py-3 flex flex-col`}
+            >
               <a href="/" className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors">
                 Home
               </a>
@@ -276,6 +293,12 @@ export default function Navbar() {
                     Bookings
                   </Link>
                   <Link
+                    to="/staff/hikes"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Active hikes
+                  </Link>
+                  <Link
                     to="/staff/slots"
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                   >
@@ -286,6 +309,12 @@ export default function Navbar() {
                     className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
                   >
                     Menus
+                  </Link>
+                  <Link
+                    to="/staff/occupancy"
+                    className="px-2 py-2.5 text-sm font-medium text-slate-700 hover:text-emerald-700 transition-colors"
+                  >
+                    Occupancy
                   </Link>
                   {isWarden && (
                     <Link

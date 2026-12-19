@@ -49,7 +49,7 @@ The confirmation email is an MH-03 side effect. SMTP failure does not undo a com
 
 ### List slots for a day
 
-`GET /api/v1/slots?date=YYYY-MM-DD` is public. `date` is interpreted in the hut's `Europe/Rome` time zone. The response is an ordered array containing `id`, `startAt`, `endAt`, `totalSeats`, `freeSeats`, and `bookable`.
+`GET /api/v1/slots?date=YYYY-MM-DD` is public. `date` is interpreted in the hut's `Europe/Rome` time zone. The response is an ordered array containing `id`, `startAt`, `endAt`, `totalSeats`, `freeSeats`, `bookable`, and `menu` (added by [MH-11](MH-11-view-meal-details.md)).
 
 `bookable` is false when fewer than two hours remain before the slot starts. The client should still inspect `freeSeats`; a slot can be bookable by time but have no capacity.
 

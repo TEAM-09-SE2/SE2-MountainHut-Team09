@@ -18,7 +18,7 @@ Employees and the warden copy the meal slots and table layouts defined in [MH-02
 - **Source and target separation:** the target range `[targetWeekStart, targetWeekStart + weeks * 7 days)` must not include `sourceWeekStart` (`422 TARGET_WEEK_NOT_VALID` otherwise). Copying from a later week into an earlier future week is allowed as long as the ranges do not include the source week.
 - **Non-empty source week:** the source week must contain at least one slot (`404 NO_SLOTS_IN_SOURCE_WEEK` otherwise).
 - **Target week replacement:** existing slots in the target weeks are replaced only when none of them has any reservations, cancelled reservations included (`409 TARGET_WEEK_HAS_RESERVATIONS` otherwise). Deleting a target slot cascades to its `slot_table` rows.
-- **Daylight saving time:** copied slots keep the same day of the week and hut local wall-clock start and end times; when a DST transition shortens a local interval, the original slot duration is preserved.
+- **Daylight saving time:** copied slots keep the same day of the week and hut local wall-clock start and end times. Only if this would make the end not later than the start (possible for a night slot on a DST change) is the original slot duration kept instead.
 - **Menus:** `copyMenus` is a boolean (defaults to `false`). When `false`, copied slots start with `menu` set to `NULL`; when `true`, each copied slot gets an independent copy of its source slot's `menu` (see [MH-10](MH-10-define-menus.md)).
 - **No overlap:** if any created slot overlaps another existing slot outside the replaced target range, the whole operation is rolled back (`409 SLOT_OVERLAP`).
 
@@ -47,7 +47,7 @@ See [database.md](../database.md) for table definitions and lock-ordering rules.
 
 ## Frontend behavior
 
-- **Staff home shortcut:** the staff home page (`/staff`) includes a **"Copy a weekly schedule"** button that opens `/staff/slots?mode=copy`.
+- **Staff home shortcut:** the staff home page (`/` for employees and wardens) has a **"Copy week"** card that opens `/staff/slots?mode=copy`.
 - **Slot capacity page:** `/staff/slots` provides the weekly schedule copy mode where staff pick the source Monday, target Monday, number of weeks (`1`–`12`), and whether to copy menus, displaying created and replaced slot counts or validation/conflict errors.
 
 ## Implementation

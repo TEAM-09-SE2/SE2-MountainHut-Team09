@@ -116,11 +116,8 @@ async function createAccount({
       mustChangePassword,
     });
   } catch (error) {
-    if (
-      error.code === "SQLITE_CONSTRAINT" ||
-      error.code === "23505" ||
-      (error.message && error.message.includes("UNIQUE"))
-    ) {
+    // 23505: PostgreSQL unique violation, here on app_user.email
+    if (error.code === "23505") {
       throw new ConflictError("An account with this email already exists.", "EMAIL_ALREADY_USED");
     }
     throw error;

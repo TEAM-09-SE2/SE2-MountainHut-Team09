@@ -1,8 +1,11 @@
 import { API_ORIGIN } from "../../../src/api/apiOrigin";
 import {
+  fetchActiveHikes,
+  completeHike,
   fetchMyHikes,
   fetchPredefinedHikes,
   registerHike,
+  updateHikeParty,
 } from "../../../src/services/hikeApi";
 
 describe("hikeApi", () => {
@@ -28,6 +31,27 @@ describe("hikeApi", () => {
     expect(result).toEqual(payload);
     expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/predefined-hikes`, {
       method: "GET",
+      credentials: "include",
+    });
+  });
+
+  it("completeHike calls POST /api/v1/hikes/:id/complete with credentials", async () => {
+    const completed = {
+      id: 18,
+      destination: "Monviso",
+      completedAt: "2099-11-01T15:20:00.000Z",
+      status: "completed",
+      overdue: false,
+    };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => completed,
+    });
+
+    const result = await completeHike(18);
+    expect(result).toEqual(completed);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/hikes/18/complete`, {
+      method: "POST",
       credentials: "include",
     });
   });
@@ -69,6 +93,30 @@ describe("hikeApi", () => {
     });
   });
 
+  it("fetchActiveHikes calls GET /api/v1/staff/hikes/active with credentials", async () => {
+    const payload = [{ id: 18, destination: "Monviso summit", overdue: false, missing: false }];
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => payload,
+    });
+
+    await expect(fetchActiveHikes()).resolves.toEqual(payload);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/staff/hikes/active`, {
+      method: "GET",
+      credentials: "include",
+      signal: undefined,
+    });
+  });
+
+  it("fetchActiveHikes passes the abort signal to fetch, so the request can be cancelled", async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    const controller = new AbortController();
+
+    await fetchActiveHikes({ signal: controller.signal });
+
+    expect(fetchMock.mock.calls[0][1].signal).toBe(controller.signal);
+  });
+
   it("throws an error enriched with status and code on non-OK responses", async () => {
     fetchMock.mockResolvedValueOnce({
       ok: false,
@@ -96,6 +144,27 @@ describe("hikeApi", () => {
       message: "An unexpected error occurred.",
       status: 500,
       code: "UNKNOWN_ERROR",
+    });
+  });
+
+  it("updateHikeParty calls PUT /api/v1/hikes/:id/party with JSON body and returns updated hike", async () => {
+    const party = {
+      partySize: 3,
+      partyMembers: [{ firstName: "Marco", lastName: "Neri", phone: "3337654321" }],
+    };
+    const updated = { id: 18, destination: "Monviso", ...party };
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => updated,
+    });
+
+    const result = await updateHikeParty(18, party);
+    expect(result).toEqual(updated);
+    expect(fetchMock).toHaveBeenCalledWith(`${API_ORIGIN}/api/v1/hikes/18/party`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(party),
     });
   });
 });

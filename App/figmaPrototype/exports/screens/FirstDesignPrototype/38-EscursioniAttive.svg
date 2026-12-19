@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1048" height="810" viewBox="0 0 1048 810" xml:space="preserve" style="white-space:pre">
+  <title>Escursioni in corso - staff</title>
+  <rect width="1048" height="810" fill="#F4F2EC"/>
+  <rect x="0" y="0" width="170" height="810" fill="#193D33"/>
+  <text x="20" y="40" font-family="Arial" font-size="16" fill="#fff">△  Mountain Hut</text>
+  <text x="20" y="57" font-family="Arial" font-size="8" fill="#B5C9BD">RIFUGIO LARICE · 2.180 M</text>
+  <text x="20" y="100" font-family="Arial" font-size="9" fill="#B5C9BD">GESTIONE RIFUGIO</text>
+  <text x="25" y="132" font-family="Arial" font-size="11" fill="#D8E6DD">Servizio del giorno</text>
+  <text x="25" y="167" font-family="Arial" font-size="11" fill="#D8E6DD">Prenotazioni</text>
+  <text x="25" y="202" font-family="Arial" font-size="11" fill="#D8E6DD">Pianificazione</text>
+  <text x="25" y="237" font-family="Arial" font-size="11" fill="#D8E6DD">Menù</text>
+  <text x="25" y="272" font-family="Arial" font-size="11" fill="#D8E6DD">Occupazione</text>
+  <rect x="14" y="285" width="142" height="34" rx="6" fill="#315B4D"/>
+  <text x="25" y="307" font-family="Arial" font-size="11" font-weight="bold" fill="#fff">Escursioni attive</text>
+  <text x="20" y="774" font-family="Arial" font-size="10" fill="#D8E6DD">Elena Martini · Gestore</text>
+  <rect x="170" y="0" width="878" height="64" fill="#FFFEFB"/>
+  <text x="202" y="39" font-family="Arial" font-size="10" fill="#777B73">Rifugio Larice  ›  Escursioni attive</text>
+  <text x="202" y="104" font-family="Arial" font-size="9" fill="#738073">SICUREZZA IN QUOTA</text>
+  <text x="202" y="140" font-family="Georgia" font-size="29" fill="#243B32">Escursioni in corso</text>
+  <text x="202" y="162" font-family="Arial" font-size="11" fill="#777B73">Escursionisti partiti e non ancora rientrati: in alto chi doveva tornare per primo.</text>
+  <rect x="202" y="182" width="810" height="50" rx="9" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <rect x="218" y="197" width="112.8" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="274.4" y="210.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">4 escursioni attive</text>
+  <rect x="340.8" y="197" width="128.4" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="405.0" y="210.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">Almeno 9 persone fuori</text>
+  <rect x="479.20000000000005" y="197" width="76.4" height="20" rx="10" fill="#F5ECD9"/>
+  <text x="517.4000000000001" y="210.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#806031" text-anchor="middle">1 in ritardo</text>
+  <rect x="565.6" y="197" width="66.0" height="20" rx="10" fill="#F7E6E2"/>
+  <text x="598.6" y="210.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#A3402F" text-anchor="middle">1 disperso</text>
+  <text x="880" y="211" font-family="Arial" font-size="9" fill="#777B73" text-anchor="end">Aggiornato alle 18:20</text>
+  <rect x="892" y="192" width="104" height="30" rx="6" fill="#FFFEFB" stroke="#D8D5CB"/>
+  <text x="944.0" y="211.0" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D" text-anchor="middle">↻  Aggiorna</text>
+  <rect x="202" y="246" width="430" height="90" rx="8" fill="#FFFEFB" stroke="#244B3D" stroke-width="1.5"/>
+  <rect x="202" y="254" width="4" height="74" rx="2" fill="#A3402F"/>
+  <text x="222" y="272" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Paolo Gallo</text>
+  <text x="299.3" y="272" font-family="Arial" font-size="9.5" fill="#777B73">· 2 persone</text>
+  <text x="222" y="294" font-family="Arial" font-size="10.5" fill="#39483F">Rifugio Vallanta</text>
+  <text x="222" y="316" font-family="Arial" font-size="9.5" fill="#777B73">Partenza 07:30  ·  Rientro previsto 15:40</text>
+  <rect x="492.8" y="260" width="123.2" height="20" rx="10" fill="#F7E6E2"/>
+  <text x="554.4" y="273.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#A3402F" text-anchor="middle">Disperso · 2 h 40 min</text>
+  <text x="616" y="316" font-family="Arial" font-size="9.5" font-weight="bold" fill="#244B3D" text-anchor="end">Dettagli ›</text>
+  <rect x="202" y="346" width="430" height="90" rx="8" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <rect x="202" y="354" width="4" height="74" rx="2" fill="#B5793A"/>
+  <text x="222" y="372" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Sara Conti</text>
+  <text x="293.0" y="372" font-family="Arial" font-size="9.5" fill="#777B73">· Gruppo non indicato</text>
+  <text x="222" y="394" font-family="Arial" font-size="10.5" fill="#39483F">Lago del Larice</text>
+  <text x="222" y="416" font-family="Arial" font-size="9.5" fill="#777B73">Partenza 09:00  ·  Rientro previsto 17:30</text>
+  <rect x="503.2" y="360" width="112.8" height="20" rx="10" fill="#F5ECD9"/>
+  <text x="559.6" y="373.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#806031" text-anchor="middle">In ritardo · 50 min</text>
+  <rect x="202" y="446" width="430" height="90" rx="8" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <rect x="202" y="454" width="4" height="74" rx="2" fill="#6F9580"/>
+  <text x="222" y="472" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Anna Neri</text>
+  <text x="286.7" y="472" font-family="Arial" font-size="9.5" fill="#777B73">· 3 persone</text>
+  <text x="222" y="494" font-family="Arial" font-size="10.5" fill="#39483F">Punta del Lago</text>
+  <text x="222" y="516" font-family="Arial" font-size="9.5" fill="#777B73">Partenza 08:15  ·  Rientro previsto 19:00</text>
+  <rect x="560.4" y="460" width="55.6" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="588.1999999999999" y="473.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">In corso</text>
+  <rect x="202" y="546" width="430" height="90" rx="8" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <rect x="202" y="554" width="4" height="74" rx="2" fill="#6F9580"/>
+  <text x="222" y="572" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Tom Smith</text>
+  <text x="286.7" y="572" font-family="Arial" font-size="9.5" fill="#777B73">· 3 persone</text>
+  <text x="222" y="594" font-family="Arial" font-size="10.5" fill="#39483F">Colle delle Selle</text>
+  <text x="222" y="616" font-family="Arial" font-size="9.5" fill="#777B73">Partenza 10:00  ·  Rientro previsto 20:30</text>
+  <rect x="560.4" y="560" width="55.6" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="588.1999999999999" y="573.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">In corso</text>
+  <text x="202" y="660" font-family="Arial" font-size="9" fill="#777B73">Solo consultazione: il rientro lo conferma l'escursionista dalla sua pagina.</text>
+  <text x="202" y="676" font-family="Arial" font-size="9" fill="#777B73">Le escursioni non ancora partite non compaiono qui. Orari locali del rifugio.</text>
+  <rect x="202" y="694" width="430" height="62" rx="7" fill="#FFFEFB" stroke="#C9C5B8" stroke-dasharray="4 3"/>
+  <text x="216" y="712" font-family="Arial" font-size="8" font-weight="bold" fill="#777B73">STATO ALTERNATIVO</text>
+  <text x="216" y="730" font-family="Arial" font-size="10" font-weight="bold" fill="#39483F">Nessun escursionista in giro in questo momento.</text>
+  <text x="216" y="746" font-family="Arial" font-size="9" fill="#777B73">L'elenco si aggiorna da solo quando qualcuno parte.</text>
+  <rect x="648" y="246" width="364" height="510" rx="9" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <text x="668" y="278" font-family="Georgia" font-size="20" fill="#243B32">Paolo Gallo</text>
+  <rect x="938.4" y="262" width="55.6" height="20" rx="10" fill="#F7E6E2"/>
+  <text x="966.1999999999999" y="275.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#A3402F" text-anchor="middle">Disperso</text>
+  <rect x="668" y="292" width="324" height="58" rx="6" fill="#F7E6E2"/>
+  <text x="680" y="312" font-family="Arial" font-size="10" font-weight="bold" fill="#A3402F">Rientro previsto alle 15:40, 2 h 40 min fa.</text>
+  <text x="680" y="328" font-family="Arial" font-size="9.5" fill="#A3402F">Avviso ai gestori inviato alle 17:40.</text>
+  <text x="680" y="343" font-family="Arial" font-size="9.5" fill="#A3402F">Segui la procedura di sicurezza del rifugio.</text>
+  <text x="668" y="376" font-family="Arial" font-size="8" font-weight="bold" fill="#738073">CONTATTI</text>
+  <text x="668" y="394" font-family="Arial" font-size="10" fill="#39483F">Telefono   333 765 4321</text>
+  <text x="668" y="410" font-family="Arial" font-size="10" fill="#39483F">Email   paolo.gallo@example.com</text>
+  <text x="668" y="434" font-family="Arial" font-size="8" font-weight="bold" fill="#738073">CONTATTO DI EMERGENZA</text>
+  <text x="668" y="452" font-family="Arial" font-size="10" fill="#39483F">Luisa Gallo   ·   347 112 2334</text>
+  <line x1="668" y1="468" x2="992" y2="468" stroke="#E7E3D9"/>
+  <text x="668" y="490" font-family="Arial" font-size="8" font-weight="bold" fill="#738073">ITINERARIO</text>
+  <text x="668" y="508" font-family="Arial" font-size="11" font-weight="bold" fill="#243B32">Rifugio Vallanta</text>
+  <text x="668" y="524" font-family="Arial" font-size="9.5" fill="#39483F">Dal rifugio per il Passo della Losetta.</text>
+  <text x="668" y="544" font-family="Arial" font-size="9.5" fill="#39483F">1  Passo della Losetta  ·  2  Lago Lungo</text>
+  <text x="668" y="564" font-family="Arial" font-size="9.5" fill="#39483F">Partenza mer 15 lug, 07:30</text>
+  <text x="838" y="564" font-family="Arial" font-size="9.5" font-weight="bold" fill="#A3402F">Rientro previsto 15:40</text>
+  <line x1="668" y1="580" x2="992" y2="580" stroke="#E7E3D9"/>
+  <text x="668" y="604" font-family="Arial" font-size="8" font-weight="bold" fill="#738073">GRUPPO · 2 PERSONE</text>
+  <text x="668" y="622" font-family="Arial" font-size="10" fill="#39483F">Paolo Gallo  (ha registrato l'escursione)</text>
+  <text x="668" y="640" font-family="Arial" font-size="10" fill="#39483F">Marta Gallo   ·   340 998 1122</text>
+  <rect x="668" y="658" width="324" height="76" rx="6" fill="#FAF8F3"/>
+  <text x="680" y="678" font-family="Arial" font-size="9" font-weight="bold" fill="#777B73">Gruppo non indicato (es. Sara Conti):</text>
+  <text x="680" y="694" font-family="Arial" font-size="9" fill="#777B73">si mostra solo l'escursionista e si conta</text>
+  <text x="680" y="708" font-family="Arial" font-size="9" fill="#777B73">almeno 1 persona. Membri parziali: il resto</text>
+  <text x="680" y="722" font-family="Arial" font-size="9" fill="#777B73">appare come "2 persone senza dettagli".</text>
+  <text x="202" y="790" font-family="Arial" font-size="8" fill="#898A82">Mountain Hut — Team 09 · Prototipo statico</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1048" height="810" viewBox="0 0 1048 810" xml:space="preserve" style="white-space:pre">
+  <title>Conferma rientro e annullamento - dialoghi (escursionista)</title>
+  <rect width="1048" height="810" fill="#F4F2EC"/>
+  <rect x="0" y="0" width="1048" height="4" fill="#244B3D"/>
+  <rect x="0" y="4" width="1048" height="64" fill="#FFFEFB"/>
+  <text x="48" y="39" font-family="Arial" font-size="15" fill="#294237">△  Mountain Hut</text>
+  <text x="420" y="39" font-family="Arial" font-size="10" fill="#777B73">Il rifugio</text>
+  <text x="530" y="39" font-family="Arial" font-size="10" fill="#777B73">Le mie prenotazioni</text>
+  <text x="690" y="39" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">Le mie escursioni</text>
+  <text x="930" y="39" font-family="Arial" font-size="10" fill="#39483F">AN  Anna Neri</text>
+  <text x="48" y="104" font-family="Arial" font-size="9" fill="#738073">I TUOI ITINERARI</text>
+  <text x="48" y="140" font-family="Georgia" font-size="29" fill="#243B32">Le mie escursioni</text>
+  <text x="48" y="162" font-family="Arial" font-size="11" fill="#777B73">Le escursioni registrate con il rifugio, la partenza più recente per prima.</text>
+  <rect x="493" y="120" width="160" height="36" rx="6" fill="#244B3D"/>
+  <text x="573.0" y="142.0" font-family="Arial" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">+  Registra un'escursione</text>
+  <rect x="48" y="187" width="605" height="110" rx="9" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <text x="70" y="217" font-family="Georgia" font-size="17" fill="#243B32">Colle delle Selle</text>
+  <rect x="559.8" y="202" width="71.2" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="595.4" y="215.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">Programmata</text>
+  <text x="70" y="239" font-family="Arial" font-size="10" fill="#39483F">Partenza gio 16 lug, 07:00  ·  Rientro previsto 16:00  ·  3 persone</text>
+  <rect x="48" y="309" width="605" height="166" rx="9" fill="#FFFEFB" stroke="#E7E3D9"/>
+  <text x="70" y="339" font-family="Georgia" font-size="17" fill="#243B32">Punta del Lago</text>
+  <rect x="575.4" y="324" width="55.6" height="20" rx="10" fill="#E3EDE5"/>
+  <text x="603.1999999999999" y="337.5" font-family="Arial" font-size="8.5" font-weight="bold" fill="#2E5B47" text-anchor="middle">In corso</text>
+  <text x="70" y="361" font-family="Arial" font-size="10" fill="#39483F">Partenza oggi 08:15  ·  Rientro previsto 19:00  ·  3 persone</text>
+  <rect x="673" y="187" width="327" height="178" rx="9" fill="#244B3D"/>
+  <text x="693" y="216" font-family="Arial" font-size="9" font-weight="bold" fill="#BACCC1">QUANDO RIENTRI</text>
+  <text x="693" y="250" font-family="Georgia" font-size="21" fill="#fff">Avvisa il rifugio.</text>
+  <text x="693" y="280" font-family="Arial" font-size="10" fill="#D8E6DD">Conferma il rientro appena arrivi: lo staff</text>
+  <text x="693" y="297" font-family="Arial" font-size="10" fill="#D8E6DD">smette di seguire la tua escursione.</text>
+  <text x="693" y="326" font-family="Arial" font-size="10" fill="#fff">Se non confermi entro 2 ore dal rientro</text>
+  <text x="693" y="343" font-family="Arial" font-size="10" fill="#fff">previsto, i gestori del rifugio vengono avvisati.</text>
+  <rect x="673" y="399" width="327" height="92" rx="7" fill="#E9F0E7"/>
+  <text x="689" y="422" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">Hai cambiato programma?</text>
+  <text x="689" y="442" font-family="Arial" font-size="10" fill="#244B3D">Annulla un'escursione non ancora iniziata:</text>
+  <text x="689" y="459" font-family="Arial" font-size="10" fill="#244B3D">potrai registrarne un'altra negli stessi orari.</text>
+  <text x="673" y="515" font-family="Arial" font-size="9.5" fill="#777B73">Una conferma è definitiva: un'escursione</text>
+  <text x="673" y="531" font-family="Arial" font-size="9.5" fill="#777B73">completata o annullata non si riapre.</text>
+  <rect x="0" y="0" width="1048" height="810" fill="#1B2A23" opacity="0.55"/>
+  <rect x="90" y="200" width="420" height="430" rx="12" fill="#FFFEFB"/>
+  <circle cx="130" cy="244" r="18" fill="#E9F0E7"/>
+  <text x="130" y="250" font-family="Arial" font-size="16" font-weight="bold" fill="#244B3D" text-anchor="middle">✓</text>
+  <text x="160" y="252" font-family="Georgia" font-size="18" fill="#243B32">Confermi il rientro in sicurezza?</text>
+  <rect x="114" y="282" width="372" height="92" rx="7" fill="#FAF8F3" stroke="#E7E3D9"/>
+  <text x="130" y="306" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Punta del Lago</text>
+  <text x="130" y="326" font-family="Arial" font-size="10" fill="#39483F">Partenza oggi 08:15</text>
+  <text x="130" y="343" font-family="Arial" font-size="10" fill="#39483F">Rientro previsto oggi 19:00</text>
+  <text x="130" y="360" font-family="Arial" font-size="10" fill="#39483F">Gruppo: 3 persone</text>
+  <text x="114" y="404" font-family="Arial" font-size="10" fill="#39483F">Lo staff non vedrà più questa escursione tra quelle</text>
+  <text x="114" y="421" font-family="Arial" font-size="10" fill="#39483F">in corso e i gestori non riceveranno avvisi.</text>
+  <rect x="114" y="440" width="372" height="50" rx="6" fill="#F5ECD9"/>
+  <text x="128" y="461" font-family="Arial" font-size="10" font-weight="bold" fill="#806031">La conferma è definitiva: l'escursione non potrà</text>
+  <text x="128" y="477" font-family="Arial" font-size="10" font-weight="bold" fill="#806031">essere riaperta né modificata.</text>
+  <text x="114" y="520" font-family="Arial" font-size="9.5" fill="#777B73">Conferma solo quando tutto il gruppo è rientrato.</text>
+  <rect x="114" y="560" width="130" height="38" rx="6" fill="#FFFEFB" stroke="#D8D5CB"/>
+  <text x="179.0" y="583.0" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D" text-anchor="middle">Non ancora</text>
+  <rect x="306" y="560" width="180" height="38" rx="6" fill="#244B3D"/>
+  <text x="396.0" y="583.0" font-family="Arial" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">Confermo il rientro</text>
+  <text x="114" y="616" font-family="Arial" font-size="8.5" fill="#777B73">Esc o "Non ancora" chiude senza salvare. Il focus parte da "Non ancora".</text>
+  <text x="538" y="188" font-family="Arial" font-size="8.5" font-weight="bold" fill="#E7ECE8">STATO ALTERNATIVO · ESCURSIONE NON ANCORA INIZIATA</text>
+  <rect x="538" y="200" width="420" height="430" rx="12" fill="#FFFEFB"/>
+  <circle cx="578" cy="244" r="18" fill="#F7E6E2"/>
+  <text x="578" y="250" font-family="Arial" font-size="16" font-weight="bold" fill="#A3402F" text-anchor="middle">!</text>
+  <text x="608" y="252" font-family="Georgia" font-size="18" fill="#243B32">Annullare l'escursione?</text>
+  <rect x="562" y="282" width="372" height="92" rx="7" fill="#FAF8F3" stroke="#E7E3D9"/>
+  <text x="578" y="306" font-family="Arial" font-size="12" font-weight="bold" fill="#243B32">Colle delle Selle</text>
+  <text x="578" y="326" font-family="Arial" font-size="10" fill="#39483F">Partenza domani 07:00</text>
+  <text x="578" y="343" font-family="Arial" font-size="10" fill="#39483F">Rientro previsto domani 16:00</text>
+  <text x="578" y="360" font-family="Arial" font-size="10" fill="#39483F">Gruppo: 3 persone</text>
+  <text x="562" y="404" font-family="Arial" font-size="10" fill="#39483F">L'escursione non è ancora iniziata: verrà segnata</text>
+  <text x="562" y="421" font-family="Arial" font-size="10" fill="#39483F">come annullata e lo staff non la aspetterà.</text>
+  <rect x="562" y="440" width="372" height="50" rx="6" fill="#E9F0E7"/>
+  <text x="576" y="461" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">Gli orari tornano liberi: potrai registrare</text>
+  <text x="576" y="477" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D">un'altra escursione negli stessi orari.</text>
+  <text x="562" y="520" font-family="Arial" font-size="9.5" fill="#777B73">Non potrai riattivarla: se cambi idea, registrane una nuova.</text>
+  <rect x="562" y="560" width="150" height="38" rx="6" fill="#FFFEFB" stroke="#D8D5CB"/>
+  <text x="637.0" y="583.0" font-family="Arial" font-size="10" font-weight="bold" fill="#244B3D" text-anchor="middle">Mantieni escursione</text>
+  <rect x="754" y="560" width="180" height="38" rx="6" fill="#A3402F"/>
+  <text x="844.0" y="583.0" font-family="Arial" font-size="10" font-weight="bold" fill="#fff" text-anchor="middle">Annulla escursione</text>
+  <text x="562" y="616" font-family="Arial" font-size="8.5" fill="#777B73">Mentre salva, i pulsanti sono disattivati: nessun doppio invio.</text>
+</svg>

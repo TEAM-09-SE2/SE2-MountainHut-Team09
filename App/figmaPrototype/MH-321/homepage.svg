@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="Inter, Segoe UI, Arial, sans-serif">
+<title>Homepage dipendente · Accessi rapidi</title>
+<rect width="100%" height="100%" fill="#F5F5EF"/>
+<rect x="0" y="0" width="1200" height="76" rx="0" fill="#FFFFFF"/>
+<rect x="0" y="75" width="1200" height="1" rx="0" fill="#DCE4DA"/>
+<rect x="40" y="17" width="42" height="42" rx="12" fill="#17493A"/>
+<g transform="translate(49 26) scale(1)"><path d="M2 19 9 6l4 7 3-4 6 10H2Z M7 11l2 2 2-2" fill="none" stroke="#FFFFFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="94" y="34.32" fill="#182C26" font-weight="700" font-size="17">Mountain Hut</text>
+<text x="94" y="51.56" fill="#52655C" font-weight="500" font-size="11">Area dipendenti</text>
+<rect x="1039" y="21" width="34" height="34" rx="17" fill="#E5EFE3"/>
+<text x="1048" y="41.519999999999996" fill="#17493A" font-weight="700" font-size="12">AN</text>
+<text x="1082" y="34.480000000000004" fill="#182C26" font-weight="700" font-size="13">Anna Neri</text>
+<text x="1082" y="50.56" fill="#52655C" font-weight="500" font-size="11">Dipendente</text>
+<rect x="40" y="105" width="1120" height="222" rx="20" fill="#173B30"/>
+<text x="69" y="146.48" fill="#C9DBCE" font-weight="600" font-size="13">Mercoledì 15 luglio 2026</text>
+<text x="69" y="207.07999999999998" fill="#FFFFFF" font-weight="700" font-size="48">Ciao, Anna</text>
+<text x="70" y="251.32" fill="#C9DBCE" font-weight="500" font-size="17">Prenota un tavolo per un ospite</text>
+<rect x="70" y="266" width="205" height="46" rx="10" fill="#E2F0B0"/>
+<g transform="translate(83 279) scale(0.8333333333333334)"><path d="M12 5v14M5 12h14" fill="none" stroke="#173B30" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="111" y="292.44" fill="#173B30" font-weight="700" font-size="14">Nuova prenotazione</text>
+<rect x="790" y="131" width="344" height="169" rx="14" fill="#2B5244"/>
+<g transform="translate(812 154) scale(0.9166666666666666)"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18" fill="none" stroke="#E2F0B0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="844" y="166.48" fill="#C9DBCE" font-weight="700" font-size="13">Prossimo servizio</text>
+<text x="812" y="210.84" fill="#FFFFFF" font-weight="700" font-size="29">12:00 · Pranzo</text>
+<text x="814" y="241.44" fill="#C9DBCE" font-weight="500" font-size="14">8 posti liberi su 32</text>
+<text x="814" y="275.48" fill="#E2F0B0" font-weight="700" font-size="13">Vedi occupazione</text>
+<g transform="translate(1077 260) scale(0.9166666666666666)"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="#E2F0B0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="40" y="390.96" fill="#182C26" font-weight="700" font-size="26">Strumenti del rifugio</text>
+<rect x="40" y="411" width="552" height="145" rx="15" fill="#FFFFFF" stroke="#DCE4DA"/>
+<rect x="60" y="431" width="46" height="46" rx="11" fill="#E5EFE3"/>
+<g transform="translate(72 443) scale(0.9166666666666666)"><path d="M8 5h13M8 12h13M8 19h13M3 5h1m-1 7h1m-1 7h1" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="122" y="442.52" fill="#52655C" font-weight="600" font-size="12">Ospiti</text>
+<text x="122" y="476.08" fill="#182C26" font-weight="700" font-size="23">Prenotazioni</text>
+<text x="122" y="507.44" fill="#52655C" font-weight="500" font-size="14">Consulta le richieste dei tuoi ospiti</text>
+<g transform="translate(547 438) scale(0.875)"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="608" y="411" width="552" height="145" rx="15" fill="#FFFFFF" stroke="#DCE4DA"/>
+<rect x="628" y="431" width="46" height="46" rx="11" fill="#E8ECDD"/>
+<g transform="translate(640 443) scale(0.9166666666666666)"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 6v6l4 2" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="690" y="442.52" fill="#52655C" font-weight="600" font-size="12">Pianificazione</text>
+<text x="690" y="476.08" fill="#182C26" font-weight="700" font-size="23">Fasce orarie</text>
+<text x="690" y="507.44" fill="#52655C" font-weight="500" font-size="14">Imposta orari, tavoli e capienza</text>
+<g transform="translate(1115 438) scale(0.875)"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="40" y="572" width="552" height="145" rx="15" fill="#FFFFFF" stroke="#DCE4DA"/>
+<rect x="60" y="592" width="46" height="46" rx="11" fill="#E8ECDD"/>
+<g transform="translate(72 604) scale(0.9166666666666666)"><path d="M8 8h12v12H8z M16 8V4H4v12h4" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="122" y="603.52" fill="#52655C" font-weight="600" font-size="12">Pianificazione</text>
+<text x="122" y="637.08" fill="#182C26" font-weight="700" font-size="23">Copia settimana</text>
+<text x="122" y="668.44" fill="#52655C" font-weight="500" font-size="14">Riutilizza una pianificazione</text>
+<g transform="translate(547 599) scale(0.875)"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<rect x="608" y="572" width="552" height="145" rx="15" fill="#FFFFFF" stroke="#DCE4DA"/>
+<rect x="628" y="592" width="46" height="46" rx="11" fill="#F5EDDF"/>
+<g transform="translate(640 604) scale(0.9166666666666666)"><path d="M4 3v6a3 3 0 0 0 6 0V3M7 3v18m13 0V3c-3 1-5 4-5 8v3h5" fill="none" stroke="#75491F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+<text x="690" y="603.52" fill="#52655C" font-weight="600" font-size="12">Cucina</text>
+<text x="690" y="637.08" fill="#182C26" font-weight="700" font-size="23">Menu</text>
+<text x="690" y="668.44" fill="#52655C" font-weight="500" font-size="14">Aggiorna i menu dei servizi</text>
+<g transform="translate(1115 599) scale(0.875)"><path d="M6 18 18 6M8 6h10v10" fill="none" stroke="#17493A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

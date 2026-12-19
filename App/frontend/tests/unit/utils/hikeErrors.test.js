@@ -1,4 +1,6 @@
 import {
+  describeActiveHikesError,
+  describeCompleteHikeError,
   describeLoadError,
   describeMyHikesError,
   describeRegisterError,
@@ -15,6 +17,15 @@ describe("hikeErrors", () => {
         field: "expectedReturnAt",
         message: "The expected return must be in the future.",
       });
+    });
+
+    it("maps 400 party validation messages to the party section", () => {
+      const result = describeRegisterError({
+        status: 400,
+        message: "partyMembers cannot have more members than partySize - 1",
+      });
+      expect(result.field).toBe("party");
+      expect(result.message).toMatch(/members need a number of people/i);
     });
 
     it("maps 409 OVERLAPPING_HIKE to a form-level conflict message", () => {
@@ -82,6 +93,67 @@ describe("hikeErrors", () => {
       expect(describeMyHikesError({})).toMatch(/could not reach the server/i);
       expect(describeMyHikesError({ status: 403 })).toBe("Only hikers can see registered hikes.");
       expect(describeMyHikesError({ status: 502 })).toMatch(/Something went wrong on our side/i);
+    });
+  });
+
+  describe("describeActiveHikesError", () => {
+    it("describes a network failure", () => {
+      expect(describeActiveHikesError({})).toBe(
+        "We could not reach the server. Check your connection and try again.",
+      );
+    });
+
+    it("tells that only staff can see the list on 403", () => {
+      expect(describeActiveHikesError({ status: 403 })).toBe("Only staff can see the active hikes.");
+    });
+
+    it("describes a server error on 5xx", () => {
+      expect(describeActiveHikesError({ status: 503 })).toBe(
+        "Something went wrong on our side while loading the active hikes.",
+      );
+    });
+
+    it("shows the API message for any other refusal", () => {
+      expect(describeActiveHikesError({ status: 429, message: "Too many requests" })).toBe(
+        "Too many requests",
+      );
+    });
+
+    it("falls back to a generic message when the API gives none", () => {
+      expect(describeActiveHikesError({ status: 404, message: "" })).toBe(
+        "Unable to load the active hikes.",
+      );
+    });
+  });
+
+  describe("describeCompleteHikeError", () => {
+    it("maps 401 and PASSWORD_CHANGE_REQUIRED to auth handoffs", () => {
+      expect(describeCompleteHikeError({ status: 401 })).toEqual({ auth: "login" });
+      expect(describeCompleteHikeError({ code: "PASSWORD_CHANGE_REQUIRED" })).toEqual({
+        auth: "password",
+      });
+    });
+
+    it("maps 403, 404, 409 and 400 errors to user-friendly messages", () => {
+      expect(describeCompleteHikeError({ status: 403, code: "FORBIDDEN_ROLE" })).toEqual({
+        message: "Only hikers can mark a hike as completed.",
+      });
+      expect(describeCompleteHikeError({ status: 409, code: "HIKE_ALREADY_COMPLETED" })).toEqual({
+        message: "This hike has already been marked as completed or cancelled.",
+      });
+      expect(describeCompleteHikeError({ status: 404, code: "HIKE_NOT_FOUND" })).toEqual({
+        message: "This hike could not be found or does not belong to your account.",
+      });
+      expect(describeCompleteHikeError({ status: 400 })).toEqual({
+        message: "The selected hike is not valid.",
+      });
+    });
+
+    it("handles network errors and 5xx responses", () => {
+      expect(describeCompleteHikeError({}).message).toMatch(/could not reach the server/i);
+      expect(describeCompleteHikeError({ status: 500 }).message).toMatch(
+        /Something went wrong on our side/i,
+      );
     });
   });
 });

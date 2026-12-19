@@ -101,7 +101,7 @@ See [database.md](../database.md):
 - Hiker search: `hikers.controller.js`, `hikers.service.js`, and `hikers.repository.js`
 - Shared booking support: `App/backend/src/utils/reservationValidation.js`, `services/tableAssignment.service.js`, `database/slot.repository.js`, and `database/reservation.repository.js`; staff orchestration is separate from the hiker reservation service
 - Password recovery: `App/backend/src/routes/auth.routes.js`, `App/backend/src/services/auth.service.js`, new reset email template in `App/backend/src/emails/`
-- UI: new staff reservation page, forgot password and reset password pages
+- UI: `App/frontend/src/pages/StaffReserve.jsx`, `App/frontend/src/components/auth/ForgotPasswordPage.jsx`, `App/frontend/src/components/auth/ResetPasswordPage.jsx`
 - API reference: [API documentation](../api.md)
 
 ## Validation
