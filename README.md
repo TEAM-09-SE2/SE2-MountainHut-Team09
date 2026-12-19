@@ -10,7 +10,7 @@ The application includes MH-01 through MH-12 (meal bookings and hut management) 
 
 Developed by Team 09 as the semester project for the **Software Engineering II** course at Politecnico di Torino.
 
-**Explore:** [Run with Docker](#run-the-release-with-docker) · [Documentation index](documentation/README.md) · [Architecture](#architecture) · [Data model](#data-model) · [Getting started](#local-postgresql-no-docker) · [Tests](#tests)
+**Explore:** [Run with Docker](#run-the-release-with-docker) · [Documentation index](documentation/README.md) · [Architecture](#architecture) · [Data model](#data-model) · [Getting started](#database-setup) · [Tests](#tests)
 
 ## About the project
 
@@ -29,51 +29,31 @@ This application gives hikers and the hut team a shared, up-to-date view of what
 
 ### Current implementation
 
+Each capability links to its technical guide, with the rules, the API, the pages and the concurrency of the story.
+
 | Story | Implemented capability | Main behavior |
 | --- | --- | --- |
-| MH-01 | Book a table | A hiker books a party into a meal slot; seats are allocated to the slot's tables. |
-| MH-02 | Define slot capacity | Staff define meal slots and their table and seat layout. |
-| MH-03 | Receive confirmation | The backend attempts to email a booking confirmation after the reservation succeeds. |
-| MH-04 | Check availability | Visitors can query remaining seats; this read is advisory and does not hold capacity. |
-| MH-05 | Party requirements | When booking, a hiker lists dietary restrictions and allergies for parts of the party, each with an allergy flag; staff see the bookings of each day with tables and requirements, allergies highlighted. |
-| MH-06 | Change a booking | A hiker sees their current and upcoming bookings and changes the slot, party size or requirements up to 48 hours before the slot; seats are reassigned and an update email is sent. |
-| MH-07 | Reserve for a hiker | Staff book for an existing hiker, a new full account, or a temporary guest. A new full account changes its temporary password at first sign-in. Email recovery links can be used once and expire after 24 hours. |
-| MH-08 | Cancel a booking | Hikers cancel their own bookings until the slot ends; staff see the cancellations but cannot cancel. Cancellation releases seats and sends an email when the hiker has an email address. |
-| MH-09 | Repeat a weekly schedule | Staff copy the meal slots and tables of one week into 1 to 12 future weeks, optionally with their menus. Target weeks with bookings are never replaced. |
-| MH-10 | Define menus | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
-| MH-11 | View meal details | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
-| MH-12 | Monitor occupancy | Staff see booked and free seats by week, day, slot and table, with a daily total for the kitchen. |
-| MH-20 | Register a hike | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
-| MH-21 | View active hikes | Staff see every hiker who is out, earliest expected return first, with their phone, the party size, and whether they are in progress, late or missing. The list refreshes every minute. |
-| MH-22 | Confirm safe arrival | A hiker marks their hike as completed when back, or cancels it before the departure. Each hike shows its status, and a late hike reminds the hiker to mark it. |
-| MH-23 | Register party members | With the hike, a hiker can give the number of people in the party and the details of the members they know, and change them until the departure. |
-| MH-24 | Identify overdue hikers | A hiker not back 2 hours after the expected return is considered missing: staff get a pop-up and the wardens an email, every hour up to 6 hours late, and a return alert when the hiker marks the hike as completed. |
+| MH-01 | [Book a table](documentation/stories_detail/MH-01-book-a-table.md) | A hiker books a party into a meal slot; seats are allocated to the slot's tables. |
+| MH-02 | [Define slot capacity](documentation/stories_detail/MH-02-define-slot-capacity.md) | Staff define meal slots and their table and seat layout. |
+| MH-03 | [Receive confirmation](documentation/stories_detail/MH-03-receive-confirmation.md) | The backend attempts to email a booking confirmation after the reservation succeeds. |
+| MH-04 | [Check availability](documentation/stories_detail/MH-04-check-availability.md) | Visitors can query remaining seats; this read is advisory and does not hold capacity. |
+| MH-05 | [Party requirements](documentation/stories_detail/MH-05-party-requirements.md) | When booking, a hiker lists dietary restrictions and allergies for parts of the party, each with an allergy flag; staff see the bookings of each day with tables and requirements, allergies highlighted. |
+| MH-06 | [Change a booking](documentation/stories_detail/MH-06-change-a-booking.md) | A hiker sees their current and upcoming bookings and changes the slot, party size or requirements up to 48 hours before the slot; seats are reassigned and an update email is sent. |
+| MH-07 | [Reserve for a hiker](documentation/stories_detail/MH-07-reserve-for-a-hiker.md) | Staff book for an existing hiker, a new full account, or a temporary guest. A new full account changes its temporary password at first sign-in. Email recovery links can be used once and expire after 24 hours. |
+| MH-08 | [Cancel a booking](documentation/stories_detail/MH-08-cancel-a-booking.md) | Hikers cancel their own bookings until the slot ends; staff see the cancellations but cannot cancel. Cancellation releases seats and sends an email when the hiker has an email address. |
+| MH-09 | [Repeat a weekly schedule](documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md) | Staff copy the meal slots and tables of one week into 1 to 12 future weeks, optionally with their menus. Target weeks with bookings are never replaced. |
+| MH-10 | [Define menus](documentation/stories_detail/MH-10-define-menus.md) | Staff write, change, or remove the menu of each slot before it starts, with bold, italic, and lists, and can reuse a previous menu. |
+| MH-11 | [View meal details](documentation/stories_detail/MH-11-view-meal-details.md) | Anyone, logged in or not, sees the meal slots of a day with their free seats and menus, and goes from a slot to the availability check. |
+| MH-12 | [Monitor occupancy](documentation/stories_detail/MH-12-monitor-occupancy.md) | Staff see booked and free seats by week, day, slot and table, with a daily total for the kitchen. |
+| MH-20 | [Register a hike](documentation/stories_detail/MH-20-register-a-hike.md) | Before leaving, a hiker registers the destination, route, passage points, departure and expected return, or starts from a predefined hike. Hikes of the same hiker cannot overlap. |
+| MH-21 | [View active hikes](documentation/stories_detail/MH-21-view-active-hikes.md) | Staff see every hiker who is out, earliest expected return first, with their phone, the party size, and whether they are in progress, late or missing. The list refreshes every minute. |
+| MH-22 | [Confirm safe arrival](documentation/stories_detail/MH-22-confirm-safe-arrival.md) | A hiker marks their hike as completed when back, or cancels it before the departure. Each hike shows its status, and a late hike reminds the hiker to mark it. |
+| MH-23 | [Register party members](documentation/stories_detail/MH-23-register-party-members.md) | With the hike, a hiker can give the number of people in the party and the details of the members they know, and change them until the departure. |
+| MH-24 | [Identify overdue hikers](documentation/stories_detail/MH-24-identify-overdue-hikers.md) | A hiker not back 2 hours after the expected return is considered missing: staff get a pop-up and the wardens an email, every hour up to 6 hours late, and a return alert when the hiker marks the hike as completed. |
 
 Giving the warden the emergency contact, notes and party members of an overdue hike (MH-25) is not implemented.
 
 See [context.md](context.md) for the full domain description and terminology.
-
-### Technical guides
-
-| Story | Technical guide |
-| --- | --- |
-| MH-01 - Book a table | [Booking flow, allocation, transaction, and API](documentation/stories_detail/MH-01-book-a-table.md) |
-| MH-02 - Define slot capacity | [Slot creation, table layouts, validation, and concurrency](documentation/stories_detail/MH-02-define-slot-capacity.md) |
-| MH-03 - Receive confirmation | [Email trigger, delivery semantics, and SMTP configuration](documentation/stories_detail/MH-03-receive-confirmation.md) |
-| MH-04 - Check availability | [Public availability query and seating calculation](documentation/stories_detail/MH-04-check-availability.md) |
-| MH-05 - Party requirements | [Requirement rules, staff bookings list, and pages](documentation/stories_detail/MH-05-party-requirements.md) |
-| MH-06 - Change a booking | [Change rules, seat reassignment, concurrency, and pages](documentation/stories_detail/MH-06-change-a-booking.md) |
-| MH-07 - Reserve for a hiker | [Staff booking, temporary guests, full accounts, and password recovery](documentation/stories_detail/MH-07-reserve-for-a-hiker.md) |
-| MH-08 - Cancel a booking | [Cancel a booking](documentation/stories_detail/MH-08-cancel-a-booking.md) |
-| MH-09 - Repeat a weekly schedule | [Copy rules, replaced weeks, menu option, and concurrency](documentation/stories_detail/MH-09-repeat-a-weekly-schedule.md) |
-| MH-10 - Define menus | [Menu rules, reuse, and the staff menus page](documentation/stories_detail/MH-10-define-menus.md) |
-| MH-11 - View meal details | [Public meal slots, seat status, menus, and the link to availability](documentation/stories_detail/MH-11-view-meal-details.md) |
-| MH-12 - Monitor occupancy | [Occupancy rules, week and day views, and the single-snapshot read](documentation/stories_detail/MH-12-monitor-occupancy.md) |
-| MH-20 - Register a hike | [Hike rules, predefined hikes, overlap check, and pages](documentation/stories_detail/MH-20-register-a-hike.md) |
-| MH-21 - View active hikes | [Active, late and missing hikes, refresh, and the staff page](documentation/stories_detail/MH-21-view-active-hikes.md) |
-| MH-22 - Confirm safe arrival | [Completion and cancellation rules, hike status, concurrency, and My hikes](documentation/stories_detail/MH-22-confirm-safe-arrival.md) |
-| MH-23 - Register party members | [Party rules, changes before the departure, concurrency, and pages](documentation/stories_detail/MH-23-register-party-members.md) |
-| MH-24 - Identify overdue hikers | [Alert job, missing and return alerts, emails, and pop-ups](documentation/stories_detail/MH-24-identify-overdue-hikers.md) |
 
 ## Architecture
 
@@ -83,7 +63,7 @@ See [context.md](context.md) for the full domain description and terminology.
   </a>
 </p>
 
-The browser communicates with a versioned Express API. The backend separates routes, controllers, services, and PostgreSQL repositories. Staff booking reuses table allocation and confirmation delivery, while a separate recovery email sends password-reset links. The API server also runs the MH-24 alert job every minute, which creates the missing-hiker alerts and emails them to the wardens. Docker Compose can provide PostgreSQL and Mailpit locally, but is not required when equivalent local services are available.
+The browser communicates with a versioned Express API. The backend separates routes, controllers, services, and PostgreSQL repositories. Staff booking reuses table allocation and confirmation delivery, while a separate recovery email sends password-reset links. The API server also runs the MH-24 alert job every minute, which creates the missing-hiker alerts and emails them to the wardens. In development, Docker Compose runs PostgreSQL, Mailpit and Adminer (see [Database setup](#database-setup)).
 
 | Layer | Responsibility |
 | --- | --- |
@@ -206,7 +186,7 @@ Alessandro, Elena and Laura must change their temporary password at first sign-i
 
 **Forgot password?** on the sign-in page sends a reset link to Mailpit.
 
-The test hikes are placed around the day the data is loaded: Anna has a hike in progress and a planned one, and Tom is a missing hiker. Signed in as staff, the missing-hiker pop-up appears on any page and **Active hikes** shows Tom as **Missing**. Signed in as Tom, mark that hike as completed under **My hikes**: within a minute staff get a return pop-up and the wardens a return email. On screens narrower than 1280 px the staff links are in the menu button.
+The test hikes are placed around the day the data is loaded: Anna has a hike in progress and a planned one, and Tom is a missing hiker. Signed in as staff, the missing-hiker pop-up appears on any page and **Active hikes** shows Tom as **Missing**. Signed in as Tom, mark that hike as completed under **My hikes**: within a minute staff get a return pop-up and the wardens a return email. Signed in as staff, the home page shows the current or next meal service of the day with its free seats, and links to every staff tool; wardens also find the employee accounts there. On screens narrower than 1280 px the staff links are in the menu button.
 
 ### Manage the container
 
@@ -234,71 +214,19 @@ To build or publish the image, see the [Docker release guide](documentation/dock
 
 ## Database setup
 
-The backend connects to PostgreSQL through `pg`. The local workflow below uses PowerShell from the repository root. If `psql` is unavailable on Windows, add the PostgreSQL `bin` directory to `PATH` or invoke `psql.exe` by its full path.
+The commands in this section and in the following ones are for Bash: on Windows, use Git Bash.
 
-### Local PostgreSQL (no Docker)
+The backend connects to PostgreSQL through `pg`. Docker Compose runs PostgreSQL 16 in a container; the commands below run from `App/docker`.
 
-1. Start the local PostgreSQL service. Create an application role and an empty database using an administrator connection:
+### Create the database
 
-   ```sql
-   CREATE ROLE mountainhut_app LOGIN PASSWORD 'replace-with-a-local-password';
-   CREATE DATABASE mountainhut_db OWNER mountainhut_app;
-   ```
-
-   Replace the example password with a private local value. Do not commit it.
-
-2. Create `App\docker\.env` from the example only if the file does not already exist:
-
-   ```powershell
-   if (-not (Test-Path 'App\docker\.env')) {
-       Copy-Item 'App\docker\.env.example' 'App\docker\.env'
-   }
-   ```
-
-   Set `DB_HOST=localhost`, `DB_PORT=5432`, `DB_USER=mountainhut_app`, `DB_NAME=mountainhut_db`, and `DB_PASSWORD` to the password used above. Replace the example `JWT_SECRET` with a private development value. Set `CLIENT_URL=http://localhost:5173` for browser CORS and password-reset links. Keep `.env` local and uncommitted.
-
-3. Apply the schema once to the new, empty database:
-
-   ```powershell
-   psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U mountainhut_app -d mountainhut_db -f App\docker\postgres\schema.sql
-   ```
-
-   `schema.sql` is not a migration runner; apply it only when initializing an empty database. See [database documentation](documentation/database.md).
-
-4. For a demo with [test users](#test-users), meal slots, reservations and hikes, load the seed into the new disposable database before starting the app. The seed replaces existing data in the target schema.
-
-   ```powershell
-   psql -X -v ON_ERROR_STOP=1 -h localhost -p 5432 -U mountainhut_app -d mountainhut_db -f App\docker\postgres\seed.sql
-   ```
-
-5. Open two PowerShell terminals at the repository root, one for the backend and one for the frontend.
-
-   ```powershell
-   Set-Location .\App\backend
-   npm.cmd ci
-   $env:HOST = '127.0.0.1'
-   npm.cmd run dev
-   ```
-
-   ```powershell
-   Set-Location .\App\frontend
-   npm.cmd ci
-   npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
-   ```
-
-   Open [the frontend](http://localhost:5173). The API base URL is `http://localhost:4000/api/v1`. Use `localhost` in your browser so it matches `CLIENT_URL`.
-
-Without a local SMTP server, bookings still commit, but may return `confirmationSent: false`. Password-reset requests still return `202` for valid input, but no usable recovery link reaches the user. Configure a reachable SMTP provider or use the optional Docker Mailpit setup below.
-
-### Optional Docker database setup
-
-1. Create the database environment file:
+1. Create the environment file:
 
    ```bash
    cp App/docker/.env.example App/docker/.env
    ```
 
-2. Edit `App/docker/.env` and set `DB_USER` and `DB_PASSWORD` to your preferred credentials. You can also change `DB_NAME` and `DB_PORT` if needed.
+2. Edit `App/docker/.env` and set `DB_USER` and `DB_PASSWORD` to your preferred credentials. You can also change `DB_NAME` and `DB_PORT` if needed. Replace the example `JWT_SECRET` with a private development value. Keep `.env` local and uncommitted.
 3. Change to the Docker configuration directory and start the database:
 
    ```bash
@@ -306,36 +234,66 @@ Without a local SMTP server, bookings still commit, but may return `confirmation
    docker compose up -d db
    ```
 
-   On the first startup, PostgreSQL creates the database and the tables automatically.
+   On the first startup, PostgreSQL creates the database and the tables from `schema.sql` automatically.
 
-4. Check that the database is running and that its tables have been created. The command reads the database user and name from the container configuration:
+4. Check that the database is running and that its tables have been created. The command reads the database schema from the container configuration:
 
    ```bash
    docker compose ps
    docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'
    ```
 
-### Test data (development only; Docker Compose)
-
-`docker-compose.dev.yml` adds `App/docker/postgres/seed.sql` to PostgreSQL's initialization scripts. Use the following command from `App/docker` with a fresh volume.
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
-```
-
-PostgreSQL only runs those scripts when it initializes the database. The seed places slots, reservations and hikes in last week, this week and next week, counted from the day it runs. To refresh them in a disposable development database, run the seed again. This replaces the contents:
-
-```bash
-docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < postgres/seed.sql
-```
-
-The seed creates the [test users](#test-users) listed in the release section.
-
 Stop the database without deleting its data:
 
 ```bash
 docker compose down
 ```
+
+### Load test data (development only)
+
+`docker-compose.dev.yml` adds `App/docker/postgres/seed.sql` to PostgreSQL's initialization scripts. Start the database with both files:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+```
+
+PostgreSQL runs the initialization scripts only when it creates a new, empty volume. On a fresh volume the seed loads automatically; on an existing one, use the reset command below. The seed creates the [test users](#test-users) listed in the release section and places slots, reservations and hikes in last week, this week and next week, counted from the day it runs.
+
+To delete all the data and load the seed again, without removing the container or its volume:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec db sh -c 'dropdb -U $POSTGRES_USER --force $POSTGRES_DB && createdb -U $POSTGRES_USER $POSTGRES_DB && psql -q -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB -f /docker-entrypoint-initdb.d/01-schema.sql -f /docker-entrypoint-initdb.d/02-seed.sql'
+```
+
+The command drops and recreates the database, then applies the current `schema.sql` and `seed.sql`, so it also picks up schema changes. Stop the backend first and start it again afterwards: the command closes every open connection, and the backend exits when its connections are closed.
+
+### Adminer (development only)
+
+[Adminer](https://www.adminer.org/) is a web interface to browse the tables, run queries and edit rows. `docker-compose.dev.yml` runs it as a container, so there is nothing to install: Docker downloads the `adminer` image the first time.
+
+1. Start it with the database, from `App/docker`:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db adminer
+   ```
+
+2. Open [Adminer](http://localhost:8081) and sign in with the values from `App/docker/.env`:
+
+   | Field    | Value                                  |
+   | -------- | -------------------------------------- |
+   | System   | PostgreSQL                             |
+   | Server   | `db` (the Compose service name, not `localhost`) |
+   | Username | `DB_USER`                              |
+   | Password | `DB_PASSWORD`                          |
+   | Database | `DB_NAME`                              |
+
+3. Stop it when you are done. The database keeps running:
+
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.dev.yml stop adminer
+   ```
+
+Changes made in Adminer are written straight to the database.
 
 ### Emails (development only)
 
@@ -351,7 +309,7 @@ In development, `docker-compose.dev.yml` can start Mailpit, a fake SMTP server t
    | `SMTP_USER`, `SMTP_PASSWORD`   | empty                                      | Credentials, not needed by Mailpit           |
    | `MAIL_FROM`                    | `"Mountain Hut <noreply@mountainhut.local>"` | Sender of the emails                         |
 
-2. Start Mailpit from `App/docker`. This command works with a local PostgreSQL installation or the Compose database.
+2. Start Mailpit from `App/docker`. This command works with the Compose database started as above.
 
    ```bash
    docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d mailpit
@@ -381,32 +339,56 @@ MAIL_FROM="Mountain Hut <mountainhut.09@gmail.com>"
 The backend reads its settings from `App/docker/.env`. It runs with [tsx](https://tsx.is/) instead of plain `node`, because the email templates are written in JSX. From `App/backend`:
 
 ```bash
-npm ci
-npm run dev     # restarts on every change
-npm start       # single run
-npm run test:isolated -- --test-concurrency=1
+npm ci        # first time only, and after package-lock.json changes
+npm run dev   # starts the server and restarts it on every change
 ```
+
+To start the server once, without restarting on changes, use `npm start` instead of `npm run dev`.
 
 The server listens on port 4000. At startup the log shows how many variables were loaded from `App/docker/.env`.
 
-Database-backed tests require the PostgreSQL connection in `App/docker/.env`. Prefer `npm run test:isolated -- --test-concurrency=1` so fixture cleanup runs in a temporary schema. Email tests use mocks or local fake inboxes.
+## Running the frontend
+
+With the backend running, open a second terminal. From `App/frontend`:
+
+```bash
+npm ci
+npm run dev
+```
+
+To run the production build instead, without reloading on changes, stop `npm run dev` and use `npm run build` followed by `npm run preview`. Run `npm run build` again after every change.
+
+Open [the frontend](http://localhost:5173). Vite always uses port 5173: if the port is taken, it stops with an error instead of moving to another one. The API base URL is `http://localhost:4000/api/v1`. Use `localhost` in your browser so it matches `CLIENT_URL` in `App/docker/.env` (default `http://localhost:5173`), which the backend uses for CORS and password-reset links.
 
 ## Tests
 
-Run the frontend suite and production build from `App\frontend`:
+### Frontend tests
 
-```powershell
-npm.cmd test
-npm.cmd run build
+The frontend tests use [Vitest](https://vitest.dev/) and Testing Library, and need neither the backend nor the database. From `App/frontend`:
+
+```bash
+npm test                       # all tests
+npm test -- tests/unit         # unit tests
+npm test -- tests/integration  # integration tests
 ```
 
-Run backend tests from `App\backend` with PostgreSQL and `App\docker\.env` configured, using a fresh isolated schema:
+### Backend tests
 
-```powershell
-npm.cmd run test:isolated -- --test-concurrency=1
+The backend tests use the Node.js test runner. From `App/backend`:
+
+```bash
+npm test -- "tests/unit/**/*_test.js"                                            # unit tests
+npm run test:isolated -- --test-concurrency=1 "tests/integration/**/*_test.js"   # integration tests
+npm run test:isolated -- --test-concurrency=1 "tests/e2e/**/*_test.js"           # end-to-end tests
+npm run test:isolated -- --test-concurrency=1                                    # all tests
 ```
 
-The backend tests use the Node.js test runner. The database role needs permission to create schemas. `npm test` also exists, but runs directly against the configured database. On Windows, use `npm.cmd` if PowerShell blocks `npm.ps1`.
+- **Unit tests** mock the database and the email sending, so they need no PostgreSQL.
+- **Integration and end-to-end tests** need PostgreSQL running (see [Create the database](#create-the-database)) and the connection in `App/docker/.env`. `test:isolated` creates a temporary schema, applies `schema.sql`, runs the tests there and drops the schema at the end, so the data in the database is not touched. The database role needs permission to create schemas.
+- The end-to-end tests start the API on a random port and capture the emails with a local fake SMTP server, so they need neither the running backend nor Mailpit.
+- Keep the quotes around the paths: the test runner expands the `**` patterns itself.
+
+`npm test` without a path also runs every test, but directly against the configured database.
 
 See the [testing guide](documentation/testing.md#latest-validation) for the latest suite, build, and browser results.
 

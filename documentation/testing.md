@@ -126,7 +126,7 @@ The browser check used Playwright driving Chrome with its own sessions. The prev
 
 ## Browser checks
 
-Start a [local preview](../README.md#local-postgresql-no-docker) with a disposable database and the [Mailpit service](../README.md#emails-development-only). Use the real slot adapter and separate browser sessions for the warden, employee and hikers. Choose a meal date more than 48 hours away so the change action is available.
+Start a [local preview](../README.md#database-setup) with a disposable database and the [Mailpit service](../README.md#emails-development-only). Use the real slot adapter and separate browser sessions for the warden, employee and hikers. Choose a meal date more than 48 hours away so the change action is available.
 
 1. Sign in as a warden. Create a slot with three four-seat tables. Check that the slot list and public slot query both report 12 seats.
 2. Create an employee and check that the account appears in the warden's list. Sign in with the temporary password, verify that protected operations require a password change, complete the change and verify that employee management still requires the warden role.

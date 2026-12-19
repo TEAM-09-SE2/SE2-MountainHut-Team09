@@ -53,7 +53,7 @@ git grep -n ':sprint2' -- App/docker/HOW-TO-RUN.txt   # must print nothing
 
 ## 3. Build and test
 
-Ports 8080 and 8025 must be free: stop the development Mailpit and Adminer, and any `mountainhut` container. Then, from `App/`:
+Ports 8080 and 8025 must be free: stop the development Mailpit and any `mountainhut` container. Then, from `App/`:
 
 ```bash
 docker build -f docker/Dockerfile -t mountainhut:local .
