@@ -54,7 +54,7 @@ flowchart TD
 | Frontend tests | Vitest and Testing Library | Component and interaction tests |
 | Backend tests | Node.js test runner with `tsx` | Unit, integration, and API tests |
 
-PostgreSQL is the only application database. The repository's Docker Compose configuration uses PostgreSQL 16; local development has also been verified with PostgreSQL 17. Docker is optional when a local PostgreSQL service and SMTP configuration are available. Mailpit is an optional development SMTP inbox, not a production dependency.
+PostgreSQL is the only application database. The repository's Docker Compose configuration uses PostgreSQL 16; local development has also been verified with PostgreSQL 17. In development, Docker Compose runs PostgreSQL, Mailpit and Adminer. Mailpit is a development SMTP inbox, not a production dependency.
 
 The schema defines 11 tables and 1 view. The booking tables are `app_user`, `slot`, `slot_table`, `reservation`, `reservation_seat`, `reservation_requirement`, and `password_reset_token`, plus the `slot_table_free` view; the hike tables are `hike`, `predefined_hike`, `hike_party_member`, and `hike_alert`. A slot's capacity is the sum of its table seat counts. The view derives per-table free seats from confirmed reservation allocations. Composite foreign keys in `reservation_seat` enforce that a reservation and its table belong to the same slot. See the [database documentation](./database.md).
 

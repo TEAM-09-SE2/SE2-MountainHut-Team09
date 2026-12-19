@@ -2,25 +2,7 @@
 
 See the [testing guide](testing.md) for verification commands. Use future slot dates when exercising time-dependent endpoints.
 
-## Story-specific technical guides
-
-- [MH-01 - Book a table](stories_detail/MH-01-book-a-table.md)
-- [MH-02 - Define slot capacity](stories_detail/MH-02-define-slot-capacity.md)
-- [MH-03 - Receive confirmation](stories_detail/MH-03-receive-confirmation.md)
-- [MH-04 - Check availability](stories_detail/MH-04-check-availability.md)
-- [MH-05 - Party requirements](stories_detail/MH-05-party-requirements.md)
-- [MH-06 - Change a booking](stories_detail/MH-06-change-a-booking.md)
-- [MH-07 - Reserve for a hiker](stories_detail/MH-07-reserve-for-a-hiker.md)
-- [MH-08 - Cancel a booking](stories_detail/MH-08-cancel-a-booking.md)
-- [MH-09 - Repeat a weekly schedule](stories_detail/MH-09-repeat-a-weekly-schedule.md)
-- [MH-10 - Define menus](stories_detail/MH-10-define-menus.md)
-- [MH-11 - View meal details](stories_detail/MH-11-view-meal-details.md)
-- [MH-12 - Monitor occupancy](stories_detail/MH-12-monitor-occupancy.md)
-- [MH-20 - Register a hike](stories_detail/MH-20-register-a-hike.md)
-- [MH-21 - View active hikes](stories_detail/MH-21-view-active-hikes.md)
-- [MH-22 - Confirm safe arrival](stories_detail/MH-22-confirm-safe-arrival.md)
-- [MH-23 - Register party members](stories_detail/MH-23-register-party-members.md)
-- [MH-24 - Identify overdue hikers](stories_detail/MH-24-identify-overdue-hikers.md)
+Each story has a [technical guide](README.md#story-guides) with its rules, pages and tests; this reference describes only the HTTP API.
 
 ## 1. API conventions
 
@@ -30,7 +12,8 @@ See the [testing guide](testing.md) for verification commands. Use future slot d
 - "Staff" means role `employee` or `warden`.
 - Errors handled by the application middleware have the format `{ "error": "CODE", "message": "human-readable text" }`. Unmatched routes use Express's default 404 response, which is not JSON.
 - Protected routes load the current user role and temporary-password flag from PostgreSQL; the JWT role claim alone does not authorize access. The JWT cookie lasts one day, is HTTP-only with `SameSite=Lax`, and is secure in production.
-- Staff clients use the `/api/v1/staff` prefix.
+- Most staff-only endpoints use the `/api/v1/staff` prefix. The staff endpoints of slots (`/api/v1/slots`) and the staff list of bookings (`GET /api/v1/reservations`) share their path with the public and hiker APIs; the [API summary](#3-api-summary) gives the access of each endpoint.
+- `403 PASSWORD_CHANGE_REQUIRED` can be returned by every endpoint that requires login, with the exceptions listed under [password change](#authentication-api-shared-by-all-stories). The error lists of the single endpoints do not repeat it.
 
 | HTTP code                 | When it is used                                       |
 | ------------------------- | ----------------------------------------------------- |
@@ -65,8 +48,6 @@ Registration details:
 - Only hikers register through this API, so for staff accounts these fields are always `null`.
 - Staff can read all these hiker fields; `password_hash` and `salt` are never returned by any API.
 
-Adding optional fields is a backward-compatible change, so it stays in `/api/v1`.
-
 Password rule (registration, temporary password and password change): at least 8 characters.
 
 Password change and temporary passwords:
@@ -79,10 +60,9 @@ Password change and temporary passwords:
 
 Password recovery via email (MH-07), for every user with an email (hikers, employees, wardens):
 
-- `POST /auth/password-reset/request` returns the same `202` response for valid email input whether or not an account exists, assuming token persistence succeeds. If the account exists, the backend generates 32 random bytes encoded as 64 hexadecimal characters, stores only the SHA-256 hash in `password_reset_token` (valid 24 hours), and attempts to email `<CLIENT_URL>/reset-password?token=<token>`. `CLIENT_URL` provides the frontend base URL. Invalid email input returns 400; unexpected database failures return 500.
+- `POST /auth/password-reset/request` returns the same `202` response for valid email input whether or not an account exists, assuming token persistence succeeds. If the account exists, the backend creates a single-use token valid 24 hours and attempts to email `<CLIENT_URL>/reset-password?token=<token>`, where `CLIENT_URL` is the frontend base URL. Only the hash of the token is stored: see [`password_reset_token`](database.md#17-password_reset_token) for how tokens are stored and locked. Invalid email input returns 400; unexpected database failures return 500.
 - `POST /auth/password-reset/confirm` checks the token: unknown, expired or already used → `400 INVALID_RESET_TOKEN`. `newPassword` must follow the password rule (`400 INVALID_INPUT`). On success it saves the new hash and salt, sets `must_change_password` to `false` and marks all the valid tokens of the user as used. The user then logs in normally.
 - The reset email is sent with the same `EmailSender` as the confirmation email, with its own template and the subject `Reset your password`. A failed email is logged and the answer is still `202`.
-- Token creation and confirmation lock the user's row. Confirmation rechecks token validity under the lock using the database clock, replaces the password hash/salt, and consumes the valid tokens in one transaction. Concurrent confirmation cannot reuse the same token. Creating a new token does not itself invalidate previous tokens.
 
 ### Staff management API (warden only)
 
@@ -567,8 +547,6 @@ A cancellation does not delete anything: the booking gets `status = 'cancelled'`
 }
 ```
 
-`confirmationSent` is `true` if the "booking cancelled" email was sent. It is `false` if sending failed; the failure is logged and does not undo the cancellation.
-
 - **Errors:**
   - `400 INVALID_INPUT`: `id` not a positive integer.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
@@ -579,7 +557,6 @@ A cancellation does not delete anything: the booking gets `status = 'cancelled'`
 
 **Rules:**
 - The booking row is locked with `SELECT … FOR UPDATE`, so a cancellation and a change (MH-06) of the same booking run one after the other.
-- `status`, `cancelled_at` and `cancelled_by` (the hiker) are updated in one transaction; `reservation_seat` and `reservation_requirement` rows are not touched.
 - After the commit a "booking cancelled" email is sent if the hiker has an email. `confirmationSent` is `false` when there is no email address or sending fails; a sending failure is logged and never undoes the cancellation (MH-03).
 
 ### MH-09 — Repeat a weekly schedule
@@ -635,15 +612,7 @@ Staff (`employee` and `warden`) copy all the slots of one week, with their table
   - `409 SLOT_OVERLAP`: a copied slot overlaps with a slot that is not replaced, i.e. one that starts outside the target weeks (e.g. a copied Sunday 23:00–01:00 slot and an existing slot that starts at 00:30 on the Monday after the last target week).
   - `422 TARGET_WEEK_NOT_VALID`: a target week does not start after today or includes the source week.
 
-Everything happens in one transaction, which takes two locks, in this order:
-
-1. **The slot-creation lock of MH-02** (`pg_advisory_xact_lock(hashtext('slot-time-overlap'))`), the same transaction-scoped advisory lock that `POST /api/v1/slots` takes. A copy and a slot creation, or two copies, therefore run one after the other, so neither can create a slot that overlaps one the other is creating.
-2. **The slot rows of the source week and of the target weeks**, in one `SELECT … ORDER BY id FOR UPDATE`. The target rows take the same lock MH-01 and MH-07 take, so a booking cannot be made on a slot while it is being replaced: once the copy is committed, that booking gets `404 SLOT_NOT_FOUND`. The source rows stay unchanged (tables and menu) while they are copied.
-
-Both locks are released at commit or rollback. Deadlocks are avoided with two rules that every operation follows:
-
-- **The advisory lock comes before any slot row lock.** `POST /api/v1/slots` takes only the advisory lock; when it copies the tables of another slot (`copyTablesFromSlotId`), it takes the advisory lock first and then `FOR SHARE` on the source slot.
-- **Several slot rows are locked in ascending `id` order.** MH-01 and MH-07 lock a single slot; MH-06 locks the current and the new slot of a booking in ascending `id` order, and MH-09 locks source and target slots in the same order. Without this rule, a booking moved from a source slot to a target slot with a lower `id` could wait for the copy while the copy waits for it.
+Everything happens in one transaction. It first takes the slot-creation lock of MH-02, so a copy never runs together with a slot creation or another copy, then locks the slots of the source week and of the target weeks. A booking therefore cannot be made on a slot while it is being replaced: once the copy is committed, that booking gets `404 SLOT_NOT_FOUND`. The locks and the order that avoids deadlocks are described in the [database reference](database.md#transactions-and-local-verification).
 
 ### MH-10 — Define menus
 
@@ -677,7 +646,7 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 - **Rule:** the menu can be set, changed or removed only until the slot starts, checked against the database clock. Once the meal has started, the menu stays as hikers saw it when they chose the slot, and the menu of a past meal stays as it was served.
 - **Errors:**
   - `400 INVALID_INPUT` applies if `id` is not a whole number made only of digits from 1 to 2147483647, if `menu` is missing or has a value other than a string or `null`, or if the trimmed menu exceeds 5,000 Unicode code points or contains a NUL (`\u0000`) or invalid Unicode such as an unpaired surrogate. It also applies if the body cannot be decompressed or parsed as JSON. An invalid `id` is reported before an invalid `menu`.
-  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
+  - `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff).
   - `404 SLOT_NOT_FOUND`: the slot does not exist.
   - `413 PAYLOAD_TOO_LARGE` and `415 UNSUPPORTED_MEDIA_TYPE`: see [API conventions](#1-api-conventions).
   - `422 SLOT_STARTED`: the slot has already started (same code as MH-07). This applies to removals too.
@@ -699,11 +668,11 @@ MH-10 covers the staff side: writing menus, reusing them, and reading them in `G
 
 To reuse a menu, the frontend copies its text into the editor of the new slot; staff can change it and save it with `PUT /api/v1/slots/:id/menu`. Two menus are the same only if their text is exactly the same: menus that differ only by case, spaces or accents are listed separately.
 
-- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff).
 
 ### MH-11 — View meal details
 
-No new endpoint. MH-11 adds the `menu` field to the public `GET /api/v1/slots?date=` (MH-01), so any user, logged in or not, sees the meal times and the menus of a day: for each slot it returns `startAt`, `endAt`, `menu` (written by staff in MH-10, `null` if not defined yet), `freeSeats` and `bookable`. So the user can choose a slot that suits the party, check it with `GET /api/v1/availability` (MH-04) and book it with `POST /api/v1/reservations` (MH-01). Adding this field is a backward-compatible change, so it stays in `/api/v1`.
+No new endpoint. MH-11 adds the `menu` field to the public `GET /api/v1/slots?date=` (MH-01), so any user, logged in or not, sees the meal times and the menus of a day: for each slot it returns `startAt`, `endAt`, `menu` (written by staff in MH-10, `null` if not defined yet), `freeSeats` and `bookable`. So the user can choose a slot that suits the party, check it with `GET /api/v1/availability` (MH-04) and book it with `POST /api/v1/reservations` (MH-01).
 
 MH-11 reads the `slot.menu` column that staff update through MH-10.
 
@@ -753,7 +722,7 @@ Staff (`employee` and `warden`) see, for every slot of a period, how many seats 
 - **Errors:**
   - `400 INVALID_INPUT`: `from` or `to` missing or not a valid date, `to` before `from`, or a period longer than 31 days.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
-  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+  - `403 FORBIDDEN_ROLE`: user is not staff.
 
 The numbers are read from the `slot_table_free` view in a single query, so the totals of a slot and of its tables come from the same snapshot. The query takes no locks: a booking made right after the read is shown at the next refresh.
 
@@ -857,8 +826,6 @@ In this example the party has 3 people: the hiker, Marco Neri, and one person wh
     - `cancelled`: completed before the departure.
   - `overdue` **(MH-22)**: `true` when the hike is `in_progress` and `expectedReturnAt <= now`, with the database clock, the same rule as MH-21; `false` otherwise. So the hiker's page can remind the hiker to mark the hike as completed without comparing times with the browser clock.
 
-  Adding fields is a backward-compatible change, so the endpoint stays in `/api/v1`.
-
 - **Errors:**
   - `400 INVALID_INPUT`: `destination` or `route` missing, empty, too long, or containing NUL characters, `passagePoints` not a list of valid strings or longer than 20, `departureAt` or `expectedReturnAt` missing or not a valid date with seconds and an offset, `expectedReturnAt` not after `departureAt`, or the body is not valid JSON. **(MH-23)** Also: `partySize` not a positive integer, `partyMembers` not a list, a member that is not an object, has unknown keys, or has a missing, too long or NUL-containing name or an invalid phone, more members than `partySize - 1`, or a non-empty `partyMembers` without `partySize`.
   - `422 DEPARTURE_IN_PAST`: `departureAt` is not in the future (the hike has already started).
@@ -919,7 +886,7 @@ Staff (`employee` and `warden`) see all the hikers who are currently on a hike r
 
 - **Errors:**
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
-  - `403 FORBIDDEN_ROLE`: user is not staff. `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first.
+  - `403 FORBIDDEN_ROLE`: user is not staff.
 
 The list is computed each time it is requested, so a hike appears when its departure time comes and becomes overdue when its expected return time passes, without any scheduled job.
 
@@ -968,7 +935,6 @@ The hiker marks their own hike as safely completed, so the hut knows no follow-u
   - `400 INVALID_INPUT`: `id` not a positive integer.
   - `401 NOT_AUTHENTICATED`: user not logged in, or the cookie is invalid or expired.
   - `403 FORBIDDEN_ROLE`: user is not a `hiker` (e.g. staff).
-  - `403 PASSWORD_CHANGE_REQUIRED`: the temporary password must be changed first (full hiker accounts created by staff in MH-07).
   - `404 HIKE_NOT_FOUND`: the hike does not exist or belongs to another hiker.
   - `409 HIKE_ALREADY_COMPLETED`: the hike is already completed or cancelled.
 
@@ -1126,7 +1092,7 @@ Return alerts can arrive up to one minute after the hiker completes the hike, be
 ]
 ```
 
-- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff), `403 PASSWORD_CHANGE_REQUIRED` (the temporary password must be changed first).
+- **Errors:** `401 NOT_AUTHENTICATED`, `403 FORBIDDEN_ROLE` (user is not staff).
 
 **Pop-up:** while a staff member is logged in, the frontend calls this API every minute on every page. It shows a pop-up for each alert `id` it has not shown yet in that browser. A missing alert shows the hiker and their phone, the hike, how many hours late it is ("at least 6 h" for the last alert) and a link to the active hikes page (MH-21). A return alert says that the hiker is back and no follow-up action is required, with the time the hike was completed, and looks clearly different from a missing alert. A new hourly alert has a new `id`, so it shows a new pop-up. The alerts already shown are remembered in the browser, not in the database, so each staff member sees each alert once per browser. Hikers do not receive alerts.
 

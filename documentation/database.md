@@ -1,10 +1,6 @@
 # Mountain Hut — Database Organization
 
-The schema source of truth is [`App/docker/postgres/schema.sql`](../App/docker/postgres/schema.sql). Apply it to a new, empty database. Running it again is harmless, because it only uses `CREATE TABLE IF NOT EXISTS`, `CREATE UNIQUE INDEX IF NOT EXISTS` and `CREATE OR REPLACE VIEW`, but it is not a migration runner: an existing table is skipped as it is, so it does not get the new columns or constraints. Local development uses PostgreSQL, not MySQL; Docker is optional.
-
 This guide describes the schema used by the Mountain Hut application.
-
-For a new disposable development database, initialize from the current schema. For an existing database whose data must be retained, compare the schemas and apply a reviewed migration separately; the application provides no migration runner. Recreating a Docker volume or database loses its data and is only appropriate for a disposable setup. `seed.sql` is optional development data and starts with `TRUNCATE ... RESTART IDENTITY CASCADE`; do not apply it to a database whose contents must be preserved.
 
 ## 1. Database
 
@@ -200,7 +196,7 @@ The passage points are a PostgreSQL array, because they are only a short ordered
 
 `completed_at` is set once, with the database clock, when the hiker marks the hike as completed (MH-22), and never changed again. If it is before `departure_at`, the hike was cancelled before it started, following the course clarification on MH-22. The API derives the `status` of a hike (`planned`, `in_progress`, `completed`, `cancelled`) from `departure_at`, `completed_at` and `now()`, and `overdue` also from `expected_return_at`, so no status column is stored. No CHECK compares `completed_at` with the other times, because a hike can be completed at any time.
 
-MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, it is overdue when also `expected_return_at <= now()`, and missing (MH-24) when also `expected_return_at + interval '2 hours' <= now()`. They are computed when staff read the list, so no status column or scheduled job is needed. The list is ordered by `expected_return_at, id`. The hiker's name and phone are read from `app_user` with a join on `hiker_id`; the emergency contact, the notes and the `hike_party_member` rows are not read, because giving them to the warden is MH-25.
+MH-21 adds no column: a hike is active when `departure_at <= now()` and `completed_at` is NULL, it is overdue when also `expected_return_at <= now()`, and missing (MH-24) when also `expected_return_at + interval '2 hours' <= now()`. They are computed when staff read the list, so no status column is needed. The list is ordered by `expected_return_at, id`. The hiker's name and phone are read from `app_user` with a join on `hiker_id`.
 
 ### 1.9 `predefined_hike`
 
@@ -271,7 +267,7 @@ MH-12 adds no table, column or view. The booked seats of a table are `seats - fr
 - MH-01 and MH-07 lock a slot before checking confirmed duplicates and reading free seats. MH-07 creates the new hiker, reservation, seats, and requirements in the same transaction; a failure rolls all of them back.
 - MH-06 locks the owned booking and involved slots in ascending ID order. Moving a booking deletes its old seat rows before changing `slot_id`, then inserts the new allocation to satisfy the composite foreign keys.
 - MH-09 first takes the slot-creation advisory lock of MH-02, so it never runs together with a slot creation or another copy, then locks the slots of the source week and of the target weeks with one `FOR UPDATE` in ascending `id` order, checks that the target slots have no reservations, deletes them and creates the copies in one transaction. MH-01 and MH-07 take the same slot-row lock, so a booking cannot be made on a slot while it is being replaced. A slot belongs to the week in which it starts.
-- Lock order, to avoid deadlocks: the slot-creation advisory lock always comes before any slot row lock (MH-02 slot creation and table copy, MH-09), and when an operation locks several slot rows it locks them in ascending `id` order (MH-06 booking change, MH-09). MH-01, MH-07 and MH-10 lock a single slot.
+- Lock order, to avoid deadlocks: the slot-creation advisory lock always comes before any slot row lock (MH-02 slot creation and table copy, MH-09), and when an operation locks several slot rows it locks them in ascending `id` order (MH-06 booking change, MH-09). MH-01, MH-07 and MH-10 lock a single slot. When MH-02 copies the tables of another slot (`copyTablesFromSlotId`), it takes the advisory lock first and then `FOR SHARE` on the source slot. Without the `id` order, a booking moved from a source slot to a target slot with a lower `id` could wait for the copy while the copy waits for it.
 - MH-10 locks the slot row with `SELECT ... FOR UPDATE`, the same lock as MH-01 and MH-07, so a menu save waits for a booking on that slot to finish. After the lock it updates `menu` only if `start_at > clock_timestamp()`, so a save that waited past the start of the slot is refused. The list of previous menus groups the slots with `DISTINCT ON (menu COLLATE "C")`, so two menus are the same only if their bytes are equal.
 - MH-12 only reads: it takes no lock and does not wait for bookings, which can change the numbers right after the read.
 - Staff reservation listing uses a read-only repeatable-read transaction so booking, table, and requirement queries share a snapshot.
