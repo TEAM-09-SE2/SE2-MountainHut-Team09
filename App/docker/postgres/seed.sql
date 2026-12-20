@@ -130,7 +130,8 @@ JOIN table_layout tl ON tl.layout = p.layout
 ORDER BY p.id, tl.table_number;
 
 -- Reservations on every day of the three weeks: confirmed and cancelled, changed, entered by
--- staff, for temporary hikers, with and without confirmation email.
+-- staff, for temporary hikers, with and without confirmation email. Slot 51 is full and slot 31
+-- (Friday dinner of this week) is almost full, 18 of 20 seats.
 -- Times are given as intervals before the slot start (created_before, updated_before,
 -- cancelled_before; negative means after the start) and are never later than now.
 INSERT INTO reservation (
@@ -221,7 +222,9 @@ FROM (VALUES
  (74, 13, 51,  2, 'cancelled', interval '4 days',  true,  NULL,              NULL, interval '2 days'),
  (75, 17, 52,  3, 'confirmed', interval '1 day',   false, NULL,              1,    NULL),
  (76, 13, 53,  3, 'confirmed', interval '2 days',  true,  NULL,              NULL, NULL),
- (77,  4, 54,  4, 'confirmed', interval '1 day',   true,  NULL,              NULL, NULL)
+ (77,  4, 54,  4, 'confirmed', interval '1 day',   true,  NULL,              NULL, NULL),
+ (78, 12, 31,  6, 'confirmed', interval '2 days',  true,  NULL,              NULL, NULL),
+ (79,  5, 31,  4, 'confirmed', interval '1 day',   true,  NULL,              NULL, NULL)
 ) AS v(id, hiker_id, slot_id, party_size, status, created_before, email_sent, updated_before, created_by, cancelled_before)
 JOIN slot s ON s.id = v.slot_id
 CROSS JOIN LATERAL (SELECT LEAST(now() - interval '3 hours', s.start_at - v.created_before) AS created_at) AS c;
@@ -307,7 +310,9 @@ FROM (VALUES
  (74, 5, 2),
  (75, 1, 3),
  (76, 1, 3),
- (77, 1, 4)
+ (77, 1, 4),
+ (78, 2, 6),
+ (79, 3, 4)
 ) AS v(reservation_id, table_number, seats)
 JOIN reservation r ON r.id = v.reservation_id
 JOIN slot_table st ON st.slot_id = r.slot_id AND st.table_number = v.table_number;
