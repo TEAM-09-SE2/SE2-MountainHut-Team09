@@ -93,9 +93,10 @@ Overall (all members, 95 tasks):
 
 - What lessons did you learn (both positive and negative) in this sprint?
   - Positive:
-    - ***
+    - With no open issues left from the previous sprint, we committed to five stories instead of four, and we completed all of them. This showed us that we can take on a bigger workload and still work well and meet our internal deadlines.
+    - We also chose to finish all the stories before the last weekend of the sprint. This gave us time to update the Docker image without rushing, and it took into account that some members would not be available to work that weekend.
   - Negative:
-    - ***
+    - Our code reviews were not accurate enough: some mistakes got past the review and had to be fixed afterwards. Reviews need more care, so that problems are caught before a story is merged.
 
 - Which improvement goals set in the previous retrospective were you able to achieve?
 
@@ -119,10 +120,10 @@ Overall (all members, 95 tasks):
   - None: both goals were reached. The only delay was #23, merged one day late because of a bug.
 
 - Improvement goals for the next sprint and how to achieve them (technical tasks, team coordination, etc.)
-  - ***
-    - Measure: \_\_\_
-    - Target: \_\_\_
+  - **Better estimation of the technical debt tasks:** so far our estimates for the TD work have been quite far from the time we actually spent on it (in this sprint, 3h 30m estimated vs 2h spent).
+    - Measure: estimation error of the TD tasks, as a percentage (hours estimated vs hours spent).
+    - Target: an error of at most 5%.
 
 - One thing you are proud of as a Team!!
 
-  ***
+  Over the sprints we got to know each other and learned to work together better, and the quality of our work went up as a result. We are especially proud of this because in the first two sprints we struggled a lot to coordinate and to meet our internal deadlines. The way we communicate has also improved a lot during the sprints: for example, we now discuss code reviews directly on GitHub instead of on Telegram. This way, all the information about a change is kept in one place, in order and easy to find, instead of being lost in the chat.
